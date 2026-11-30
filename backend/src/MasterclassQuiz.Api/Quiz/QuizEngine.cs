@@ -87,6 +87,15 @@ public sealed partial class QuizEngine(DatabaseConnection database, TimeProvider
         await connection.ExecuteAsync(Procedure(procedure, parameters, cancellationToken));
     }
 
+    // For procedures that return more than one result set; <paramref name="read"/> reads them in order.
+    private async Task<T> QueryResultSetsAsync<T>(
+        string procedure, DynamicParameters parameters, Func<SqlMapper.GridReader, Task<T>> read, CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await using var results = await connection.QueryMultipleAsync(Procedure(procedure, parameters, cancellationToken));
+        return await read(results);
+    }
+
     // For procedures whose first result set lists every problem (one string each) and that return
     // nothing else when there is one; otherwise <paramref name="read"/> reads the result sets that follow.
     private async Task<(List<string> Problems, T? Value)> QueryUnlessProblemsAsync<T>(

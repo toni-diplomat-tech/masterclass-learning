@@ -60,8 +60,13 @@ public sealed partial class QuizEngine
     {
         var parameters = new DynamicParameters();
         parameters.Add("MasterclassId", masterclassId);
-        var rows = await QueryListAsync<MasterclassRow>("dbo.ListMasterclasses", parameters, cancellationToken);
-        return rows.Select(row => row.ToOverview()).ToList();
+        return await QueryResultSetsAsync("dbo.ListMasterclasses", parameters, async results =>
+        {
+            var rows = (await results.ReadAsync<MasterclassRow>()).ToList();
+            var workshopIdsWithSession = (await results.ReadAsync<MasterclassWorkshopRow>())
+                .ToLookup(row => row.MasterclassId, row => row.WorkshopId);
+            return rows.Select(row => row.ToOverview(workshopIdsWithSession[row.Id].ToList())).ToList();
+        }, cancellationToken);
     }
 
     private sealed class MasterclassRow
@@ -76,9 +81,13 @@ public sealed partial class QuizEngine
         public DateTime CreatedAt { get; init; }
         public DateTime? OpenedAt { get; init; }
         public DateTime? ClosedAt { get; init; }
+        public int? NextWorkshopId { get; init; }
 
-        public MasterclassOverview ToOverview() => new(
+        public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession) => new(
             Id, Name, CourseId, CourseTitle, (MasterclassStatus)Status, JoinCode, Participants,
-            Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null);
+            Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null,
+            NextWorkshopId, workshopIdsWithSession);
     }
+
+    private sealed record MasterclassWorkshopRow(int MasterclassId, int WorkshopId);
 }
