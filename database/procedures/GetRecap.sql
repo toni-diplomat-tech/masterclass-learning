@@ -1,8 +1,9 @@
 -- A Participant's Recap of their Masterclass as one JSON document; NULL if @RecapToken belongs to nobody.
 -- One entry per Workshop whose Session has ended (EndedAt set), in Course order (Number, then Id); a
 -- Session still running is left out so nobody can look answers up mid-quiz. While the Masterclass is
--- Masterclass Open, Workshops without a Session are left out too (they are still to come); once it is
--- Masterclass Closed, every current (not retired) Workshop without a Session is listed as NotAttended.
+-- Open, Workshops without a Session are left out too (they are still to come); once it is Masterclass
+-- Closed, every Workshop without a Session that was current when it closed (imported by ClosedAt and not
+-- retired by then) is listed as NotAttended, so later re-imports don't add or drop any.
 -- outcome per Workshop, from the Participant's Answers in that Session:
 --   NotAttended     no Answer at all (they joined after it, or the Session never ran):
 --                   lessons = every current Lesson of the Workshop;
@@ -81,7 +82,9 @@ BEGIN
                         ELSE N'MissedQuestions' END AS Outcome
                 ) x
                 WHERE w.CourseId = m.CourseId
-                    AND (s.Id IS NOT NULL OR (m.Status = 3 AND w.RetiredAt IS NULL))
+                    AND (s.Id IS NOT NULL
+                         OR (m.Status = 3 AND w.CreatedAt <= m.ClosedAt
+                             AND (w.RetiredAt IS NULL OR w.RetiredAt > m.ClosedAt)))
                 ORDER BY w.Number, w.Id
                 FOR JSON PATH), N'[]')) AS workshops
         FROM dbo.Participants p

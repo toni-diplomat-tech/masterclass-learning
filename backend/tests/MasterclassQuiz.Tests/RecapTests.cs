@@ -148,6 +148,46 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task Once_closed_a_workshop_added_by_a_later_re_import_is_left_out()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        file["workshops"]!.AsArray().Add(new JsonObject
+        {
+            ["slug"] = "integration-tests",
+            ["title"] = "Integration tests",
+            ["number"] = 3,
+            ["lessons"] = new JsonArray(new JsonObject
+            {
+                ["slug"] = "testing-with-a-database",
+                ["title"] = "Testing with a database",
+                ["number"] = 1,
+                ["url"] = "https://example.com/testing-fundamentals/03-integration-tests/01-testing-with-a-database",
+            }),
+        });
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Equal(["Unit tests", "Test doubles"], (await RecapOfAsync(participant)).Workshops.Select(w => w.Title));
+    }
+
+    [Fact]
+    public async Task Once_closed_a_workshop_that_never_ran_stays_not_attended_after_a_later_re_import_retires_it()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        file.RetireWorkshop("test-doubles");
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Equal(
+            [("Unit tests", RecapOutcome.PerfectScore), ("Test doubles", RecapOutcome.NotAttended)],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Title, w.Outcome)));
+    }
+
+    [Fact]
     public async Task Joining_during_a_session_counts_only_the_questions_that_started_after()
     {
         var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(2, 0, 0));

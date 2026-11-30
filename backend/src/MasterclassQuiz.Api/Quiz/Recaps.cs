@@ -5,7 +5,8 @@ namespace MasterclassQuiz.Api.Quiz;
 /// <summary>
 /// A Participant's Recap of a Masterclass: one entry per Workshop whose Session has ended, in Course order;
 /// a Session still running is left out. While it is Masterclass Open, Workshops with no Session
-/// are left out too; once it is Masterclass Closed, each current Workshop whose Session never ran is Not attended.
+/// are left out too; once it is Masterclass Closed, each Workshop that was current when it closed and whose
+/// Session never ran is Not attended.
 /// </summary>
 public sealed record Recap(
     string Nickname,
