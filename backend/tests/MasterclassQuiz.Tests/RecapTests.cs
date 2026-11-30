@@ -108,9 +108,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     [Fact]
     public async Task Closing_early_lists_a_workshop_whose_session_never_ran_as_not_attended_with_its_lessons()
     {
-        var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(1, 0, 0));
-        var participant = await meeting.JoinAsync();
-        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        var (_, meeting, participant) = await UnitTestsRanPerfectlyAsync();
 
         Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
 
@@ -127,10 +125,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     [Fact]
     public async Task Once_closed_workshops_that_never_ran_take_their_place_in_course_order()
     {
-        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
-        var meeting = await OpenMeetingAsync(file);
-        var participant = await meeting.JoinAsync();
-        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
         await Engine.ReimportWithWorkshopLastAsync(file, "unit-tests");
 
         Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
@@ -143,14 +138,11 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     [Fact]
     public async Task Once_closed_a_retired_workshop_that_never_ran_is_left_out()
     {
-        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
-        var meeting = await OpenMeetingAsync(file);
-        var participant = await meeting.JoinAsync();
-        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
         file.RetireWorkshop("test-doubles");
         Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
 
-        await Engine.CloseMasterclassAsync(meeting.MasterclassId);
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
 
         Assert.Equal(["Unit tests"], (await RecapOfAsync(participant)).Workshops.Select(w => w.Title));
     }
@@ -254,6 +246,19 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
         var recap = await Engine.GetRecapAsync(recapToken);
         Assert.NotNull(recap);
         return recap;
+    }
+
+    /// <summary>
+    /// An Open Masterclass of the example Course (one Easy Question in "unit-tests") where one Participant
+    /// answered the "unit-tests" Session perfectly; "test-doubles" has had no Session.
+    /// </summary>
+    private async Task<(JsonObject File, Meeting Meeting, string Participant)> UnitTestsRanPerfectlyAsync()
+    {
+        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
+        var meeting = await OpenMeetingAsync(file);
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        return (file, meeting, participant);
     }
 
     private async Task<Meeting> OpenMeetingAsync(JsonObject importFile)
