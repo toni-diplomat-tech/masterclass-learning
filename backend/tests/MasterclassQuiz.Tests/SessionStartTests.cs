@@ -157,8 +157,9 @@ public sealed class SessionStartTests(SqlServerFixture sqlServer)
         var first = await Engine.StartSessionAsync(meeting.MasterclassId, meeting.WorkshopId, new DifficultyCounts(1, 0, 0));
         var last = await Engine.StartSessionAsync(meeting.MasterclassId, testDoublesId, new DifficultyCounts(1, 0, 0));
 
-        Assert.Equal(["This Workshop has already had its Session in this Masterclass."], first.Problems);
-        Assert.Equal(["This Workshop has already had its Session in this Masterclass."], last.Problems);
+        // The last Workshop's Session ending made the Masterclass Masterclass Closed.
+        Assert.Equal(["Sessions can only start in an Open Masterclass."], first.Problems);
+        Assert.Equal(["Sessions can only start in an Open Masterclass."], last.Problems);
     }
 
     [Fact]
