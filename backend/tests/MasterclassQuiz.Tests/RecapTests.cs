@@ -106,6 +106,115 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task Closing_early_lists_a_workshop_whose_session_never_ran_as_not_attended_with_its_lessons()
+    {
+        var (_, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        var recap = await RecapOfAsync(participant);
+        Assert.Equal(
+            [("Unit tests", RecapOutcome.PerfectScore), ("Test doubles", RecapOutcome.NotAttended)],
+            recap.Workshops.Select(w => (w.Title, w.Outcome)));
+        Assert.Equal(
+            [new RecapLesson(1, "Stubs and mocks", "https://example.com/testing-fundamentals/02-test-doubles/01-stubs-and-mocks", [])],
+            recap.Workshops[1].Lessons,
+            new RecapLessonComparer());
+    }
+
+    [Fact]
+    public async Task Once_closed_workshops_that_never_ran_take_their_place_in_course_order()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        await Engine.ReimportWithWorkshopLastAsync(file, "unit-tests");
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        Assert.Equal(
+            [(2, "Test doubles", RecapOutcome.NotAttended), (3, "Unit tests", RecapOutcome.PerfectScore)],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Number, w.Title, w.Outcome)));
+    }
+
+    [Fact]
+    public async Task Once_closed_a_retired_workshop_that_never_ran_is_left_out()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        file.RetireWorkshop("test-doubles");
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        Assert.Equal(["Unit tests"], (await RecapOfAsync(participant)).Workshops.Select(w => w.Title));
+    }
+
+    [Fact]
+    public async Task Once_closed_a_workshop_added_by_a_later_re_import_is_left_out()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        file["workshops"]!.AsArray().Add(new JsonObject
+        {
+            ["slug"] = "integration-tests",
+            ["title"] = "Integration tests",
+            ["number"] = 3,
+            ["lessons"] = new JsonArray(new JsonObject
+            {
+                ["slug"] = "testing-with-a-database",
+                ["title"] = "Testing with a database",
+                ["number"] = 1,
+                ["url"] = "https://example.com/testing-fundamentals/03-integration-tests/01-testing-with-a-database",
+            }),
+        });
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Equal(["Unit tests", "Test doubles"], (await RecapOfAsync(participant)).Workshops.Select(w => w.Title));
+    }
+
+    [Fact]
+    public async Task Workshops_with_the_same_number_are_ordered_by_slug()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        file.RetireWorkshop("unit-tests");
+        file["workshops"]!.AsArray().Add(new JsonObject
+        {
+            ["slug"] = "approval-tests",
+            ["title"] = "Approval tests",
+            ["number"] = 1,
+            ["lessons"] = new JsonArray(new JsonObject
+            {
+                ["slug"] = "golden-masters",
+                ["title"] = "Golden masters",
+                ["number"] = 1,
+                ["url"] = "https://example.com/testing-fundamentals/01-approval-tests/01-golden-masters",
+            }),
+        });
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        Assert.Equal(
+            [(1, "approval-tests"), (1, "unit-tests"), (2, "test-doubles")],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Number, w.Slug)));
+    }
+
+    [Fact]
+    public async Task Once_closed_a_workshop_that_never_ran_stays_not_attended_after_a_later_re_import_retires_it()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        file.RetireWorkshop("test-doubles");
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Equal(
+            [("Unit tests", RecapOutcome.PerfectScore), ("Test doubles", RecapOutcome.NotAttended)],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Title, w.Outcome)));
+    }
+
+    [Fact]
     public async Task Joining_during_a_session_counts_only_the_questions_that_started_after()
     {
         var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(2, 0, 0));
@@ -124,7 +233,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
-    public async Task Workshops_appear_in_course_order_and_those_without_a_session_are_left_out()
+    public async Task While_open_workshops_appear_in_course_order_and_those_without_a_session_are_left_out()
     {
         var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
         var meeting = await OpenMeetingAsync(file);
@@ -204,6 +313,19 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
         var recap = await Engine.GetRecapAsync(recapToken);
         Assert.NotNull(recap);
         return recap;
+    }
+
+    /// <summary>
+    /// An Open Masterclass of the example Course (one Easy Question in "unit-tests") where one Participant
+    /// answered the "unit-tests" Session perfectly; "test-doubles" has had no Session.
+    /// </summary>
+    private async Task<(JsonObject File, Meeting Meeting, string Participant)> UnitTestsRanPerfectlyAsync()
+    {
+        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
+        var meeting = await OpenMeetingAsync(file);
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        return (file, meeting, participant);
     }
 
     private async Task<Meeting> OpenMeetingAsync(JsonObject importFile)

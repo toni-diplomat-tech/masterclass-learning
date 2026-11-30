@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { Notice } from "@/components/notice";
 import { Eyebrow, Page, Stack } from "@/components/page";
+import { emptyRecapNotice, lessonsIntro } from "@/lib/recap-view";
 import { getRecap, lessonLabel, type RecapLesson, type RecapWorkshop } from "@/lib/recaps";
 import styles from "./recap.module.scss";
 
@@ -33,9 +34,9 @@ async function RecapView({ params }: { params: Promise<{ token: string }> }) {
         <h1>Recap for {recap.nickname}</h1>
       </header>
       {recap.workshops.length === 0 ? (
-        <Notice data-testid="recap-empty">Nothing here yet. Each Workshop appears once its Session has ended.</Notice>
+        <Notice data-testid="recap-empty">{emptyRecapNotice(recap.masterclassStatus)}</Notice>
       ) : (
-        recap.workshops.map((workshop) => <Workshop key={workshop.number} workshop={workshop} />)
+        recap.workshops.map((workshop) => <Workshop key={workshop.slug} workshop={workshop} />)
       )}
     </Stack>
   );
@@ -53,20 +54,22 @@ function Workshop({ workshop }: { workshop: RecapWorkshop }) {
       {workshop.outcome === "NotAttended" && (
         <>
           <p data-testid="not-attended" className={styles.muted}>
-            Not attended. These are the Workshop&apos;s Lessons to revisit:
+            {lessonsIntro(workshop)}
           </p>
-          <ul className={styles.lessons}>
-            {workshop.lessons.map((lesson) => (
-              <li key={lesson.number}>
-                <LessonLink workshopTitle={workshop.title} lesson={lesson} />
-              </li>
-            ))}
-          </ul>
+          {workshop.lessons.length > 0 && (
+            <ul className={styles.lessons}>
+              {workshop.lessons.map((lesson) => (
+                <li key={lesson.number}>
+                  <LessonLink workshopTitle={workshop.title} lesson={lesson} />
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
       {workshop.outcome === "MissedQuestions" && (
         <>
-          <p className={styles.muted}>Lessons to revisit:</p>
+          <p className={styles.muted}>{lessonsIntro(workshop)}</p>
           {workshop.lessons.map((lesson) => (
             <MissedLesson key={lesson.number} workshopTitle={workshop.title} lesson={lesson} />
           ))}

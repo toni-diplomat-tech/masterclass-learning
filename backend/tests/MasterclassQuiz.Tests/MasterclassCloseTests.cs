@@ -76,7 +76,9 @@ public sealed class MasterclassCloseTests(SqlServerFixture sqlServer)
         var recap = await Engine.GetRecapAsync(recapToken!);
 
         Assert.Equal(MasterclassStatus.Closed, recap!.MasterclassStatus);
-        Assert.Equal(RecapOutcome.PerfectScore, Assert.Single(recap.Workshops).Outcome);
+        Assert.Equal(
+            [("Unit tests", RecapOutcome.PerfectScore), ("Test doubles", RecapOutcome.NotAttended)],
+            recap.Workshops.Select(w => (w.Title, w.Outcome)));
         Assert.Equal(recapToken, await Engine.GetRecapTokenAsync(session.Tokens[0]));
     }
 

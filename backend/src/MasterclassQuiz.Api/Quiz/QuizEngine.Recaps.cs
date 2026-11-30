@@ -20,7 +20,9 @@ public sealed partial class QuizEngine
 
     /// <summary>
     /// The Recap behind this Recap token; null if it belongs to nobody. Readable without logging in, at any
-    /// time, including after the Masterclass is closed. A Session's part appears only once it has ended.
+    /// time, including after the Masterclass is closed. A Session's part appears only once it has ended;
+    /// once the Masterclass is closed, the Workshops that were current when it closed and whose Session
+    /// never ran appear as Not attended.
     /// </summary>
     public async Task<Recap?> GetRecapAsync(string recapToken, CancellationToken cancellationToken = default)
     {

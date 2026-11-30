@@ -246,8 +246,8 @@ BEGIN
        OR w.Number <> s.Number
        OR w.RetiredAt IS NOT NULL;
 
-    INSERT dbo.Workshops (CourseId, Slug, Title, Number)
-    SELECT @CourseId, s.Slug, s.Title, s.Number
+    INSERT dbo.Workshops (CourseId, Slug, Title, Number, CreatedAt)
+    SELECT @CourseId, s.Slug, s.Title, s.Number, @Now
     FROM #Workshops s
     WHERE NOT EXISTS (SELECT 1 FROM dbo.Workshops w WHERE w.CourseId = @CourseId AND w.Slug = s.Slug);
 

@@ -12,10 +12,22 @@ export type MissedQuestion = { text: string; answer: string | null; timedOut: bo
 
 export type RecapLesson = { number: number; title: string; url: string; questions: MissedQuestion[] };
 
-/** Lessons: [] for a Perfect score, the missed Questions' Lessons, or every Lesson when Not attended. */
-export type RecapWorkshop = { number: number; title: string; outcome: RecapOutcome; lessons: RecapLesson[] };
+/**
+ * Lessons: [] for a Perfect score, the missed Questions' Lessons, or every current Lesson when Not attended.
+ * The slug is unique in a Recap; the number need not be (a retired Workshop can share it with a current one).
+ */
+export type RecapWorkshop = {
+  number: number;
+  slug: string;
+  title: string;
+  outcome: RecapOutcome;
+  lessons: RecapLesson[];
+};
 
-/** Only Workshops whose Session has ended, in Course order. */
+/**
+ * Workshops whose Session has ended, in Course order (number, then slug). Once the Masterclass is Closed,
+ * also the Workshops current when it closed whose Session never ran, as Not attended.
+ */
 export type Recap = {
   nickname: string;
   masterclassId: number;

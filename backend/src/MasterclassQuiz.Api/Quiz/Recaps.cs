@@ -3,8 +3,10 @@ using System.Text.Json.Serialization;
 namespace MasterclassQuiz.Api.Quiz;
 
 /// <summary>
-/// A Participant's Recap of a Masterclass: one entry per Workshop whose Session has ended, in Course order.
-/// Workshops with no Session, or whose Session is still running, are left out.
+/// A Participant's Recap of a Masterclass: one entry per Workshop whose Session has ended, in Course order;
+/// a Session still running is left out. While it is Masterclass Open, Workshops with no Session
+/// are left out too; once it is Masterclass Closed, each Workshop that was current when it closed and whose
+/// Session never ran is Not attended.
 /// </summary>
 public sealed record Recap(
     string Nickname,
@@ -19,9 +21,9 @@ public sealed record Recap(
 /// holds the Lessons of the missed Questions for <see cref="RecapOutcome.MissedQuestions"/>, and every
 /// Lesson of the Workshop (without Questions) when Not attended. Lessons are in Course order.
 /// </summary>
-public sealed record RecapWorkshop(int Number, string Title, RecapOutcome Outcome, IReadOnlyList<RecapLesson> Lessons);
+public sealed record RecapWorkshop(int Number, string Slug, string Title,RecapOutcome Outcome, IReadOnlyList<RecapLesson> Lessons);
 
-/// <summary>Perfect score: every Answer Correct. Not attended: no Answer at all in the Session (joined after it).</summary>
+/// <summary>Perfect score: every Answer Correct. Not attended: no Answer at all in the Session (joined after it), or the Masterclass closed before it ran.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RecapOutcome>))]
 public enum RecapOutcome
 {
