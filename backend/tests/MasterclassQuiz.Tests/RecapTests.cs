@@ -106,6 +106,56 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task Closing_early_lists_a_workshop_whose_session_never_ran_as_not_attended_with_its_lessons()
+    {
+        var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(1, 0, 0));
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        var recap = await RecapOfAsync(participant);
+        Assert.Equal(
+            [("Unit tests", RecapOutcome.PerfectScore), ("Test doubles", RecapOutcome.NotAttended)],
+            recap.Workshops.Select(w => (w.Title, w.Outcome)));
+        Assert.Equal(
+            [new RecapLesson(1, "Stubs and mocks", "https://example.com/testing-fundamentals/02-test-doubles/01-stubs-and-mocks", [])],
+            recap.Workshops[1].Lessons,
+            new RecapLessonComparer());
+    }
+
+    [Fact]
+    public async Task Once_closed_workshops_that_never_ran_take_their_place_in_course_order()
+    {
+        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
+        var meeting = await OpenMeetingAsync(file);
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        await Engine.ReimportWithWorkshopLastAsync(file, "unit-tests");
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        Assert.Equal(
+            [(2, "Test doubles", RecapOutcome.NotAttended), (3, "Unit tests", RecapOutcome.PerfectScore)],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Number, w.Title, w.Outcome)));
+    }
+
+    [Fact]
+    public async Task Once_closed_a_retired_workshop_that_never_ran_is_left_out()
+    {
+        var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
+        var meeting = await OpenMeetingAsync(file);
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync("unit-tests", new() { [participant] = _ => 1 });
+        file.RetireWorkshop("test-doubles");
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        await Engine.CloseMasterclassAsync(meeting.MasterclassId);
+
+        Assert.Equal(["Unit tests"], (await RecapOfAsync(participant)).Workshops.Select(w => w.Title));
+    }
+
+    [Fact]
     public async Task Joining_during_a_session_counts_only_the_questions_that_started_after()
     {
         var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(2, 0, 0));
@@ -124,7 +174,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
-    public async Task Workshops_appear_in_course_order_and_those_without_a_session_are_left_out()
+    public async Task While_open_workshops_appear_in_course_order_and_those_without_a_session_are_left_out()
     {
         var file = SessionFiles.WithWorkshopQuestions(1, 0, 0);
         var meeting = await OpenMeetingAsync(file);
