@@ -173,6 +173,33 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task Workshops_with_the_same_number_are_ordered_by_slug()
+    {
+        var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();
+        file.RetireWorkshop("unit-tests");
+        file["workshops"]!.AsArray().Add(new JsonObject
+        {
+            ["slug"] = "approval-tests",
+            ["title"] = "Approval tests",
+            ["number"] = 1,
+            ["lessons"] = new JsonArray(new JsonObject
+            {
+                ["slug"] = "golden-masters",
+                ["title"] = "Golden masters",
+                ["number"] = 1,
+                ["url"] = "https://example.com/testing-fundamentals/01-approval-tests/01-golden-masters",
+            }),
+        });
+        Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
+
+        Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
+
+        Assert.Equal(
+            [(1, "approval-tests"), (1, "unit-tests"), (2, "test-doubles")],
+            (await RecapOfAsync(participant)).Workshops.Select(w => (w.Number, w.Slug)));
+    }
+
+    [Fact]
     public async Task Once_closed_a_workshop_that_never_ran_stays_not_attended_after_a_later_re_import_retires_it()
     {
         var (file, meeting, participant) = await UnitTestsRanPerfectlyAsync();

@@ -1,5 +1,5 @@
 -- A Participant's Recap of their Masterclass as one JSON document; NULL if @RecapToken belongs to nobody.
--- One entry per Workshop whose Session has ended (EndedAt set), in Course order (Number, then Id); a
+-- One entry per Workshop whose Session has ended (EndedAt set), in Course order (Number, then Slug); a
 -- Session still running is left out so nobody can look answers up mid-quiz. While the Masterclass is
 -- Open, Workshops without a Session are left out too (they are still to come); once it is Masterclass
 -- Closed, every Workshop without a Session that was current when it closed (imported by ClosedAt and not
@@ -44,6 +44,7 @@ BEGIN
             JSON_QUERY(ISNULL((
                 SELECT
                     w.Number AS number,
+                    w.Slug AS slug,
                     w.Title AS title,
                     x.Outcome AS outcome,
                     JSON_QUERY(CASE x.Outcome
@@ -85,7 +86,7 @@ BEGIN
                     AND (s.Id IS NOT NULL
                          OR (m.Status = 3 AND w.CreatedAt <= m.ClosedAt
                              AND (w.RetiredAt IS NULL OR w.RetiredAt > m.ClosedAt)))
-                ORDER BY w.Number, w.Id
+                ORDER BY w.Number, w.Slug
                 FOR JSON PATH), N'[]')) AS workshops
         FROM dbo.Participants p
         JOIN dbo.Masterclasses m ON m.Id = p.MasterclassId

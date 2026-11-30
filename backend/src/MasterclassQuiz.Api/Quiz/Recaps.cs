@@ -21,7 +21,7 @@ public sealed record Recap(
 /// holds the Lessons of the missed Questions for <see cref="RecapOutcome.MissedQuestions"/>, and every
 /// Lesson of the Workshop (without Questions) when Not attended. Lessons are in Course order.
 /// </summary>
-public sealed record RecapWorkshop(int Number, string Title, RecapOutcome Outcome, IReadOnlyList<RecapLesson> Lessons);
+public sealed record RecapWorkshop(int Number, string Slug, string Title,RecapOutcome Outcome, IReadOnlyList<RecapLesson> Lessons);
 
 /// <summary>Perfect score: every Answer Correct. Not attended: no Answer at all in the Session (joined after it), or the Masterclass closed before it ran.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RecapOutcome>))]
