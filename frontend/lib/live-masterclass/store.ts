@@ -1,5 +1,5 @@
 import type { DifficultyCounts } from "@/lib/domain";
-import type { ConnectToHub, CurrentState, Hub, HubEvent, HubEvents } from "./hub";
+import type { ConnectToHub, CurrentState, Hub, HubEvent, HubEvents, ServerTime } from "./hub";
 import {
   newerLeaderboard,
   newerSession,
@@ -10,20 +10,21 @@ import {
   type Answer,
 } from "./merge";
 import { phoneScreen, projectorRefresh, projectorScreen, recapFollowUp, type Shown } from "./screen";
-import type { Connection, LiveSession, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView, SessionLeaderboard } from "./types";
+import type { Connection, LiveClock, LiveSession, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView, SessionLeaderboard } from "./types";
 
 // The framework-free core: one live Masterclass screen's state, kept up to date over a Hub.
 
 /** A live screen's store: plain state to render (subscribe/getSnapshot) and the role's commands. */
-export type LiveStore<View, Commands> = Commands & {
-  subscribe: (listener: () => void) => () => void;
-  getSnapshot: () => View;
-  /**
-   * Connects and follows the Masterclass until the returned function is called, retrying the first
-   * connect and resyncing after every reconnect. Can be called again after stopping (a new connection).
-   */
-  start: () => () => void;
-};
+export type LiveStore<View, Commands> = Commands &
+  LiveClock & {
+    subscribe: (listener: () => void) => () => void;
+    getSnapshot: () => View;
+    /**
+     * Connects and follows the Masterclass until the returned function is called, retrying the first
+     * connect and resyncing after every reconnect. Can be called again after stopping (a new connection).
+     */
+    start: () => () => void;
+  };
 
 export type ProjectorStore = LiveStore<ProjectorView, ProjectorCommands>;
 export type PhoneStore = LiveStore<PhoneView, PhoneCommands>;
@@ -44,6 +45,10 @@ type State = {
   participants: number;
   participantId: number | null;
   answer: Answer | null;
+  /** The server's clock minus this device's, from the latest message carrying the server's time. */
+  offsetMs: number;
+  /** The running Question whose deadline has passed on the server's clock (its tiles lock); null: none yet. */
+  timeUp: number | null;
 };
 
 /** The projector (Host) of an Open Masterclass, starting from the Participant count the page had. */
@@ -53,7 +58,14 @@ export function createLiveProjector(masterclassId: number, initialParticipants: 
     connection: state.connection,
     refresh: projectorRefresh(state.session, state.closed),
   }));
-  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, startSession: core.startSession, resume: core.resume };
+  return {
+    subscribe: core.subscribe,
+    getSnapshot: core.getSnapshot,
+    start: core.start,
+    serverNow: core.serverNow,
+    startSession: core.startSession,
+    resume: core.resume,
+  };
 }
 
 /** A Participant's phone (the hub knows them by their cookie). */
@@ -67,13 +79,13 @@ export function createLivePhone(masterclassId: number, connect: ConnectToHub): P
       refresh: state.closed ? "closed" : null,
     };
   });
-  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, answer: core.answer };
+  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, serverNow: core.serverNow, answer: core.answer };
 }
 
 /** A Participant's own Recap, following their Open Masterclass to know when to leave it. */
 export function createLiveRecap(masterclassId: number, connect: ConnectToHub): RecapStore {
   const core = createCore("phone", masterclassId, 0, connect, (state) => ({ followUp: recapFollowUp(state.session, state.closed) }));
-  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start };
+  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, serverNow: core.serverNow };
 }
 
 /** Where the screen stands, for screen.ts. */
@@ -84,7 +96,13 @@ function shownOf(state: State): Shown {
     // Only the shown Session's: one from an earlier Session is stale.
     leaderboard: state.leaderboard !== null && state.leaderboard.sessionId === sessionId ? state.leaderboard : null,
     live: state.connection === "live",
+    timeUp: state.session.step === "question" && state.timeUp === state.session.question.questionId,
   };
+}
+
+/** The server's clock minus this device's, measured as a message with the server's time arrives. */
+function offsetFrom(message: ServerTime): number {
+  return Date.parse(message.serverNow) - Date.now();
 }
 
 function createCore<View>(
@@ -102,11 +120,17 @@ function createCore<View>(
     participants: initialParticipants,
     participantId: null,
     answer: null,
+    offsetMs: 0,
+    timeUp: null,
   };
   let snapshot = view(state);
   const listeners = new Set<() => void>();
   /** The connection of the current start; null while stopped. */
   let hub: Hub | null = null;
+  /** Fires at the running Question's deadline, on the server's clock. */
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+
+  const serverNow = () => Date.now() + state.offsetMs;
 
   const update = (change: (state: State) => Partial<State>) => {
     const patch = change(state);
@@ -115,6 +139,19 @@ function createCore<View>(
     state = { ...state, ...patch };
     snapshot = view(state);
     for (const listener of listeners) listener();
+    watchDeadline();
+  };
+
+  // Marks the running Question's time up once its deadline passes on the server's clock, which locks
+  // the phone's tiles. Only a convenience: the server still decides whether an Answer was in time.
+  const watchDeadline = () => {
+    clearTimeout(deadline);
+    const { session } = state;
+    if (session.step !== "question" || state.timeUp === session.question.questionId) return;
+    const { questionId } = session.question;
+    const left = Date.parse(session.question.deadline) - serverNow();
+    if (left <= 0) update(() => ({ timeUp: questionId }));
+    else deadline = setTimeout(() => update(() => ({ timeUp: questionId })), left);
   };
 
   // Where the screen stands after a GetCurrentState reply (on every connect and reconnect).
@@ -126,6 +163,7 @@ function createCore<View>(
         closed: shown.closed || current.masterclassStatus === "Closed",
         leaderboard: newerLeaderboard(shown.leaderboard, current.leaderboard),
         session: newerSession(shown.session, current),
+        offsetMs: offsetFrom(current),
         ...(role === "phone" && {
           participantId: current.participant?.participantId ?? null,
           answer: own ? restoredAnswer(shown.answer, own) : shown.answer,
@@ -147,9 +185,9 @@ function createCore<View>(
       });
 
     // Handlers go on before the connection starts, so no broadcast slips past between start and follow.
-    on("QuestionStarted", (question) => update(() => ({ session: { step: "question", question, count: null } })));
+    on("QuestionStarted", (question) => update(() => ({ session: { step: "question", question, count: null }, offsetMs: offsetFrom(question) })));
     on("AnswerCountUpdated", (count) => update((shown) => ({ session: withCount(shown.session, count) })));
-    on("QuestionRevealed", (revealed) => update(() => ({ session: { step: "revealed", revealed } })));
+    on("QuestionRevealed", (revealed) => update(() => ({ session: { step: "revealed", revealed }, offsetMs: offsetFrom(revealed) })));
     on("SessionEnded", (ended) => update(() => ({ session: { step: "ended", ended } })));
     on("LeaderboardUpdated", (leaderboard) => update(() => ({ leaderboard })));
     on("MasterclassClosed", () => update(() => ({ closed: true })));
@@ -201,10 +239,12 @@ function createCore<View>(
           if (current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
         });
     void connectNow();
+    watchDeadline();
 
     return () => {
       stopped = true;
       clearTimeout(retry);
+      clearTimeout(deadline);
       if (hub === connection) {
         hub = null;
         update(() => ({ connection: "connecting" }));
@@ -222,7 +262,7 @@ function createCore<View>(
   const resume = async (): Promise<void> => {
     if (!hub) throw new Error("Not connected");
     const reply = await hub.invoke("ResumeSession", masterclassId);
-    if (reply) update((shown) => ({ session: newerSession(shown.session, reply) }));
+    if (reply) update((shown) => ({ session: newerSession(shown.session, reply), offsetMs: offsetFrom(reply) }));
   };
 
   const answer = async (questionId: number, option: number): Promise<void> => {
@@ -246,6 +286,7 @@ function createCore<View>(
     },
     getSnapshot: () => snapshot,
     start,
+    serverNow,
     startSession,
     resume,
     answer,

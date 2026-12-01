@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeServer, type FakeServer } from "./fake-hub";
-import type { CurrentState } from "./hub";
+import type { CurrentState, HubEvents } from "./hub";
 import type { AnswerResult } from "./types";
-import { createLivePhone, createLiveProjector, createLiveRecap, type QuestionRevealed, type QuestionStarted, type SessionLeaderboard } from "./index";
+import { createLivePhone, createLiveProjector, createLiveRecap, type PhoneStore, type QuestionStarted, type SessionLeaderboard } from "./index";
 
 // Through the module's interface only: a store from createLiveProjector/createLivePhone over the fake hub.
 
@@ -12,7 +12,7 @@ const ME = 41;
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-function question(sessionId: number, number: number, questionId = sessionId * 100 + number): QuestionStarted {
+function question(sessionId: number, number: number, questionId = sessionId * 100 + number): HubEvents["QuestionStarted"] {
   return {
     masterclassId: MASTERCLASS,
     sessionId,
@@ -28,10 +28,11 @@ function question(sessionId: number, number: number, questionId = sessionId * 10
     ],
     startedAt: "2026-01-15T09:00:00Z",
     deadline: "2026-01-15T09:00:20Z",
+    serverNow: "2026-01-15T09:00:00Z",
   };
 }
 
-function revealed(started: QuestionStarted, correctOption = 1): QuestionRevealed {
+function revealed(started: QuestionStarted, correctOption = 1): HubEvents["QuestionRevealed"] {
   return {
     masterclassId: MASTERCLASS,
     sessionId: started.sessionId,
@@ -47,6 +48,7 @@ function revealed(started: QuestionStarted, correctOption = 1): QuestionRevealed
     timedOut: 0,
     revealedAt: "2026-01-15T09:00:15Z",
     lastQuestion: false,
+    serverNow: "2026-01-15T09:00:15Z",
   };
 }
 
@@ -71,6 +73,7 @@ function state(change: Partial<CurrentState> = {}): CurrentState {
     ended: null,
     participant: null,
     leaderboard: null,
+    serverNow: "2026-01-15T09:00:00Z",
     ...change,
   };
 }
@@ -697,6 +700,68 @@ describe("a Participant's own Recap while the Masterclass is Open", () => {
     server.broadcast("MasterclassClosed", { masterclassId: MASTERCLASS });
 
     expect(store.getSnapshot().followUp).toBe("refresh");
+  });
+});
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** Whether the phone offers its tiles (only a running Question's screen has them). */
+const canAnswer = (store: PhoneStore) => {
+  const { screen } = store.getSnapshot();
+  return screen.kind === "question" && screen.canAnswer;
+};
+
+describe("the phone's clock", () => {
+  // A 10 s Question the server starts at 09:00:00, on a phone whose own clock is `skew` ms off the server's.
+  const startedAt = Date.parse("2026-01-15T09:00:00Z");
+  const tenSeconds = { ...question(1, 1), startedAt: iso(startedAt), deadline: iso(startedAt + 10_000), serverNow: iso(startedAt) };
+
+  it.each([
+    ["fast", 3_000],
+    ["slow", -3_000],
+  ])("locks the tiles when the server's deadline passes, on a phone running 3 s %s (current state)", async (_, skew) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(startedAt + skew);
+    const store = phone(serverWith(state({ step: "Question", question: tenSeconds, participant: me(null), serverNow: iso(startedAt) })));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(canAnswer(store)).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(canAnswer(store)).toBe(true);
+    expect(store.serverNow()).toBe(startedAt + 9_999);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(canAnswer(store)).toBe(false);
+    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", chosen: null, answerStatus: null });
+  });
+
+  it.each([
+    ["fast", 3_000],
+    ["slow", -3_000],
+  ])("locks the tiles when the server's deadline passes, on a phone running 3 s %s (broadcast)", async (_, skew) => {
+    vi.useFakeTimers();
+    const server = serverWith();
+    const store = phone(server);
+    await vi.advanceTimersByTimeAsync(0);
+
+    // The Question arrives 200 ms after it started, by the server's clock.
+    vi.setSystemTime(startedAt + 200 + skew);
+    server.broadcast("QuestionStarted", { ...tenSeconds, serverNow: iso(startedAt + 200) });
+    expect(store.serverNow()).toBe(startedAt + 200);
+
+    await vi.advanceTimersByTimeAsync(9_799);
+    expect(canAnswer(store)).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(canAnswer(store)).toBe(false);
+  });
+
+  it("offers no tile for a Question whose deadline had already passed when it arrived", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(startedAt);
+    const store = phone(serverWith(state({ step: "Question", question: tenSeconds, participant: me(null), serverNow: iso(startedAt + 10_400) })));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(canAnswer(store)).toBe(false);
   });
 });
 
