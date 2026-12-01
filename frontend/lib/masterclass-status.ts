@@ -1,10 +1,7 @@
+import type { PillTone } from "@/components/pill";
 import type { MasterclassStatus } from "./domain";
 
-/**
- * A Pill's tone: `neutral` (surface), `success` (green fill), `muted` (grey outline), `primary` (red
- * fill). Runtime-neutral, so the browser and server share it.
- */
-export type PillTone = "neutral" | "success" | "muted" | "primary";
+// Runtime-neutral, so the browser and server share it.
 
 const TONES: Record<MasterclassStatus, PillTone> = { Draft: "neutral", Open: "success", Closed: "muted" };
 
