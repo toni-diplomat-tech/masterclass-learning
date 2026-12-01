@@ -1,28 +1,9 @@
 @use "design" as *;
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
-}
-
 .workshop {
   display: flex;
   flex-direction: column;
   gap: $space-3;
-}
-
-.perfect {
-  align-self: flex-start;
-  padding: $space-1 $space-4;
-  border-radius: $radius-pill;
-  background: var(--color-correct);
-  color: var(--color-on-correct);
-  font-weight: $font-weight-black;
-}
-
-.muted {
-  color: var(--color-text-muted);
 }
 
 .lessons {

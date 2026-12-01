@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { Notice } from "@/components/notice";
-import { Eyebrow, Page, Stack } from "@/components/page";
+import { Page, PageHeader, Stack } from "@/components/page";
+import { Pill } from "@/components/pill";
+import { EmptyState, Hint } from "@/components/text";
+import { workshopLabel } from "@/lib/format";
 import { emptyRecapNotice, lessonsIntro } from "@/lib/recap-view";
 import { currentRecapToken, getRecap, lessonLabel, type RecapLesson, type RecapWorkshop } from "@/lib/recaps";
 import { BackToPlay } from "./back-to-play";
@@ -15,7 +18,7 @@ export const metadata: Metadata = { title: "Recap · Masterclass Quiz", robots: 
 export default function RecapPage({ params }: PageProps<"/recap/[token]">) {
   return (
     <Page width="text">
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
         <RecapView params={params} />
       </Suspense>
     </Page>
@@ -32,12 +35,7 @@ async function RecapView({ params }: { params: Promise<{ token: string }> }) {
   return (
     <Stack gap="lg">
       {ownLiveRecap && <BackToPlay masterclassId={recap.masterclassId} />}
-      <header className={styles.header}>
-        <Eyebrow>
-          {recap.masterclassName} · {recap.courseTitle}
-        </Eyebrow>
-        <h1>Recap for {recap.nickname}</h1>
-      </header>
+      <PageHeader eyebrow={`${recap.masterclassName} · ${recap.courseTitle}`} title={`Recap for ${recap.nickname}`} />
       {recap.workshops.length === 0 ? (
         <Notice data-testid="recap-empty">{emptyRecapNotice(recap.masterclassStatus)}</Notice>
       ) : (
@@ -50,17 +48,15 @@ async function RecapView({ params }: { params: Promise<{ token: string }> }) {
 function Workshop({ workshop }: { workshop: RecapWorkshop }) {
   return (
     <Card data-testid="recap-workshop" className={styles.workshop}>
-      <h2>{workshop.title}</h2>
+      <h2>{workshopLabel(workshop.number, workshop.title)}</h2>
       {workshop.outcome === "PerfectScore" && (
-        <p data-testid="perfect-score" className={styles.perfect}>
-          ★ Perfect score
+        <p data-testid="perfect-score">
+          <Pill tone="success">★ Perfect score</Pill>
         </p>
       )}
       {workshop.outcome === "NotAttended" && (
         <>
-          <p data-testid="not-attended" className={styles.muted}>
-            {lessonsIntro(workshop)}
-          </p>
+          <Hint testId="not-attended">{lessonsIntro(workshop)}</Hint>
           {workshop.lessons.length > 0 && (
             <ul className={styles.lessons}>
               {workshop.lessons.map((lesson) => (
@@ -74,7 +70,7 @@ function Workshop({ workshop }: { workshop: RecapWorkshop }) {
       )}
       {workshop.outcome === "MissedQuestions" && (
         <>
-          <p className={styles.muted}>{lessonsIntro(workshop)}</p>
+          <Hint>{lessonsIntro(workshop)}</Hint>
           {workshop.lessons.map((lesson) => (
             <MissedLesson key={lesson.number} workshopTitle={workshop.title} lesson={lesson} />
           ))}

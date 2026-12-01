@@ -26,6 +26,16 @@ export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className={styles.eyebrow}>{children}</p>;
 }
 
+/** A page's title, with an optional Eyebrow above it (the back office, Results, a Recap). */
+export function PageHeader({ eyebrow, title }: { eyebrow?: ReactNode; title: ReactNode }) {
+  return (
+    <header className={styles.header}>
+      {eyebrow !== undefined && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h1>{title}</h1>
+    </header>
+  );
+}
+
 /** A vertical stack with even gaps. */
 export function Stack({ gap = "md", children }: { gap?: "sm" | "md" | "lg"; children: ReactNode }) {
   return <div className={`${styles.stack} ${styles[gap]}`}>{children}</div>;

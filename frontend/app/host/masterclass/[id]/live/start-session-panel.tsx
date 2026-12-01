@@ -3,12 +3,15 @@
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { DataTable, type Column } from "@/components/data-table";
 import { FormFeedback } from "@/components/form-feedback";
 import { Notice, type NoticeTone } from "@/components/notice";
 import { Eyebrow } from "@/components/page";
+import { EmptyState, Hint } from "@/components/text";
 import type { WorkshopOverview } from "@/lib/courses";
 import { mixProblem, suggestedMix } from "@/lib/difficulty-mix";
 import type { DifficultyCounts } from "@/lib/domain";
+import { workshopLabel } from "@/lib/format";
 import { IDLE, type ActionState } from "@/lib/form-feedback";
 import { workshopProgress, type WorkshopStep } from "@/lib/workshop-progress";
 import styles from "./projector.module.scss";
@@ -43,6 +46,39 @@ function totalOf(counts: DifficultyCounts): number {
   return counts.easy + counts.medium + counts.hard;
 }
 
+// A Difficulty's row in the mix table: how many Questions it has, and its field for how many to ask.
+type MixRow = {
+  key: keyof DifficultyCounts;
+  label: string;
+  available: number;
+  max: number;
+  entry: string;
+  problemId: string | undefined;
+  onChange: (entry: string) => void;
+};
+
+const MIX_COLUMNS: Column<MixRow>[] = [
+  { header: "Difficulty", rowHeader: true, cell: (row) => row.label },
+  { header: "In the Workshop", kind: "number", testId: (row) => `available-${row.key}`, cell: (row) => row.available },
+  { header: "Questions to ask", kind: "number", cell: (row) => <MixInput row={row} /> },
+];
+
+function MixInput({ row }: { row: MixRow }) {
+  return (
+    <input
+      type="number"
+      min={0}
+      max={row.max}
+      value={row.entry}
+      aria-label={`${row.label} Questions to ask`}
+      aria-describedby={row.problemId}
+      aria-invalid={row.problemId ? true : undefined}
+      onChange={(event) => row.onChange(event.target.value)}
+      className={styles.mixInput}
+    />
+  );
+}
+
 /**
  * The start-Session panel, always on the projector between Sessions beside the Join invitation: where the
  * Masterclass has got to in its Course (Workshops that have had their Session done, the Next Workshop
@@ -72,7 +108,7 @@ export function StartSessionPanel({
   const titleId = `${id}-title`;
   const problemId = `${id}-mix-problem`;
 
-  if (workshops.length === 0) return <p className={styles.muted}>This Course has no Workshops to run a Session for.</p>;
+  if (workshops.length === 0) return <EmptyState>This Course has no Workshops to run a Session for.</EmptyState>;
 
   const courseProgress = (
     <ol data-testid="workshop-progress" className={styles.workshops}>
@@ -80,13 +116,9 @@ export function StartSessionPanel({
         <li key={workshop.id} data-step={step}>
           <Notice tone={STEP_TONES[step]} className={styles.workshop}>
             {step === "next" ? (
-              <strong>
-                {workshop.number}. {workshop.title}
-              </strong>
+              <strong>{workshopLabel(workshop.number, workshop.title)}</strong>
             ) : (
-              <span>
-                {workshop.number}. {workshop.title}
-              </span>
+              <span>{workshopLabel(workshop.number, workshop.title)}</span>
             )}
             <Eyebrow>{STEP_LABELS[step]}</Eyebrow>
           </Notice>
@@ -128,60 +160,30 @@ export function StartSessionPanel({
     <Card glass aria-labelledby={titleId} className={styles.panel}>
       <form onSubmit={submit} data-testid="start-session" className={styles.panelForm}>
         <h2 id={titleId}>
-          Start the Session for {nextWorkshop.number}. {nextWorkshop.title}
+          Start the Session for {workshopLabel(nextWorkshop.number, nextWorkshop.title)}
         </h2>
         {courseProgress}
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Difficulty</th>
-              <th scope="col" className={styles.num}>
-                In the Workshop
-              </th>
-              <th scope="col" className={styles.num}>
-                Questions to ask
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {DIFFICULTIES.map(({ key, label }) => (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                <td data-testid={`available-${key}`} className={styles.num}>
-                  {available[key]}
-                </td>
-                <td className={styles.num}>
-                  <input
-                    type="number"
-                    min={0}
-                    max={totalOf(available)}
-                    value={entries[key]}
-                    aria-label={`${label} Questions to ask`}
-                    aria-describedby={problem ? problemId : undefined}
-                    aria-invalid={problem ? true : undefined}
-                    onChange={(event) => setEntries({ ...entries, [key]: event.target.value })}
-                    className={styles.mixInput}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td className={styles.num}>{totalOf(available)}</td>
-              <td className={styles.num}>{totalOf(mix)}</td>
-            </tr>
-            {problem && (
-              <tr>
-                <td colSpan={3} id={problemId} className={styles.mixProblem}>
-                  {problem}
-                </td>
-              </tr>
-            )}
-          </tfoot>
-        </table>
-        <p className={styles.hint}>A Difficulty with too few Questions is filled from the others.</p>
+        <DataTable
+          rows={DIFFICULTIES.map(({ key, label }) => ({
+            key,
+            label,
+            available: available[key],
+            max: totalOf(available),
+            entry: entries[key],
+            problemId: problem ? problemId : undefined,
+            onChange: (entry: string) => setEntries({ ...entries, [key]: entry }),
+          }))}
+          rowKey={({ key }) => key}
+          empty={null}
+          columns={MIX_COLUMNS}
+          footer={["Total", totalOf(available), totalOf(mix)]}
+        />
+        {problem && (
+          <p id={problemId} className={styles.mixProblem}>
+            {problem}
+          </p>
+        )}
+        <Hint>A Difficulty with too few Questions is filled from the others.</Hint>
         <FormFeedback state={result} />
         <Button type="submit" size="lg" block disabled={problem !== null} loading={starting}>
           {starting ? "Starting…" : "Start Session"}

@@ -60,6 +60,12 @@
   text-transform: uppercase;
 }
 
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

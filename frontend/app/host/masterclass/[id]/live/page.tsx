@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { closeMasterclassAction } from "@/app/host/actions";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Eyebrow, Page } from "@/components/page";
+import { EmptyState } from "@/components/text";
 import { listCourses } from "@/lib/courses";
 import { CLOSE_MASTERCLASS } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "Projector · Masterclass Quiz" };
 export default function ProjectorPage({ params }: PageProps<"/host/masterclass/[id]/live">) {
   return (
     <Page width="projector" center>
-      <Suspense fallback={<p className={styles.muted}>Loading…</p>}>
+      <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
         <Projector params={params} />
       </Suspense>
     </Page>
@@ -63,7 +64,7 @@ async function ClosedProjector({ masterclass }: { masterclass: MasterclassOvervi
   const leaderboard = await getMasterclassLeaderboard(masterclass.id);
   return (
     <>
-      <p className={styles.muted}>This Masterclass is closed.</p>
+      <EmptyState>This Masterclass is closed.</EmptyState>
       {leaderboard && <MasterclassLeaderboardTable leaderboard={leaderboard} />}
     </>
   );

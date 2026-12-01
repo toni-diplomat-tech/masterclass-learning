@@ -131,7 +131,7 @@
 }
 
 .panel {
-  width: min(100%, 36rem);
+  width: min(100%, $width-panel);
   text-align: left;
   font-size: $font-size-base;
 }
@@ -161,19 +161,10 @@
 }
 
 .mixInput {
-  width: 5rem;
+  width: $width-number-input;
   text-align: right;
 
   @include mono;
-}
-
-.num {
-  text-align: right;
-}
-
-.hint {
-  font-size: $font-size-sm;
-  color: var(--color-text-muted);
 }
 
 // Why the Difficulty mix can't start yet, under its Total: passive text, not an alert.
@@ -182,10 +173,6 @@
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   text-align: right;
-}
-
-.muted {
-  color: var(--color-text-muted);
 }
 
 .openForm {

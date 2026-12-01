@@ -1,8 +1,6 @@
 // The Host console shell: a sidebar from `lg` up, a top bar on phones and tablets.
 @use "design" as *;
 
-$sidebar-width: 15rem;
-
 .shell {
   flex: 1;
   display: flex;
@@ -30,7 +28,7 @@ $sidebar-width: 15rem;
   @include frosted;
 
   @include up(lg) {
-    flex: 0 0 $sidebar-width;
+    flex: 0 0 $width-sidebar;
     height: 100vh;
     height: 100dvh;
     grid-template:
@@ -53,17 +51,6 @@ $sidebar-width: 15rem;
   flex-wrap: wrap;
   align-items: center;
   gap: $space-2;
-}
-
-.badge {
-  padding: 0 $space-2;
-  border-radius: $radius-pill;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: $font-size-xs;
-  font-weight: $font-weight-bold;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .nav {
