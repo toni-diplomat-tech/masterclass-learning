@@ -117,6 +117,21 @@
   font-size: $projector-size-question;
 }
 
+// The Session and Masterclass leaderboards.
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.leaderboardTitle {
+  font-size: $projector-size-question;
+  text-align: center;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

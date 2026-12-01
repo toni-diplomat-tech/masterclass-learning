@@ -4,12 +4,12 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { LiveQuestion } from "@/app/live-question";
 import { RevealedQuestion } from "@/app/revealed-question";
-import { SessionLeaderboardTable } from "@/app/session-leaderboard";
 import type { WorkshopOverview } from "@/lib/courses";
 import { ConnectionStatus } from "@/components/connection-status";
 import { useLiveProjector } from "@/lib/live-masterclass";
 import styles from "./projector.module.scss";
 import { ResumeButton } from "./resume-button";
+import { SessionLeaderboardTable } from "./session-leaderboard";
 import { StartSessionPanel } from "./start-session-panel";
 
 /**
@@ -64,7 +64,6 @@ export function LiveMasterclass({
         <LiveQuestion
           question={screen.question}
           serverNow={serverNow}
-          large
           footer={
             <p data-testid="answer-count" className={styles.answerCount}>
               {screen.answered}
@@ -84,7 +83,7 @@ export function LiveMasterclass({
     return (
       <>
         {status}
-        <RevealedQuestion revealed={screen.revealed} large />
+        <RevealedQuestion revealed={screen.revealed} />
         <SessionLeaderboardTable leaderboard={screen.leaderboard} />
         <div className={styles.controls}>
           {participantCount}
