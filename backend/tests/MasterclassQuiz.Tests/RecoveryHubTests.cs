@@ -42,6 +42,9 @@ public sealed class RecoveryHubTests(SqlServerFixture sqlServer) : IDisposable
 
         Assert.Equal(("Question", session.Question.QuestionId), ((string?)state["step"], (int)state["question"]!["questionId"]!));
         Assert.Equal(session.Question.Deadline, (DateTime)state["question"]!["deadline"]!);
+        var serverNow = (DateTime)state["serverNow"]!;
+        Assert.InRange(serverNow, session.Question.StartedAt, DateTime.UtcNow);
+        Assert.Equal(DateTimeKind.Utc, serverNow.Kind);
         var answer = state["participant"]!["answer"]!;
         Assert.Equal((true, 2, null), ((bool)answer["canAnswer"]!, (int?)answer["option"], (string?)answer["outcome"]));
         Assert.DoesNotContain("correct", state.ToJsonString(), StringComparison.OrdinalIgnoreCase);

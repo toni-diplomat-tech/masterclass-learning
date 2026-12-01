@@ -118,9 +118,12 @@ public sealed partial class QuizEngine(DatabaseConnection database, TimeProvider
 
     private DynamicParameters WithNow(DynamicParameters parameters)
     {
-        parameters.Add("Now", timeProvider.GetUtcNow().UtcDateTime, DbType.DateTime2);
+        parameters.Add("Now", UtcNow, DbType.DateTime2);
         return parameters;
     }
+
+    // The server's UTC time now: @Now for procedures, and ServerNow for clients correcting their clock.
+    private DateTime UtcNow => timeProvider.GetUtcNow().UtcDateTime;
 
     // Procedures store and return UTC datetime2 values, which Dapper reads with an unspecified kind.
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);

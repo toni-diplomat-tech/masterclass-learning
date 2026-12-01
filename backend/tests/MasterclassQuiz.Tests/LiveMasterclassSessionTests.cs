@@ -24,6 +24,7 @@ public sealed class LiveMasterclassSessionTests(SqlServerFixture sqlServer) : ID
         var first = await _live.Broadcasts.NextAsync<QuestionStarted>(QuizHub.QuestionStarted);
         Assert.Equal((ready.MasterclassId, 1, 2), (first.MasterclassId, first.Number, first.QuestionCount));
         Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, first.StartedAt);
+        Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, first.ServerNow);
         await _live.Broadcasts.AssertQuietAsync();
     }
 
@@ -48,6 +49,7 @@ public sealed class LiveMasterclassSessionTests(SqlServerFixture sqlServer) : ID
         var revealed = await _live.Broadcasts.NextAsync<QuestionRevealed>(QuizHub.QuestionRevealed);
         Assert.Equal((first.QuestionId, 0, 2, false), (revealed.QuestionId, revealed.Answered, revealed.TimedOut, revealed.LastQuestion));
         Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, revealed.RevealedAt);
+        Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, revealed.ServerNow);
         var leaderboard = await _live.Broadcasts.NextAsync<SessionLeaderboard>(QuizHub.LeaderboardUpdated);
         Assert.Equal((first.SessionId, false), (leaderboard.SessionId, leaderboard.Ended));
         await _live.Time.WaitForTimerAsync();
@@ -68,6 +70,7 @@ public sealed class LiveMasterclassSessionTests(SqlServerFixture sqlServer) : ID
         Assert.Equal((first.SessionId, 2, 2), (next.SessionId, next.Number, next.QuestionCount));
         Assert.NotEqual(first.QuestionId, next.QuestionId);
         Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, next.StartedAt);
+        Assert.Equal(_live.Time.GetUtcNow().UtcDateTime, next.ServerNow);
         await _live.Time.WaitForTimerAsync();
         await _live.Broadcasts.AssertQuietAsync();
     }
