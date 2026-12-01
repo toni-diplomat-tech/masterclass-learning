@@ -129,7 +129,10 @@ export type ProjectorScreen =
   /** A Question Reveal and the Session leaderboard after it. */
   | { kind: "revealed"; revealed: QuestionRevealed; leaderboard: SessionLeaderboard | null; participants: number };
 
-/** What a live screen shows: the role's screen, its link to live updates and when to render the page again. */
+/**
+ * What a live screen shows: the role's screen, its link to live updates, when to render the page again
+ * and the server's clock to count its Questions down on.
+ */
 export type LiveView<Screen> = {
   screen: Screen;
   connection: Connection;
@@ -138,6 +141,12 @@ export type LiveView<Screen> = {
    * Masterclass is closed, and on the projector also once per Session started (the Next Workshop moves on).
    */
   refresh: string | null;
+  /**
+   * The server's time now (ms since the epoch): this device's clock corrected by its offset from the
+   * server's, as last measured from a message carrying the server's time. The server is the time authority
+   * and deadlines are on its clock: count down to them with it. The same function in every snapshot.
+   */
+  serverNow: () => number;
 };
 
 export type ProjectorView = LiveView<ProjectorScreen>;
@@ -145,7 +154,8 @@ export type PhoneView = LiveView<PhoneScreen>;
 
 /**
  * A Participant's own Recap while the Masterclass is Open: go back to play once a Question is on (running
- * or revealed), render again once the Masterclass is closed (the Recap is final), or stay (null).
+ * or revealed), render again once the Masterclass is closed (the Recap is final), or stay (null). It counts
+ * nothing down, so it has no clock.
  */
 export type RecapView = { followUp: "play" | "refresh" | null };
 

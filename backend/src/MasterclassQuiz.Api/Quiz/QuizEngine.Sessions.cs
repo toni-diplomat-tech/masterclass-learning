@@ -44,12 +44,17 @@ public sealed partial class QuizEngine
             []);
     }
 
-    /// <summary>The Session's most recently started Question as Participants see it; null if none has started.</summary>
+    /// <summary>
+    /// The Session's most recently started Question as Participants see it, with the server's time now;
+    /// null if none has started.
+    /// </summary>
     public async Task<QuestionStarted?> GetStartedQuestionAsync(int sessionId, CancellationToken cancellationToken = default)
     {
         var parameters = new DynamicParameters();
         parameters.Add("SessionId", sessionId);
-        return ProcedureJson.Read<QuestionStarted>(await QueryJsonAsync("dbo.GetStartedQuestion", parameters, cancellationToken));
+        return ProcedureJson.Read<QuestionStarted>(await QueryJsonAsync("dbo.GetStartedQuestion", parameters, cancellationToken)) is { } question
+            ? question with { ServerNow = UtcNow }
+            : null;
     }
 
     /// <summary>
@@ -66,12 +71,17 @@ public sealed partial class QuizEngine
         return revealed ? await GetRevealedQuestionAsync(sessionId, cancellationToken) : null;
     }
 
-    /// <summary>The Session's most recently revealed Question with its correct option and counts; null if none.</summary>
+    /// <summary>
+    /// The Session's most recently revealed Question with its correct option and counts, with the server's
+    /// time now; null if none.
+    /// </summary>
     public async Task<QuestionRevealed?> GetRevealedQuestionAsync(int sessionId, CancellationToken cancellationToken = default)
     {
         var parameters = new DynamicParameters();
         parameters.Add("SessionId", sessionId);
-        return ProcedureJson.Read<QuestionRevealed>(await QueryJsonAsync("dbo.GetRevealedQuestion", parameters, cancellationToken));
+        return ProcedureJson.Read<QuestionRevealed>(await QueryJsonAsync("dbo.GetRevealedQuestion", parameters, cancellationToken)) is { } revealed
+            ? revealed with { ServerNow = UtcNow }
+            : null;
     }
 
     /// <summary>

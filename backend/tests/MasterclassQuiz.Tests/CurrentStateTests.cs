@@ -48,10 +48,27 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
 
         Assert.NotNull(state);
         Assert.Equal(LiveStep.Question, state.Step);
-        Assert.Equal(Json(session.Question), Json(state.Question));
+        Assert.Equal(Json(session.Question with { ServerNow = state.ServerNow }), Json(state.Question));
         Assert.Equal(Now.UtcDateTime.AddSeconds(3), state.Question!.Deadline);
         Assert.Equal(new AnswerCount(session.MasterclassId, session.SessionId, session.Question.QuestionId, 1, 3), state.Count);
         Assert.Equal((null, null, null), (state.Revealed, state.Ended, state.Participant));
+    }
+
+    [Fact]
+    public async Task The_state_carries_the_servers_time_now_so_a_phone_can_correct_its_clock()
+    {
+        var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        var running = (await Engine.GetCurrentStateAsync(session.MasterclassId, participantToken: null))!;
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
+        await Engine.RevealQuestionAsync(session.SessionId);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var revealed = (await Engine.GetCurrentStateAsync(session.MasterclassId, participantToken: null))!;
+
+        Assert.Equal((Now.UtcDateTime.AddSeconds(1), Now.UtcDateTime.AddSeconds(1)), (running.ServerNow, running.Question!.ServerNow));
+        Assert.Equal(_time.GetUtcNow().UtcDateTime, revealed.ServerNow);
+        Assert.Equal(_time.GetUtcNow().UtcDateTime, revealed.Revealed!.ServerNow);
     }
 
     [Fact]
@@ -107,7 +124,7 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
             states.Add((await Engine.GetCurrentStateAsync(session.MasterclassId, token))!);
         }
 
-        Assert.All(states, state => Assert.Equal((LiveStep.Revealed, Json(revealed), null, null), (state.Step, Json(state.Revealed), state.Question, state.Ended)));
+        Assert.All(states, state => Assert.Equal((LiveStep.Revealed, Json(revealed! with { ServerNow = state.ServerNow }), null, null), (state.Step, Json(state.Revealed), state.Question, state.Ended)));
         Assert.Equal(
             [
                 new OwnAnswer(session.Question.QuestionId, true, 1, AnswerOutcome.Correct),

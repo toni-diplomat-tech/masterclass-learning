@@ -93,7 +93,7 @@ public sealed partial class QuizEngine
                     : null,
                 leaderboard?.Entries.SingleOrDefault(entry => entry.ParticipantId == participantId))
             : null;
-        return new CurrentState(row.MasterclassId, (MasterclassStatus)row.MasterclassStatus, step, question, count, revealed, ended, participant, leaderboard);
+        return new CurrentState(row.MasterclassId, (MasterclassStatus)row.MasterclassStatus, step, question, count, revealed, ended, participant, leaderboard, UtcNow);
     }
 
     private sealed class CurrentStateRow

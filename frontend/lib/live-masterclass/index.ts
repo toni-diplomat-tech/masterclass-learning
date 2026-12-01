@@ -1,8 +1,10 @@
 // The live Masterclass, browser-side: given a Masterclass and a role (the Host's projector or a
 // Participant's phone), it owns the connection to the Quiz hub, every subscription, the resync after each
 // (re)connect, merging what arrives out of order, close detection, the wire → domain mapping and what each
-// screen shows (screen.ts). Screens get a screen to render with its copy, the connection, when to render the
-// page again and the role's commands; they never see the hub, its method or event names, or wire types.
+// screen shows (screen.ts), and the server's clock (corrected for this device's offset from it). Screens get a
+// screen to render with its copy, the connection, when to render the page again, the server's time now
+// (not the Recap, which counts nothing down) and the role's commands; they never see the hub, its method or
+// event names, or wire types.
 //
 // This file is the module's interface; everything else in the folder is private to it.
 

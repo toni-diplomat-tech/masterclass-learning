@@ -47,7 +47,7 @@
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
 
-  .projector & {
+  @include on-projector {
     font-size: 0.8em;
   }
 }
@@ -58,6 +58,12 @@
   font-weight: $font-weight-medium;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
 }
 
 .stack {

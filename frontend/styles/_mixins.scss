@@ -8,6 +8,15 @@
   }
 }
 
+// A rule for the projector surface, next to its base rule: `.tile { … @include on-projector { … } }`.
+// The projector is the surface its Page declares (`data-surface="projector"`), not a wide screen, so this
+// is not a width query. Use it inside a selector; it adds the surface as an ancestor.
+@mixin on-projector {
+  [data-surface="projector"] & {
+    @content;
+  }
+}
+
 // The keyboard focus ring, shown for keyboard focus only.
 @mixin focus-ring {
   &:focus-visible {

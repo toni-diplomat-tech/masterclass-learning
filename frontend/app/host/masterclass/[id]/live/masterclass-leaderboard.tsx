@@ -1,6 +1,7 @@
 import { Leaderboard } from "@/components/leaderboard";
+import { EmptyState } from "@/components/text";
 import type { MasterclassLeaderboard } from "@/lib/masterclasses";
-import quiz from "@/app/quiz.module.scss";
+import styles from "./projector.module.scss";
 
 /**
  * The Masterclass leaderboard on the projector at the end of the meeting: rank, Nickname and points summed
@@ -8,12 +9,12 @@ import quiz from "@/app/quiz.module.scss";
  */
 export function MasterclassLeaderboardTable({ leaderboard }: { leaderboard: MasterclassLeaderboard }) {
   return (
-    <section data-testid="masterclass-leaderboard" className={`${quiz.leaderboard} ${quiz.projectorBoard}`}>
-      <h2 className={quiz.leaderboardTitle}>Masterclass leaderboard</h2>
+    <section data-testid="masterclass-leaderboard" className={styles.leaderboard}>
+      <h2 className={styles.leaderboardTitle}>Masterclass leaderboard</h2>
       {leaderboard.entries.length === 0 ? (
-        <p className={quiz.muted}>Nobody scored in this Masterclass.</p>
+        <EmptyState>Nobody scored in this Masterclass.</EmptyState>
       ) : (
-        <Leaderboard rows={leaderboard.entries} rowTestId="masterclass-leaderboard-entry" large />
+        <Leaderboard rows={leaderboard.entries} rowTestId="masterclass-leaderboard-entry" />
       )}
     </section>
   );

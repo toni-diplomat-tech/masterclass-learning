@@ -1,0 +1,48 @@
+// The countdown: a mono number in a ring; red and pulsing while it hurries, muted once time is up.
+@use "design" as *;
+
+.countdown {
+  display: grid;
+  place-items: center;
+  min-width: $countdown-size;
+  height: $countdown-size;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  border: $countdown-ring solid var(--color-border-strong);
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-black;
+  line-height: 1;
+
+  @include mono;
+
+  @include on-projector {
+    min-width: 1.6em;
+    height: 1.6em;
+    font-size: $projector-size-countdown;
+  }
+}
+
+.hurry {
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+
+  @include motion {
+    animation: pulse $duration-pulse $easing infinite;
+  }
+}
+
+.timeUp {
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+  font-size: $font-size-lg;
+
+  @include on-projector {
+    font-size: $projector-size-option;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}

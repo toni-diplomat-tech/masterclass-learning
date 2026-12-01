@@ -57,14 +57,34 @@ $width-text: 42rem;
 $width-page: 64rem;
 $width-projector: 96rem;
 
+// Widths of pieces inside a screen.
+$width-sidebar: 15rem; // the Host console sidebar from `lg` up
+$width-panel: 36rem; // the start-Session panel beside the QR code
+$width-field: 12rem; // a Field's least share of an inline form row
+$width-number-input: 5rem; // a small number field in a table (the Difficulty mix)
+$width-leaderboard: 56rem; // the projector's Session and Masterclass leaderboards
+
+// The Countdown's ring on a phone (the projector sizes it from `$projector-size-countdown`).
+$countdown-size: 4.5rem;
+$countdown-ring: 3px;
+
+// How far a jumped-to section clears the Host console's sticky top bar on a phone.
+$console-bar-clearance: 7rem;
+
 // The smallest comfortable thumb target.
 $tap-target: 3rem;
+
+// Inputs, selects and medium buttons.
+$control-height: 2.75rem;
 
 // Motion: short and subtle; switched off under prefers-reduced-motion (see globals.scss).
 $duration-fast: 120ms;
 $duration-base: 200ms;
 $duration-slow: 360ms;
 $easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+// Loops are not transitions: one beat of a repeating animation, outside the 120–360 ms range on purpose
+// (the hurrying Countdown's pulse, about a beat per second shown).
+$duration-pulse: 1s;
 
 $shadow-raised: 0 1px 2px rgb(0 0 0 / 12%), 0 8px 24px rgb(0 0 0 / 14%);
 $blur-glass: saturate(180%) blur(20px);

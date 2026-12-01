@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { openMasterclassAction, type MasterclassActionState } from "@/app/host/actions";
 import { Button } from "@/components/button";
 import { FormFeedback } from "@/components/form-feedback";
+import { Hint } from "@/components/text";
 import { IDLE } from "@/lib/form-feedback";
 import styles from "./projector.module.scss";
 
@@ -18,7 +19,7 @@ export function OpenMasterclassForm({ masterclassId }: { masterclassId: number }
 
   return (
     <form action={formAction} className={styles.openForm}>
-      <p className={styles.muted}>Open the Masterclass when the meeting starts. Participants can then join with its Join code.</p>
+      <Hint>Open the Masterclass when the meeting starts. Participants can then join with its Join code.</Hint>
       <Button type="submit" size="lg" loading={pending} data-testid="open-masterclass">
         {pending ? "Opening…" : "Open Masterclass"}
       </Button>

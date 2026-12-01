@@ -5,14 +5,14 @@ import type { PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapV
 
 // The React side: a store per mounted screen and Masterclass, connected while the screen is mounted.
 
-/** The projector (Host) of an Open Masterclass: its screen, connection and refresh, plus startSession and resume. */
+/** The projector (Host) of an Open Masterclass: its screen, connection, refresh and the server's clock, plus startSession and resume. */
 export function useLiveProjector(masterclassId: number, initialParticipants: number): ProjectorView & ProjectorCommands {
   const store = useStore(masterclassId, () => createLiveProjector(masterclassId, initialParticipants, connectToQuizHub));
   const view = useView(store);
   return { ...view, startSession: store.startSession, resume: store.resume };
 }
 
-/** A Participant's phone: its screen, connection and refresh, plus answer. */
+/** A Participant's phone: its screen, connection, refresh and the server's clock, plus answer. */
 export function useLivePhone(masterclassId: number): PhoneView & PhoneCommands {
   const store = useStore(masterclassId, () => createLivePhone(masterclassId, connectToQuizHub));
   const view = useView(store);

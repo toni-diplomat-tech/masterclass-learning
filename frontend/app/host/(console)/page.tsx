@@ -2,8 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { ConfirmAction } from "@/components/confirm-action";
-import { Page, Stack } from "@/components/page";
-import { listCourses, type CourseOverview } from "@/lib/courses";
+import { DataTable, type Column } from "@/components/data-table";
+import { Page, PageHeader, Stack } from "@/components/page";
+import { MasterclassStatus } from "@/components/pill";
+import { EmptyState, Hint } from "@/components/text";
+import { listCourses, type CourseOverview, type WorkshopOverview } from "@/lib/courses";
+import { workshopLabel } from "@/lib/format";
 import { deleteMasterclassConfirmation } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses, type MasterclassOverview } from "@/lib/masterclasses";
@@ -16,8 +20,8 @@ export default function HostPage() {
   return (
     <Page width="wide">
       <Stack gap="lg">
-        <h1>Back office</h1>
-        <Suspense fallback={<p className={styles.muted}>Checking your session…</p>}>
+        <PageHeader title="Back office" />
+        <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
           <BackOffice />
         </Suspense>
       </Stack>
@@ -34,12 +38,12 @@ async function BackOffice() {
         <h2 className={styles.sectionTitle}>Masterclasses</h2>
         <Card>
           {courses.length === 0 ? (
-            <p className={styles.muted}>Import a Course first, then create a Masterclass for it.</p>
+            <Hint>Import a Course first, then create a Masterclass for it.</Hint>
           ) : (
             <CreateMasterclassForm courses={courses.map(({ id, title }) => ({ id, title }))} />
           )}
         </Card>
-        {masterclasses.length > 0 && <Masterclasses masterclasses={masterclasses} />}
+        <Masterclasses masterclasses={masterclasses} />
       </section>
       <section id="courses" className={styles.section}>
         <h2 className={styles.sectionTitle}>Courses</h2>
@@ -47,7 +51,7 @@ async function BackOffice() {
           <ImportForm />
         </Card>
         {courses.length === 0 ? (
-          <p className={styles.muted}>No Courses yet. Import one above.</p>
+          <EmptyState>No Courses yet. Import one above.</EmptyState>
         ) : (
           courses.map((course) => <Course key={course.id} course={course} />)
         )}
@@ -56,98 +60,70 @@ async function BackOffice() {
   );
 }
 
+const WORKSHOP_COLUMNS: Column<WorkshopOverview>[] = [
+  { header: "Workshop", rowHeader: true, cell: (workshop) => workshopLabel(workshop.number, workshop.title) },
+  { header: "Easy", kind: "number", cell: (workshop) => workshop.questions.easy },
+  { header: "Medium", kind: "number", cell: (workshop) => workshop.questions.medium },
+  { header: "Hard", kind: "number", cell: (workshop) => workshop.questions.hard },
+];
+
 function Course({ course }: { course: CourseOverview }) {
   return (
-    <Card as="article" data-testid="course" className={styles.section}>
+    <article data-testid="course" className={styles.section}>
       <h3>{course.title}</h3>
-      <div className={styles.tableWrap}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Workshop</th>
-              <th scope="col" className={styles.num}>
-                Easy
-              </th>
-              <th scope="col" className={styles.num}>
-                Medium
-              </th>
-              <th scope="col" className={styles.num}>
-                Hard
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {course.workshops.map((workshop) => (
-              <tr key={workshop.id}>
-                <th scope="row">
-                  {String(workshop.number).padStart(2, "0")} {workshop.title}
-                </th>
-                <td className={styles.num}>{workshop.questions.easy}</td>
-                <td className={styles.num}>{workshop.questions.medium}</td>
-                <td className={styles.num}>{workshop.questions.hard}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Card>
+      <DataTable
+        rows={course.workshops}
+        rowKey={(workshop) => workshop.id}
+        empty="This Course has no Workshops."
+        columns={WORKSHOP_COLUMNS}
+      />
+    </article>
   );
 }
 
+const MASTERCLASS_COLUMNS: Column<MasterclassOverview>[] = [
+  { header: "Masterclass", rowHeader: true, cell: (masterclass) => masterclass.name },
+  { header: "Course", cell: (masterclass) => masterclass.courseTitle },
+  { header: "Status", cell: (masterclass) => <MasterclassStatus status={masterclass.status} /> },
+  { header: "Join code", kind: "code", cell: (masterclass) => masterclass.joinCode },
+  { header: "Participants", kind: "number", cell: (masterclass) => masterclass.participants },
+  { header: "Links", cell: (masterclass) => <MasterclassLinks masterclass={masterclass} /> },
+  { header: "Actions", srOnlyHeader: true, cell: (masterclass) => <DeleteMasterclass masterclass={masterclass} /> },
+];
+
 function Masterclasses({ masterclasses }: { masterclasses: MasterclassOverview[] }) {
   return (
-    <Card padded={false} className={styles.tableWrap}>
-      <table data-testid="masterclasses">
-        <thead>
-          <tr>
-            <th scope="col">Masterclass</th>
-            <th scope="col">Course</th>
-            <th scope="col">Status</th>
-            <th scope="col">Join code</th>
-            <th scope="col" className={styles.num}>
-              Participants
-            </th>
-            <th scope="col">Links</th>
-            <th scope="col">
-              <span className={styles.srOnly}>Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {masterclasses.map((masterclass) => (
-            <tr key={masterclass.id}>
-              <th scope="row">{masterclass.name}</th>
-              <td>{masterclass.courseTitle}</td>
-              <td>
-                <span className={[styles.status, masterclass.status === "Open" && styles.statusOpen].filter(Boolean).join(" ")}>
-                  {masterclass.status}
-                </span>
-              </td>
-              <td className={styles.code}>{masterclass.joinCode ?? "–"}</td>
-              <td className={styles.num}>{masterclass.participants}</td>
-              <td>
-                <span className={styles.links}>
-                  <Link href={`/host/masterclass/${masterclass.id}/live`}>Projector view</Link>
-                  {masterclass.status !== "Draft" && <Link href={`/host/masterclass/${masterclass.id}/results`}>Results</Link>}
-                </span>
-              </td>
-              <td>
-                {masterclass.status !== "Open" && (
-                  <ConfirmAction
-                    action={deleteMasterclassAction.bind(null, masterclass.id)}
-                    confirmation={deleteMasterclassConfirmation(masterclass.name, masterclass.status === "Closed")}
-                    label="Delete"
-                    pendingLabel="Deleting…"
-                    triggerAriaLabel={`Delete ${masterclass.name}`}
-                    triggerTestId="delete-masterclass"
-                    feedbackTestIds={{ refused: "delete-masterclass-problems" }}
-                  />
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+    <DataTable
+      testId="masterclasses"
+      rows={masterclasses}
+      rowKey={(masterclass) => masterclass.id}
+      empty="No Masterclasses yet. Create one above."
+      columns={MASTERCLASS_COLUMNS}
+    />
+  );
+}
+
+function MasterclassLinks({ masterclass }: { masterclass: MasterclassOverview }) {
+  return (
+    <span className={styles.links}>
+      <Link href={`/host/masterclass/${masterclass.id}/live`}>Projector view</Link>
+      {masterclass.status !== "Draft" && <Link href={`/host/masterclass/${masterclass.id}/results`}>Results</Link>}
+    </span>
+  );
+}
+
+// An Open Masterclass can't be deleted: its Actions cell stays blank.
+function DeleteMasterclass({ masterclass }: { masterclass: MasterclassOverview }) {
+  if (masterclass.status === "Open") return null;
+  return (
+    <ConfirmAction
+      action={deleteMasterclassAction.bind(null, masterclass.id)}
+      confirmation={deleteMasterclassConfirmation(masterclass.name, masterclass.status === "Closed")}
+      label="Delete"
+      pendingLabel="Deleting…"
+      triggerAriaLabel={`Delete ${masterclass.name}`}
+      triggerTestId="delete-masterclass"
+      feedbackTestIds={{ refused: "delete-masterclass-problems" }}
+    />
   );
 }

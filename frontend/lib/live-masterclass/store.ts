@@ -1,5 +1,5 @@
 import type { DifficultyCounts } from "@/lib/domain";
-import type { ConnectToHub, CurrentState, Hub, HubEvent, HubEvents } from "./hub";
+import type { ConnectToHub, CurrentState, Hub, HubEvent, HubEvents, ServerTime } from "./hub";
 import {
   newerLeaderboard,
   newerSession,
@@ -44,27 +44,31 @@ type State = {
   participants: number;
   participantId: number | null;
   answer: Answer | null;
+  /** The running Question whose deadline has passed on the server's clock (its tiles lock); null: none yet. */
+  timeUpQuestionId: number | null;
 };
 
 /** The projector (Host) of an Open Masterclass, starting from the Participant count the page had. */
 export function createLiveProjector(masterclassId: number, initialParticipants: number, connect: ConnectToHub): ProjectorStore {
-  const core = createCore("projector", masterclassId, initialParticipants, connect, (state) => ({
+  const core = createCore("projector", masterclassId, initialParticipants, connect, (state, serverNow) => ({
     screen: projectorScreen(shownOf(state), state.participants),
     connection: state.connection,
     refresh: projectorRefresh(state.session, state.closed),
+    serverNow,
   }));
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, startSession: core.startSession, resume: core.resume };
 }
 
 /** A Participant's phone (the hub knows them by their cookie). */
 export function createLivePhone(masterclassId: number, connect: ConnectToHub): PhoneStore {
-  const core = createCore("phone", masterclassId, 0, connect, (state) => {
+  const core = createCore("phone", masterclassId, 0, connect, (state, serverNow) => {
     const questionId = shownQuestionId(state.session);
     const answer = questionId !== null && state.answer?.questionId === questionId ? state.answer : null;
     return {
       screen: phoneScreen(shownOf(state), answer, state.participantId),
       connection: state.connection,
       refresh: state.closed ? "closed" : null,
+      serverNow,
     };
   });
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, answer: core.answer };
@@ -84,7 +88,13 @@ function shownOf(state: State): Shown {
     // Only the shown Session's: one from an earlier Session is stale.
     leaderboard: state.leaderboard !== null && state.leaderboard.sessionId === sessionId ? state.leaderboard : null,
     live: state.connection === "live",
+    timeUp: state.session.step === "question" && state.timeUpQuestionId === state.session.question.questionId,
   };
+}
+
+/** Whether a message carries the server's time. */
+function hasServerTime(message: object): message is ServerTime {
+  return "serverNow" in message && typeof message.serverNow === "string";
 }
 
 function createCore<View>(
@@ -92,7 +102,7 @@ function createCore<View>(
   masterclassId: number,
   initialParticipants: number,
   connect: ConnectToHub,
-  view: (state: State) => View,
+  view: (state: State, serverNow: () => number) => View,
 ) {
   let state: State = {
     session: { step: "waiting" },
@@ -102,24 +112,55 @@ function createCore<View>(
     participants: initialParticipants,
     participantId: null,
     answer: null,
+    timeUpQuestionId: null,
   };
-  let snapshot = view(state);
+  /** The server's clock minus this device's, from the latest message carrying the server's time. */
+  let offsetMs = 0;
+  const serverNow = () => Date.now() + offsetMs;
+  let snapshot = view(state, serverNow);
   const listeners = new Set<() => void>();
   /** The connection of the current start; null while stopped. */
   let hub: Hub | null = null;
+  /** Fires at the running Question's deadline, on the server's clock. */
+  let deadline: ReturnType<typeof setTimeout> | undefined;
 
   const update = (change: (state: State) => Partial<State>) => {
     const patch = change(state);
     const keys = Object.keys(patch) as (keyof State)[];
-    if (keys.every((key) => patch[key] === state[key])) return;
-    state = { ...state, ...patch };
-    snapshot = view(state);
-    for (const listener of listeners) listener();
+    if (keys.some((key) => patch[key] !== state[key])) {
+      state = { ...state, ...patch };
+      snapshot = view(state, serverNow);
+      for (const listener of listeners) listener();
+    }
+    // Also when only the clock moved: the deadline is on the server's clock.
+    watchDeadline();
   };
 
-  // Where the screen stands after a GetCurrentState reply (on every connect and reconnect).
+  /**
+   * What a message from the hub changes, applied after re-measuring the clock offset when the message
+   * carries the server's time (a started or revealed Question, a current state).
+   */
+  const receive = (message: object, change: (state: State) => Partial<State>) => {
+    if (hasServerTime(message)) offsetMs = Date.parse(message.serverNow) - Date.now();
+    update(change);
+  };
+
+  // Marks the running Question's time up once its deadline passes on the server's clock: the one owner of
+  // the phone's lock on its tiles. Only a convenience: the server still decides whether an Answer was in time.
+  const watchDeadline = () => {
+    clearTimeout(deadline);
+    const { session } = state;
+    if (session.step !== "question" || state.timeUpQuestionId === session.question.questionId) return;
+    const { questionId } = session.question;
+    const left = Date.parse(session.question.deadline) - serverNow();
+    if (left <= 0) update(() => ({ timeUpQuestionId: questionId }));
+    else deadline = setTimeout(() => update(() => ({ timeUpQuestionId: questionId })), left);
+  };
+
+  // Where the screen stands after a current state: GetCurrentState's reply (on every connect and
+  // reconnect) or ResumeSession's.
   const merge = (current: CurrentState) =>
-    update((shown) => {
+    receive(current, (shown) => {
       const own = current.participant?.answer;
       return {
         // Closed while this screen was away (it missed the MasterclassClosed broadcast).
@@ -141,23 +182,22 @@ function createCore<View>(
     // Ignores whatever a stopped connection still reports.
     const current = () => !stopped && hub === connection;
 
-    const on = <E extends HubEvent>(event: E, handler: (message: HubEvents[E]) => void) =>
+    // What a broadcast to this Masterclass changes, while this connection is current.
+    const on = <E extends HubEvent>(event: E, change: (message: HubEvents[E], shown: State) => Partial<State>) =>
       connection.on(event, (message) => {
-        if (current() && message.masterclassId === masterclassId) handler(message);
+        if (current() && message.masterclassId === masterclassId) receive(message, (shown) => change(message, shown));
       });
 
     // Handlers go on before the connection starts, so no broadcast slips past between start and follow.
-    on("QuestionStarted", (question) => update(() => ({ session: { step: "question", question, count: null } })));
-    on("AnswerCountUpdated", (count) => update((shown) => ({ session: withCount(shown.session, count) })));
-    on("QuestionRevealed", (revealed) => update(() => ({ session: { step: "revealed", revealed } })));
-    on("SessionEnded", (ended) => update(() => ({ session: { step: "ended", ended } })));
-    on("LeaderboardUpdated", (leaderboard) => update(() => ({ leaderboard })));
-    on("MasterclassClosed", () => update(() => ({ closed: true })));
+    on("QuestionStarted", (question) => ({ session: { step: "question", question, count: null } }));
+    on("AnswerCountUpdated", (count, shown) => ({ session: withCount(shown.session, count) }));
+    on("QuestionRevealed", (revealed) => ({ session: { step: "revealed", revealed } }));
+    on("SessionEnded", (ended) => ({ session: { step: "ended", ended } }));
+    on("LeaderboardUpdated", (leaderboard) => ({ leaderboard }));
+    on("MasterclassClosed", () => ({ closed: true }));
     if (role === "projector") {
       // The count only grows; an update that overtook a later one must not lower it.
-      on("ParticipantCountUpdated", ({ participants }) =>
-        update((shown) => ({ participants: Math.max(shown.participants, participants) })),
-      );
+      on("ParticipantCountUpdated", ({ participants }, shown) => ({ participants: Math.max(shown.participants, participants) }));
     }
 
     // Follows the Masterclass and catches up on what was missed: SignalR doesn't replay broadcasts.
@@ -201,10 +241,12 @@ function createCore<View>(
           if (current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
         });
     void connectNow();
+    watchDeadline();
 
     return () => {
       stopped = true;
       clearTimeout(retry);
+      clearTimeout(deadline);
       if (hub === connection) {
         hub = null;
         update(() => ({ connection: "connecting" }));
@@ -222,7 +264,7 @@ function createCore<View>(
   const resume = async (): Promise<void> => {
     if (!hub) throw new Error("Not connected");
     const reply = await hub.invoke("ResumeSession", masterclassId);
-    if (reply) update((shown) => ({ session: newerSession(shown.session, reply) }));
+    if (reply) merge(reply);
   };
 
   const answer = async (questionId: number, option: number): Promise<void> => {

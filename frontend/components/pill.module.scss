@@ -1,0 +1,39 @@
+@use "design" as *;
+
+.pill {
+  display: inline-block;
+  padding: 0 $space-2;
+  border: 1px solid transparent;
+  border-radius: $radius-pill;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.success {
+  background: var(--color-correct);
+  color: var(--color-on-correct);
+}
+
+// Closed: no fill, a grey outline and muted text, so it reads as done rather than waiting (Draft).
+.muted {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+// The full term a screen reader reads instead of the visible text.
+.srOnly {
+  @include visually-hidden;
+}

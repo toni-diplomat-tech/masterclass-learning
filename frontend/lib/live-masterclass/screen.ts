@@ -4,8 +4,11 @@ import type { AnswerResult, LiveSession, MyResult, PhoneScreen, ProjectorScreen,
 // What each screen shows for where the Session stands: the one place that turns the Session's step, this
 // phone's Answer and the leaderboard into a screen with its copy.
 
-/** Where a screen stands: its Session, that Session's leaderboard and whether it follows live updates. */
-export type Shown = { session: LiveSession; leaderboard: SessionLeaderboard | null; live: boolean };
+/**
+ * Where a screen stands: its Session, that Session's leaderboard, whether it follows live updates and
+ * whether the running Question's deadline has passed on the server's clock.
+ */
+export type Shown = { session: LiveSession; leaderboard: SessionLeaderboard | null; live: boolean; timeUp: boolean };
 
 const REFUSALS: Partial<Record<AnswerResult, string>> = {
   TooLate: "Too late: time ran out before your Answer arrived.",
@@ -22,7 +25,7 @@ const RESULTS: Record<MyResult, PhoneScreen & { kind: "revealed" } extends { res
 };
 
 /** The phone's screen, given its Answer to the shown Question (null: none) and who the Participant is. */
-export function phoneScreen({ session, leaderboard, live }: Shown, answer: Answer | null, participantId: number | null): PhoneScreen {
+export function phoneScreen({ session, leaderboard, live, timeUp }: Shown, answer: Answer | null, participantId: number | null): PhoneScreen {
   const score = (final: boolean) => scoreOf(leaderboard, participantId, final);
   switch (session.step) {
     case "waiting":
@@ -34,7 +37,7 @@ export function phoneScreen({ session, leaderboard, live }: Shown, answer: Answe
         kind: "question",
         question: session.question,
         chosen: answer?.option ?? null,
-        canAnswer: live && answer === null,
+        canAnswer: live && !timeUp && answer === null,
         answerStatus: answer && answerStatus(answer),
       };
     case "revealed":
