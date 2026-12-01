@@ -313,6 +313,48 @@ describe("reconnecting", () => {
     expect(server.calls.filter((call) => call.method === "GetCurrentState")).toHaveLength(2);
   });
 
+  it("retries a resync that failed after a reconnect", async () => {
+    vi.useFakeTimers();
+    const server = serverWith();
+    const store = phone(server);
+    await vi.advanceTimersByTimeAsync(0);
+
+    server.drop();
+    let failures = 1;
+    server.handle("GetCurrentState", () => {
+      if (failures-- > 0) throw new Error("Hub method failed");
+      return state();
+    });
+    server.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().connected).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.getSnapshot().connected).toBe(true);
+  });
+
+  it("stops retrying a failed resync once stopped", async () => {
+    vi.useFakeTimers();
+    const server = serverWith();
+    const store = createLivePhone(MASTERCLASS, server.connect);
+    const stop = store.start();
+    await vi.advanceTimersByTimeAsync(0);
+
+    server.drop();
+    server.handle("GetCurrentState", () => {
+      throw new Error("Hub method failed");
+    });
+    server.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    const resyncs = server.calls.length;
+
+    stop();
+    await vi.advanceTimersByTimeAsync(20000);
+
+    expect(server.calls).toHaveLength(resyncs);
+    expect(store.getSnapshot().connected).toBe(false);
+  });
+
   it("closes the screen when the Masterclass was closed while away", async () => {
     const server = serverWith(state({ masterclassStatus: "Closed" }));
     const store = projector(server);
