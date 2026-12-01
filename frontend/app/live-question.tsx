@@ -1,34 +1,36 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { Countdown } from "@/components/countdown";
 import { OptionTile, OptionTiles } from "@/components/option-tile";
 import { Chips } from "@/components/page";
+import { countdownState, hurrySecondsFor, type CountdownState } from "@/lib/countdown";
 import type { QuestionStarted } from "@/lib/live-masterclass";
 import styles from "./quiz.module.scss";
 
-/** Whole seconds until the deadline (never below 0), ticking. For display only: the server decides. */
-function useSecondsLeft(deadline: string): number {
-  const deadlineMs = Date.parse(deadline);
-  const [now, setNow] = useState(() => Date.now());
+/** The Question's countdown on the server's clock (`serverNow`), ticking. For display only: the server decides. */
+function useCountdown(question: QuestionStarted, serverNow: () => number): CountdownState {
+  const [now, setNow] = useState(serverNow);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 200);
+    const timer = setInterval(() => setNow(serverNow()), 200);
     return () => clearInterval(timer);
-  }, []);
+  }, [serverNow]);
 
-  return Math.max(0, Math.ceil((deadlineMs - now) / 1000));
+  const deadline = Date.parse(question.deadline);
+  return countdownState(deadline, now, hurrySecondsFor(Date.parse(question.startedAt), deadline));
 }
 
-const HURRY_SECONDS = 5;
-
 /**
- * A running Question with its options and a countdown, on the projector (`large`) or a phone. With
- * `onChoose` (the phone), the options are buttons until one is `chosen`, they are `locked` (the phone
- * has an Answer, or joined too late to give one) or time is up. `footer` goes under the options (the
+ * A running Question with its options and a countdown on the server's clock (`serverNow`), on the
+ * projector (`large`) or a phone. With `onChoose` (the phone), the options are buttons until one is
+ * `chosen`, they are `locked` (the phone has an Answer, joined too late to give one, or its time is up
+ * on the server's clock) or the countdown shows time is up. `footer` goes under the options (the
  * projector's answer count, the phone's "Answer locked").
  */
 export function LiveQuestion({
   question,
+  serverNow,
   large = false,
   chosen = null,
   locked: answerLocked = false,
@@ -36,25 +38,21 @@ export function LiveQuestion({
   footer,
 }: {
   question: QuestionStarted;
+  serverNow: () => number;
   large?: boolean;
   chosen?: number | null;
   locked?: boolean;
   onChoose?: (position: number) => void;
   footer?: ReactNode;
 }) {
-  const secondsLeft = useSecondsLeft(question.deadline);
-  const locked = answerLocked || chosen !== null || secondsLeft === 0;
-  const countdownClass = [styles.countdown, secondsLeft === 0 ? styles.timeUp : secondsLeft <= HURRY_SECONDS && styles.hurry]
-    .filter(Boolean)
-    .join(" ");
+  const countdown = useCountdown(question, serverNow);
+  const locked = answerLocked || chosen !== null || countdown.phase === "timeUp";
 
   return (
     <section data-testid="question" className={[styles.question, large && styles.large].filter(Boolean).join(" ")}>
       <div className={styles.top}>
         <Chips items={[question.workshopTitle, `Question ${question.number} of ${question.questionCount}`, question.difficulty]} />
-        <p data-testid="countdown" aria-live="polite" className={countdownClass}>
-          {secondsLeft > 0 ? secondsLeft : "Time's up"}
-        </p>
+        <Countdown testId="countdown" state={countdown} large={large} />
       </div>
       <h2 data-testid="question-text" className={styles.questionText}>
         {question.text}

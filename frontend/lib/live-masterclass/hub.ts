@@ -15,14 +15,20 @@ import type {
 // Live/MasterclassBroadcasts.cs) and Quiz/CurrentState.cs. Also the seam the module's two adapters plug into:
 // signalr-hub.ts (the real one) and fake-hub.ts (in memory, for tests). Nothing here leaves the module.
 
+/**
+ * The server's UTC time when it read the message, so the module can correct this device's clock offset
+ * (the server is the time authority; deadlines are on its clock).
+ */
+export type ServerTime = { serverNow: string };
+
 /** Server → clients broadcasts to a Masterclass, by name. Every message names its Masterclass. */
 export type HubEvents = {
   /** Someone joined. */
   ParticipantCountUpdated: { masterclassId: number; participants: number };
-  QuestionStarted: QuestionStarted;
+  QuestionStarted: QuestionStarted & ServerTime;
   /** After each accepted Answer. */
   AnswerCountUpdated: AnswerCount;
-  QuestionRevealed: QuestionRevealed;
+  QuestionRevealed: QuestionRevealed & ServerTime;
   SessionEnded: SessionEnded;
   /** After each reveal, and once more (final) when the Session ends. */
   LeaderboardUpdated: SessionLeaderboard;
@@ -39,7 +45,8 @@ export type OwnAnswer = { questionId: number; canAnswer: boolean; option: number
 /**
  * GetCurrentState's reply: what to show now. Only the part named by `step` is set; `leaderboard` with
  * Revealed and Ended; `participant` only for a Participant's phone. `masterclassStatus` is "Closed" once
- * the Host closed the Masterclass, for a screen that missed the MasterclassClosed broadcast.
+ * the Host closed the Masterclass, for a screen that missed the MasterclassClosed broadcast. `serverNow`
+ * is the server's time when it read the state.
  */
 export type CurrentState = {
   masterclassId: number;
@@ -51,6 +58,7 @@ export type CurrentState = {
   ended: SessionEnded | null;
   participant: { participantId: number; nickname: string; answer: OwnAnswer | null; standing: LeaderboardEntry | null } | null;
   leaderboard: SessionLeaderboard | null;
+  serverNow: string;
 };
 
 /** Client → server calls, by name: their arguments and reply. */

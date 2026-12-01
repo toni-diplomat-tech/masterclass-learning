@@ -22,7 +22,7 @@ public sealed record SessionQuestion(int Number, int QuestionId, string StableId
 /// <summary>
 /// A running Question as Participants and the projector see it (the <c>QuestionStarted</c> message):
 /// never which option is correct. <see cref="StartedAt"/> and <see cref="Deadline"/> are the server's UTC
-/// times; clients count down to the deadline for display only.
+/// times; clients count down to the deadline for display only, correcting their clock by <see cref="ServerNow"/>.
 /// </summary>
 public sealed record QuestionStarted(
     int MasterclassId,
@@ -35,7 +35,11 @@ public sealed record QuestionStarted(
     string Text,
     IReadOnlyList<QuestionOption> Options,
     DateTime StartedAt,
-    DateTime Deadline);
+    DateTime Deadline)
+{
+    /// <summary>The server's UTC time when this was read, so a client can tell its clock's offset from the server's.</summary>
+    public DateTime ServerNow { get; init; }
+}
 
 /// <summary>An answer option as Participants see it, identified by its position (from 1).</summary>
 public sealed record QuestionOption(int Position, string Text);
@@ -44,6 +48,7 @@ public sealed record QuestionOption(int Position, string Text);
 /// A revealed Question (the <c>QuestionRevealed</c> message): the Question as it ran, its correct option,
 /// how many Participants chose each option, how many answered and how many were Timed out.
 /// <see cref="LastQuestion"/>: no Question of the Session follows, so the Session ends after the pause.
+/// <see cref="ServerNow"/> is the server's UTC time when this was read, so a client can correct its clock.
 /// </summary>
 public sealed record QuestionRevealed(
     int MasterclassId,
@@ -59,7 +64,11 @@ public sealed record QuestionRevealed(
     int Answered,
     int TimedOut,
     DateTime RevealedAt,
-    bool LastQuestion);
+    bool LastQuestion)
+{
+    /// <summary>The server's UTC time when this was read, so a client can tell its clock's offset from the server's.</summary>
+    public DateTime ServerNow { get; init; }
+}
 
 /// <summary>An option of a revealed Question and how many Participants chose it.</summary>
 public sealed record RevealedOption(int Position, string Text, int Answers);

@@ -36,7 +36,7 @@ export function LiveMasterclass({
   closeControl: ReactNode;
   children: ReactNode;
 }) {
-  const { screen, connection, refresh, startSession, resume } = useLiveProjector(masterclassId, initialParticipants);
+  const { screen, connection, refresh, serverNow, startSession, resume } = useLiveProjector(masterclassId, initialParticipants);
   const router = useRouter();
 
   // Closed (e.g. from another tab): the page renders again as the closed projector. A Session has started
@@ -63,6 +63,7 @@ export function LiveMasterclass({
         {status}
         <LiveQuestion
           question={screen.question}
+          serverNow={serverNow}
           large
           footer={
             <p data-testid="answer-count" className={styles.answerCount}>

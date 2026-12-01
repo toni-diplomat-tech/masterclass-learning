@@ -30,47 +30,6 @@
   }
 }
 
-// The countdown: a mono number in a ring; red for the last five seconds.
-.countdown {
-  display: grid;
-  place-items: center;
-  min-width: 4.5rem;
-  height: 4.5rem;
-  padding: 0 $space-3;
-  border-radius: $radius-pill;
-  border: 3px solid var(--color-border-strong);
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-black;
-  line-height: 1;
-
-  @include mono;
-
-  .large & {
-    min-width: 1.6em;
-    height: 1.6em;
-    font-size: $projector-size-countdown;
-  }
-}
-
-.hurry {
-  border-color: var(--color-primary);
-  color: var(--color-primary-text);
-
-  @include motion {
-    animation: pulse 1s $easing infinite;
-  }
-}
-
-.timeUp {
-  border-color: var(--color-border);
-  color: var(--color-text-muted);
-  font-size: $font-size-lg;
-
-  .large & {
-    font-size: $projector-size-option;
-  }
-}
-
 .footer {
   color: var(--color-text-muted);
 }
@@ -126,12 +85,6 @@
 
 .muted {
   color: var(--color-text-muted);
-}
-
-@keyframes pulse {
-  50% {
-    transform: scale(1.06);
-  }
 }
 
 @keyframes pop {

@@ -19,7 +19,7 @@ const RESULT_TONES = { correct: quiz.resultCorrect, wrong: quiz.resultWrong, not
  * There is nowhere else to go. The hub knows the Participant by their HTTP-only cookie (same origin).
  */
 export function LiveParticipant({ masterclassId, recapToken }: { masterclassId: number; recapToken: string | null }) {
-  const { screen, connection, refresh, answer } = useLivePhone(masterclassId);
+  const { screen, connection, refresh, serverNow, answer } = useLivePhone(masterclassId);
   const router = useRouter();
 
   // Masterclass Closed (by the Host, or as the last Workshop's Session ended): the page renders again as
@@ -30,7 +30,7 @@ export function LiveParticipant({ masterclassId, recapToken }: { masterclassId: 
 
   return (
     <Stack gap="lg">
-      <Screen screen={screen} recapToken={recapToken} onChoose={answer} />
+      <Screen screen={screen} recapToken={recapToken} serverNow={serverNow} onChoose={answer} />
       <ConnectionStatus connection={connection} variant="quiet" />
     </Stack>
   );
@@ -39,10 +39,12 @@ export function LiveParticipant({ masterclassId, recapToken }: { masterclassId: 
 function Screen({
   screen,
   recapToken,
+  serverNow,
   onChoose,
 }: {
   screen: PhoneScreen;
   recapToken: string | null;
+  serverNow: () => number;
   onChoose: (questionId: number, position: number) => Promise<void>;
 }) {
   switch (screen.kind) {
@@ -67,6 +69,7 @@ function Screen({
       return (
         <LiveQuestion
           question={question}
+          serverNow={serverNow}
           chosen={screen.chosen}
           locked={!screen.canAnswer}
           onChoose={(position) => void onChoose(question.questionId, position)}

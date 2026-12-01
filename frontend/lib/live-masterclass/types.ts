@@ -149,6 +149,15 @@ export type PhoneView = LiveView<PhoneScreen>;
  */
 export type RecapView = { followUp: "play" | "refresh" | null };
 
+/** A live screen's clock: the server is the time authority, and deadlines are on its clock. */
+export type LiveClock = {
+  /**
+   * The server's time now (ms since the epoch): this device's clock corrected by its offset from the
+   * server's, as last measured from a message carrying the server's time. Count down to deadlines with it.
+   */
+  serverNow: () => number;
+};
+
 export type ProjectorCommands = {
   /** Starts a Workshop's Session. Resolves to every reason it was refused (empty: it started). */
   startSession: (workshopId: number, mix: DifficultyCounts) => Promise<string[]>;
