@@ -30,7 +30,7 @@ export type PhoneStore = LiveStore<PhoneView, PhoneCommands>;
 
 export const NOT_CONNECTED = "Not connected to live updates yet. Try again in a moment.";
 
-/** How long to wait before retrying a first connect that failed. */
+/** How long to wait before retrying a first connect or a resync that failed. */
 const RETRY_MS = 5000;
 
 type Role = "projector" | "phone";
@@ -162,12 +162,17 @@ function createCore<View>(
       const reply = await connection.invoke("GetCurrentState", masterclassId);
       if (reply && current()) merge(reply);
     };
-    const resync = () =>
-      follow()
+    // Counts as connected only once caught up; a failed catch-up is retried until it succeeds or stops.
+    const resync = (): Promise<void> => {
+      clearTimeout(retry);
+      return follow()
         .then(() => {
           if (current()) update(() => ({ connected: true }));
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (current()) retry = setTimeout(() => void resync(), RETRY_MS);
+        });
+    };
     const disconnected = () => {
       if (current()) update(() => ({ connected: false }));
     };
