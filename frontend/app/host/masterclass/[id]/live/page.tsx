@@ -40,7 +40,7 @@ async function Projector({ params }: { params: Promise<{ id: string }> }) {
     <>
       <div className={styles.top}>
         <nav className={styles.nav}>
-          <Link href="/host">← Back office</Link>
+          <Link href="/host">← Masterclasses</Link>
           {masterclass.status !== "Draft" && (
             <Link href={`/host/masterclass/${masterclass.id}/results`} data-testid="results-link">
               Results
