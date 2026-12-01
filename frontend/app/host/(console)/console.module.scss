@@ -83,6 +83,11 @@
     color: var(--color-text);
   }
 
+  &[aria-current="page"] {
+    background: var(--color-surface-2);
+    color: var(--color-primary-text);
+  }
+
   @include motion {
     transition:
       background $duration-fast $easing,

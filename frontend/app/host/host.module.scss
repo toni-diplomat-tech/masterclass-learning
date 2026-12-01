@@ -2,8 +2,6 @@
 @use "design" as *;
 
 .section {
-  // Clears the sticky console bar on a phone when jumped to from the sidebar.
-  scroll-margin-top: $console-bar-clearance;
   display: flex;
   flex-direction: column;
   gap: $space-4;

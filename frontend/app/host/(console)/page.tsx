@@ -6,78 +6,43 @@ import { DataTable, type Column } from "@/components/data-table";
 import { Page, PageHeader, Stack } from "@/components/page";
 import { MasterclassStatus } from "@/components/pill";
 import { EmptyState, Hint } from "@/components/text";
-import { listCourses, type CourseOverview, type WorkshopOverview } from "@/lib/courses";
-import { workshopLabel } from "@/lib/format";
+import { listCourses } from "@/lib/courses";
 import { deleteMasterclassConfirmation } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses, type MasterclassOverview } from "@/lib/masterclasses";
 import { deleteMasterclassAction } from "@/app/host/actions";
 import { CreateMasterclassForm } from "@/app/host/create-masterclass-form";
 import styles from "@/app/host/host.module.scss";
-import { ImportForm } from "@/app/host/import-form";
 
-export default function HostPage() {
+export default function MasterclassesPage() {
   return (
     <Page width="wide">
       <Stack gap="lg">
-        <PageHeader title="Back office" />
+        <PageHeader title="Masterclasses" />
         <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
-          <BackOffice />
+          <MasterclassesSection />
         </Suspense>
       </Stack>
     </Page>
   );
 }
 
-async function BackOffice() {
+async function MasterclassesSection() {
   await requireHost();
   const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
   return (
-    <>
-      <section id="masterclasses" className={styles.section}>
-        <h2 className={styles.sectionTitle}>Masterclasses</h2>
-        <Card>
-          {courses.length === 0 ? (
-            <Hint>Import a Course first, then create a Masterclass for it.</Hint>
-          ) : (
-            <CreateMasterclassForm courses={courses.map(({ id, title }) => ({ id, title }))} />
-          )}
-        </Card>
-        <Masterclasses masterclasses={masterclasses} />
-      </section>
-      <section id="courses" className={styles.section}>
-        <h2 className={styles.sectionTitle}>Courses</h2>
-        <Card>
-          <ImportForm />
-        </Card>
+    <section className={styles.section}>
+      <Card>
         {courses.length === 0 ? (
-          <EmptyState>No Courses yet. Import one above.</EmptyState>
+          <Hint>
+            <Link href="/host/courses">Import a Course</Link> first, then create a Masterclass for it.
+          </Hint>
         ) : (
-          courses.map((course) => <Course key={course.id} course={course} />)
+          <CreateMasterclassForm courses={courses.map(({ id, title }) => ({ id, title }))} />
         )}
-      </section>
-    </>
-  );
-}
-
-const WORKSHOP_COLUMNS: Column<WorkshopOverview>[] = [
-  { header: "Workshop", rowHeader: true, cell: (workshop) => workshopLabel(workshop.number, workshop.title) },
-  { header: "Easy", kind: "number", cell: (workshop) => workshop.questions.easy },
-  { header: "Medium", kind: "number", cell: (workshop) => workshop.questions.medium },
-  { header: "Hard", kind: "number", cell: (workshop) => workshop.questions.hard },
-];
-
-function Course({ course }: { course: CourseOverview }) {
-  return (
-    <article data-testid="course" className={styles.section}>
-      <h3>{course.title}</h3>
-      <DataTable
-        rows={course.workshops}
-        rowKey={(workshop) => workshop.id}
-        empty="This Course has no Workshops."
-        columns={WORKSHOP_COLUMNS}
-      />
-    </article>
+      </Card>
+      <Masterclasses masterclasses={masterclasses} />
+    </section>
   );
 }
 
