@@ -63,6 +63,20 @@ export async function closeMasterclass(id: number): Promise<{ problems: string[]
   return changeMasterclass(id, "close", "Closing the Masterclass failed");
 }
 
+/**
+ * Deletes a Draft or Closed Masterclass for good, with its Participants, Sessions and Answers, so its
+ * Results and Recap links are gone. Refused (with problems) while it is Open.
+ */
+export async function deleteMasterclass(id: number): Promise<{ problems: string[] }> {
+  const response = await hostFetch(`/api/host/masterclasses/${id}`, { method: "DELETE" });
+  if (response.ok || response.status === 404) return { problems: [] }; // Already gone is as good as deleted.
+  if (response.status === 409) {
+    const problem: { problems?: string[] } = await response.json();
+    if (problem.problems?.length) return { problems: problem.problems };
+  }
+  throw new Error(`Deleting the Masterclass failed: HTTP ${response.status}`);
+}
+
 /** One Participant on the Masterclass leaderboard. Equal points share a rank (1, 1, 3). */
 export type MasterclassLeaderboardEntry = { rank: number; participantId: number; nickname: string; points: number };
 

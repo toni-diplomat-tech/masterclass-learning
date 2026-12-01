@@ -43,7 +43,7 @@ A Masterclass that has a Join code, so Participants can join and its Sessions ca
 _Avoid_: Open (alone), Active, Live, Started
 
 **Masterclass Closed**:
-A Masterclass that has ended, either on its own when its last Workshop's Session ends or by the Host at the close of the meeting; nobody can join and no more Sessions run, but its Results and Recaps stay available.
+A Masterclass that has ended, either on its own when its last Workshop's Session ends or by the Host at the close of the meeting; nobody can join and no more Sessions run, but its Results and Recaps stay available until the Host deletes it.
 _Avoid_: Closed (alone), Finished, Archived, Ended
 
 **Next Workshop**:

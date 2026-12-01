@@ -8,6 +8,7 @@ import { requireHost } from "@/lib/host-session";
 import { listMasterclasses, type MasterclassOverview } from "@/lib/masterclasses";
 import { logout } from "./actions";
 import { CreateMasterclassForm } from "./create-masterclass-form";
+import { DeleteMasterclassForm } from "./delete-masterclass-form";
 import styles from "./host.module.scss";
 import { ImportForm } from "./import-form";
 
@@ -112,6 +113,9 @@ function Masterclasses({ masterclasses }: { masterclasses: MasterclassOverview[]
               Participants
             </th>
             <th scope="col">Links</th>
+            <th scope="col">
+              <span className={styles.srOnly}>Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -131,6 +135,11 @@ function Masterclasses({ masterclasses }: { masterclasses: MasterclassOverview[]
                   <Link href={`/host/masterclass/${masterclass.id}/live`}>Projector view</Link>
                   {masterclass.status !== "Draft" && <Link href={`/host/masterclass/${masterclass.id}/results`}>Results</Link>}
                 </span>
+              </td>
+              <td>
+                {masterclass.status !== "Open" && (
+                  <DeleteMasterclassForm masterclassId={masterclass.id} masterclassName={masterclass.name} hasResults={masterclass.status === "Closed"} />
+                )}
               </td>
             </tr>
           ))}

@@ -3,7 +3,7 @@ using Dapper;
 
 namespace MasterclassQuiz.Api.Quiz;
 
-// Masterclasses: creating, listing and opening them.
+// Masterclasses: creating, listing, opening, closing and deleting them.
 public sealed partial class QuizEngine
 {
     /// <summary>Creates a Draft Masterclass named <paramref name="name"/> for a Course.</summary>
@@ -46,6 +46,20 @@ public sealed partial class QuizEngine
         parameters.Add("MasterclassId", masterclassId);
         var problems = await QueryListAsync<string>("dbo.CloseMasterclass", WithNow(parameters), cancellationToken);
         return new MasterclassCloseResult(await GetMasterclassAsync(masterclassId, cancellationToken), problems);
+    }
+
+    /// <summary>
+    /// Deletes a Draft or Closed Masterclass for good, with its Participants, Sessions and Answers, so its
+    /// Results and Recap links are gone; the Course stays. An Open one is refused: close it first.
+    /// <see cref="MasterclassDeleteResult.Found"/> is false when there was no such Masterclass.
+    /// </summary>
+    public async Task<MasterclassDeleteResult> DeleteMasterclassAsync(int masterclassId, CancellationToken cancellationToken = default)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("MasterclassId", masterclassId);
+        var (problems, deleted) = await QueryUnlessProblemsAsync(
+            "dbo.DeleteMasterclass", parameters, results => results.ReadSingleAsync<bool>(), cancellationToken);
+        return new MasterclassDeleteResult(problems.Count > 0 || deleted, problems);
     }
 
     /// <summary>Every Masterclass, newest first.</summary>

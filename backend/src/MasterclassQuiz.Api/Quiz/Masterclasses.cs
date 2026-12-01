@@ -53,6 +53,14 @@ public sealed record MasterclassCloseResult(MasterclassOverview? Masterclass, IR
     public bool Succeeded => Problems.Count == 0 && Masterclass is { Status: MasterclassStatus.Closed };
 }
 
+/// <summary>
+/// Whether there was such a Masterclass, and every reason it wasn't deleted (empty when found: it is gone).
+/// </summary>
+public sealed record MasterclassDeleteResult(bool Found, IReadOnlyList<string> Problems)
+{
+    public bool Succeeded => Found && Problems.Count == 0;
+}
+
 /// <summary>A person in a Masterclass, known by their assigned Nickname. <see cref="JoinedAt"/> is UTC.</summary>
 public sealed record Participant(
     int Id,

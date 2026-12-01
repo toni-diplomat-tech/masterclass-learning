@@ -12,8 +12,8 @@ public static class MasterclassEndpoints
     /// <summary>
     /// Maps <c>GET masterclasses</c>, <c>POST masterclasses</c> (<c>{courseId, name}</c>: a new Draft),
     /// <c>GET masterclasses/{id}</c>, <c>POST masterclasses/{id}/open</c>, <c>POST masterclasses/{id}/close</c>
-    /// (broadcasts <c>MasterclassClosed</c>) and <c>GET masterclasses/{id}/leaderboard</c> (the Masterclass
-    /// leaderboard) on the Host's <c>/api/host</c> group, which requires the Host session.
+    /// (broadcasts <c>MasterclassClosed</c>), <c>DELETE masterclasses/{id}</c> (a Draft or Closed one, with
+    /// everything it holds) and <c>GET masterclasses/{id}/leaderboard</c> (the Masterclass leaderboard) on the Host's <c>/api/host</c> group, which requires the Host session.
     /// </summary>
     public static RouteGroupBuilder MapMasterclassEndpoints(this RouteGroupBuilder host)
     {
@@ -48,6 +48,22 @@ public static class MasterclassEndpoints
         {
             var result = await live.CloseMasterclassAsync(id, cancellationToken);
             return Answer(result.Masterclass, result.Succeeded, result.Problems, "The Masterclass was not closed.");
+        });
+
+        // Straight to the Quiz engine: only a Draft or Closed Masterclass can be deleted, and neither is live.
+        host.MapDelete("/masterclasses/{id:int}", async (int id, QuizEngine engine, CancellationToken cancellationToken) =>
+        {
+            var result = await engine.DeleteMasterclassAsync(id, cancellationToken);
+            if (!result.Found)
+            {
+                return Results.NotFound();
+            }
+            return result.Succeeded
+                ? Results.NoContent()
+                : Results.Problem(
+                    title: "The Masterclass was not deleted.",
+                    statusCode: StatusCodes.Status409Conflict,
+                    extensions: new Dictionary<string, object?> { ["problems"] = result.Problems });
         });
 
         host.MapGet("/masterclasses/{id:int}/leaderboard", async (int id, QuizEngine engine, CancellationToken cancellationToken) =>
