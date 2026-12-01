@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { OptionTile, OptionTiles } from "@/components/option-tile";
+import { Hint } from "@/components/text";
 import type { QuestionRevealed } from "@/lib/live-masterclass";
 import { QuestionChips } from "./question-chips";
 import styles from "./quiz.module.scss";
@@ -31,10 +32,10 @@ export function RevealedQuestion({ revealed, children }: { revealed: QuestionRev
           );
         })}
       </OptionTiles>
-      <p className={styles.muted}>
+      <Hint>
         {revealed.answered} answered · {revealed.timedOut} timed out
-      </p>
-      <p className={styles.muted}>{revealed.lastQuestion ? "That was the last Question." : "The next Question starts in a moment…"}</p>
+      </Hint>
+      <Hint>{revealed.lastQuestion ? "That was the last Question." : "The next Question starts in a moment…"}</Hint>
     </section>
   );
 }
