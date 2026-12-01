@@ -6,11 +6,13 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { backendUrl } from "@/lib/backend";
 import { importCourse, type ImportOutcome } from "@/lib/courses";
 import { textField } from "@/lib/form-data";
+import type { ActionState } from "@/lib/form-feedback";
 import { closeMasterclass, createMasterclass, deleteMasterclass, openMasterclass } from "@/lib/masterclasses";
 import { HOST_COOKIE, HOST_LOGIN_PATH } from "@/lib/host-cookie";
 import { readHostCookie } from "@/lib/host-session";
 
-export type LoginState = { error?: string };
+/** What the login form says: a failure, or nothing (a login redirects to the back office). */
+export type LoginState = ActionState;
 
 const BACKEND_TIMEOUT_MS = 10000; // Hashing the password takes a moment on purpose.
 
@@ -27,12 +29,12 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
       signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
     });
   } catch {
-    return { error: "The server can't be reached. Try again." };
+    return { kind: "failed", error: "The server can't be reached. Try again." };
   }
-  if (response.status === 401) return { error: "Wrong password." };
+  if (response.status === 401) return { kind: "failed", error: "Wrong password." };
 
   const session = response.ok ? readHostCookie(response.headers.getSetCookie()) : null;
-  if (!session) return { error: `Login failed (HTTP ${response.status}). Try again.` };
+  if (!session) return { kind: "failed", error: `Login failed (HTTP ${response.status}). Try again.` };
 
   // Behind Caddy the browser talks HTTPS, so the cookie can be Secure; plain HTTP locally.
   const https = (await headers()).get("x-forwarded-proto") === "https";
@@ -62,52 +64,47 @@ export async function logout(): Promise<void> {
   redirect(HOST_LOGIN_PATH);
 }
 
-export type ImportState = { outcome?: ImportOutcome; problems?: string[]; error?: string };
+/** What the import form says: what was imported, why the import file was rejected, or a failure. */
+export type ImportState = ActionState<ImportOutcome>;
 
 export async function importCourseFile(_previous: ImportState, formData: FormData): Promise<ImportState> {
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose an import file to upload." };
+  if (!(file instanceof File) || file.size === 0) return { kind: "failed", error: "Choose an import file to upload." };
 
-  try {
-    const result = await importCourse(await file.text());
-    if ("problems" in result) return { problems: result.problems };
-    refresh();
-    return { outcome: result.outcome };
-  } catch (error) {
-    unstable_rethrow(error); // hostFetch redirects to the login page when the session has ended.
-    return { error: "The import failed. Try again." };
-  }
+  return act(async () => importCourse(await file.text()), "The import failed. Try again.");
 }
 
-/** What a Masterclass action tells its form: the backend's problems when it was refused, or an error. */
-export type MasterclassActionState = { problems?: string[]; error?: string };
+/**
+ * What the create form says: the new Masterclass's name, or why it was refused. Echoes the typed Name so
+ * a refusal or failure doesn't wipe the field (React resets a form's uncontrolled fields after its action).
+ */
+export type CreateMasterclassState = ActionState<string> & { name?: string };
 
 export async function createMasterclassAction(
-  _previous: MasterclassActionState,
+  _previous: CreateMasterclassState,
   formData: FormData,
-): Promise<MasterclassActionState> {
+): Promise<CreateMasterclassState> {
   const courseId = Number(formData.get("courseId"));
   const name = textField(formData, "name");
 
-  try {
+  const state = await act(async () => {
     const result = await createMasterclass(courseId, name);
-    if ("problems" in result) return { problems: result.problems };
-    refresh();
-    return {};
-  } catch (error) {
-    unstable_rethrow(error); // hostFetch redirects to the login page when the session has ended.
-    return { error: "Creating the Masterclass failed. Try again." };
-  }
+    return "problems" in result ? result : { outcome: result.masterclass.name };
+  }, "Creating the Masterclass failed. Try again.");
+  return state.kind === "done" ? state : { ...state, name };
 }
+
+/** What a Masterclass change tells its form; done says nothing, since the page shows the change. */
+export type MasterclassActionState = ActionState;
 
 /** Closes the Masterclass from its projector view, which then shows the Masterclass leaderboard. */
 export async function closeMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
-  return changeMasterclass(() => closeMasterclass(masterclassId), "Closing the Masterclass failed. Try again.");
+  return act(() => closeMasterclass(masterclassId), "Closing the Masterclass failed. Try again.");
 }
 
 /** Deletes a Draft or Closed Masterclass from the back office, which then lists the rest. */
 export async function deleteMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
-  return changeMasterclass(() => deleteMasterclass(masterclassId), "Deleting the Masterclass failed. Try again.");
+  return act(() => deleteMasterclass(masterclassId), "Deleting the Masterclass failed. Try again.");
 }
 
 /**
@@ -115,21 +112,22 @@ export async function deleteMasterclassAction(masterclassId: number): Promise<Ma
  * problems) while another Masterclass is Open, naming the one to close first.
  */
 export async function openMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
-  return changeMasterclass(() => openMasterclass(masterclassId), "Opening the Masterclass failed. Try again.");
+  return act(() => openMasterclass(masterclassId), "Opening the Masterclass failed. Try again.");
 }
 
-// Makes the change and refreshes the page, or passes on why it was refused; `failure` is for anything else.
-async function changeMasterclass(
-  change: () => Promise<{ problems: string[] }>,
+// Makes the change and refreshes the page (done, with what came of it), or passes on why the backend
+// refused it (no problems means it was made); `failure` is for anything else.
+async function act<Outcome = never>(
+  change: () => Promise<{ problems: string[] } | { outcome: Outcome }>,
   failure: string,
-): Promise<MasterclassActionState> {
+): Promise<ActionState<Outcome>> {
   try {
-    const { problems } = await change();
-    if (problems.length > 0) return { problems };
+    const result = await change();
+    if ("problems" in result && result.problems.length > 0) return { kind: "refused", problems: result.problems };
     refresh();
-    return {};
+    return "outcome" in result ? { kind: "done", outcome: result.outcome } : { kind: "done" };
   } catch (error) {
     unstable_rethrow(error); // hostFetch redirects to the login page when the session has ended.
-    return { error: failure };
+    return { kind: "failed", error: failure };
   }
 }

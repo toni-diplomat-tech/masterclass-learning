@@ -2,12 +2,12 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/button";
-import { Notice } from "@/components/notice";
-import { ProblemsNotice } from "@/components/problems-notice";
+import { FormFeedback } from "@/components/form-feedback";
+import { IDLE } from "@/lib/form-feedback";
 import { deleteMasterclassAction, type MasterclassActionState } from "./actions";
 import styles from "./host.module.scss";
 
-const initialState: MasterclassActionState = {};
+const initialState: MasterclassActionState = IDLE;
 
 /**
  * The Host's Delete button on a Draft or Closed Masterclass in the back office. Asks first: deleting is
@@ -38,12 +38,7 @@ export function DeleteMasterclassForm({
       <Button type="submit" variant="danger" loading={pending} data-testid="delete-masterclass" aria-label={`Delete ${masterclassName}`}>
         {pending ? "Deleting…" : "Delete"}
       </Button>
-      <ProblemsNotice problems={state.problems} data-testid="delete-masterclass-problems" />
-      {state.error && (
-        <Notice tone="error" role="alert">
-          {state.error}
-        </Notice>
-      )}
+      <FormFeedback state={state} testIds={{ refused: "delete-masterclass-problems" }} />
     </form>
   );
 }
