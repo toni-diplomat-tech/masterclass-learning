@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HOST_COOKIE } from "@/lib/host-cookie";
-import { closeMasterclassAction, openMasterclassAction } from "./actions";
+import { closeMasterclassAction, deleteMasterclassAction, openMasterclassAction } from "./actions";
 
 // The Host's Server Actions through their interface only: the backend is a stubbed fetch, the Host
 // session cookie comes from a mocked next/headers, and Next's refresh and redirect are stand-ins (there
@@ -59,5 +59,39 @@ describe("the Host closing a Masterclass", () => {
     expect(await closeMasterclassAction(DRAFT)).toEqual({
       problems: ["A Session is still running; close the Masterclass once it has ended."],
     });
+  });
+});
+
+describe("the Host deleting a Masterclass", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("deletes a Draft or Closed Masterclass", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
+
+    expect(await deleteMasterclassAction(DRAFT)).toEqual({});
+  });
+
+  it("treats a Masterclass that is already gone as deleted", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
+
+    expect(await deleteMasterclassAction(DRAFT)).toEqual({});
+  });
+
+  it("tells the Host to close an Open Masterclass first", async () => {
+    answer(409, {
+      title: "The Masterclass was not deleted.",
+      status: 409,
+      problems: ["An Open Masterclass can't be deleted; close it first."],
+    });
+
+    expect(await deleteMasterclassAction(DRAFT)).toEqual({
+      problems: ["An Open Masterclass can't be deleted; close it first."],
+    });
+  });
+
+  it("asks the Host to try again when the backend fails", async () => {
+    answer(500, { title: "Server error" });
+
+    expect(await deleteMasterclassAction(DRAFT)).toEqual({ error: "Deleting the Masterclass failed. Try again." });
   });
 });

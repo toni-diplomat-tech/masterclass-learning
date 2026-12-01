@@ -6,7 +6,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { backendUrl } from "@/lib/backend";
 import { importCourse, type ImportOutcome } from "@/lib/courses";
 import { textField } from "@/lib/form-data";
-import { closeMasterclass, createMasterclass, openMasterclass } from "@/lib/masterclasses";
+import { closeMasterclass, createMasterclass, deleteMasterclass, openMasterclass } from "@/lib/masterclasses";
 import { HOST_COOKIE, HOST_LOGIN_PATH } from "@/lib/host-cookie";
 import { readHostCookie } from "@/lib/host-session";
 
@@ -103,6 +103,11 @@ export async function createMasterclassAction(
 /** Closes the Masterclass from its projector view, which then shows the Masterclass leaderboard. */
 export async function closeMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
   return changeMasterclass(() => closeMasterclass(masterclassId), "Closing the Masterclass failed. Try again.");
+}
+
+/** Deletes a Draft or Closed Masterclass from the back office, which then lists the rest. */
+export async function deleteMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
+  return changeMasterclass(() => deleteMasterclass(masterclassId), "Deleting the Masterclass failed. Try again.");
 }
 
 /**

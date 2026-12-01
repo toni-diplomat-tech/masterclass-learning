@@ -101,6 +101,31 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
     }
 
     [Fact]
+    public async Task The_host_deletes_a_draft_masterclass_and_it_is_gone()
+    {
+        var client = await HostClient.LoggedInAsync(_app);
+        var id = await HostClient.CreateMasterclassAsync(client);
+
+        var delete = await client.DeleteAsync($"/api/host/masterclasses/{id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/host/masterclasses/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Deleting_an_open_masterclass_is_answered_with_its_problems()
+    {
+        var client = await HostClient.LoggedInAsync(_app);
+        var (id, _) = await HostClient.OpenMasterclassAsync(client, sqlServer.Connection);
+
+        var delete = await client.DeleteAsync($"/api/host/masterclasses/{id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, delete.StatusCode);
+        var problem = await delete.Content.ReadFromJsonAsync<JsonObject>();
+        Assert.Equal(["An Open Masterclass can't be deleted; close it first."], problem!["problems"]!.AsArray().Select(p => (string?)p));
+    }
+
+    [Fact]
     public async Task The_host_gets_the_masterclass_leaderboard()
     {
         var client = await HostClient.LoggedInAsync(_app);
@@ -120,6 +145,7 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/host/masterclasses/-1")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/host/masterclasses/-1/open", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/api/host/masterclasses/-1/close", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync("/api/host/masterclasses/-1")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/host/masterclasses/-1/leaderboard")).StatusCode);
     }
 
@@ -133,6 +159,7 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/host/masterclasses", new { courseId = 1, name = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/host/masterclasses/1/open", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/host/masterclasses/1/close", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync("/api/host/masterclasses/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/host/masterclasses/1/leaderboard")).StatusCode);
     }
 
