@@ -22,7 +22,7 @@ export function LoginForm() {
           {state.error}
         </Notice>
       )}
-      <Button type="submit" block loading={pending}>
+      <Button type="submit" size="lg" block loading={pending}>
         {pending ? "Logging in…" : "Log in"}
       </Button>
     </form>

@@ -6,8 +6,8 @@ import { LiveQuestion } from "@/app/live-question";
 import { RevealedQuestion } from "@/app/revealed-question";
 import { Stack } from "@/components/page";
 import { useLivePhone, type AnswerOutcome, type AnswerResult, type LiveSession, type MyAnswer, type MyResult } from "@/lib/live-masterclass";
-import quiz from "../quiz.module.scss";
-import styles from "../participant.module.scss";
+import quiz from "@/app/quiz.module.scss";
+import styles from "@/app/participant.module.scss";
 import { MyScore } from "./my-score";
 import { RecapLink } from "./recap-link";
 

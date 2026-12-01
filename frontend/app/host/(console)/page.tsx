@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Page, Stack } from "@/components/page";
 import { listCourses, type CourseOverview } from "@/lib/courses";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses, type MasterclassOverview } from "@/lib/masterclasses";
-import { logout } from "./actions";
-import { CreateMasterclassForm } from "./create-masterclass-form";
-import { DeleteMasterclassForm } from "./delete-masterclass-form";
-import styles from "./host.module.scss";
-import { ImportForm } from "./import-form";
+import { CreateMasterclassForm } from "@/app/host/create-masterclass-form";
+import { DeleteMasterclassForm } from "@/app/host/delete-masterclass-form";
+import styles from "@/app/host/host.module.scss";
+import { ImportForm } from "@/app/host/import-form";
 
 export default function HostPage() {
   return (
@@ -30,7 +28,7 @@ async function BackOffice() {
   const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
   return (
     <>
-      <section className={styles.section}>
+      <section id="masterclasses" className={styles.section}>
         <h2 className={styles.sectionTitle}>Masterclasses</h2>
         <Card>
           {courses.length === 0 ? (
@@ -41,7 +39,7 @@ async function BackOffice() {
         </Card>
         {masterclasses.length > 0 && <Masterclasses masterclasses={masterclasses} />}
       </section>
-      <section className={styles.section}>
+      <section id="courses" className={styles.section}>
         <h2 className={styles.sectionTitle}>Courses</h2>
         <Card>
           <ImportForm />
@@ -52,11 +50,6 @@ async function BackOffice() {
           courses.map((course) => <Course key={course.id} course={course} />)
         )}
       </section>
-      <form action={logout}>
-        <Button type="submit" variant="secondary">
-          Log out
-        </Button>
-      </form>
     </>
   );
 }

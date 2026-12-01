@@ -1,5 +1,5 @@
 import { Card } from "@/components/card";
-import styles from "../participant.module.scss";
+import styles from "@/app/participant.module.scss";
 
 /**
  * The Participant's points and rank out of everyone on a leaderboard, on their phone: the Session's once it
