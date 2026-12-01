@@ -5,7 +5,8 @@ import { Card } from "@/components/card";
 import { Notice } from "@/components/notice";
 import { Eyebrow, Page, Stack } from "@/components/page";
 import { emptyRecapNotice, lessonsIntro } from "@/lib/recap-view";
-import { getRecap, lessonLabel, type RecapLesson, type RecapWorkshop } from "@/lib/recaps";
+import { currentRecapToken, getRecap, lessonLabel, type RecapLesson, type RecapWorkshop } from "@/lib/recaps";
+import { BackToPlay } from "./back-to-play";
 import styles from "./recap.module.scss";
 
 export const metadata: Metadata = { title: "Recap · Masterclass Quiz", robots: { index: false, follow: false } };
@@ -22,11 +23,15 @@ export default function RecapPage({ params }: PageProps<"/recap/[token]">) {
 }
 
 async function RecapView({ params }: { params: Promise<{ token: string }> }) {
-  const recap = await getRecap((await params).token);
+  const { token } = await params;
+  const recap = await getRecap(token);
   if (!recap) notFound();
+  // Only the Participant's own phone follows the live Masterclass; anyone else with the link just reads.
+  const ownLiveRecap = recap.masterclassStatus === "Open" && (await currentRecapToken()) === token;
 
   return (
     <Stack gap="lg">
+      {ownLiveRecap && <BackToPlay masterclassId={recap.masterclassId} />}
       <header className={styles.header}>
         <Eyebrow>
           {recap.masterclassName} · {recap.courseTitle}
