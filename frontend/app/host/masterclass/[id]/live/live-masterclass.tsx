@@ -6,6 +6,7 @@ import { LiveQuestion } from "@/app/live-question";
 import { RevealedQuestion } from "@/app/revealed-question";
 import { SessionLeaderboardTable } from "@/app/session-leaderboard";
 import type { WorkshopOverview } from "@/lib/courses";
+import { ConnectionStatus } from "@/components/connection-status";
 import { useLiveProjector } from "@/lib/live-masterclass";
 import styles from "./projector.module.scss";
 import { ResumeButton } from "./resume-button";
@@ -35,48 +36,38 @@ export function LiveMasterclass({
   closeControl: ReactNode;
   children: ReactNode;
 }) {
-  const { session, leaderboard, connected, closed, participants: count, startSession, resume } = useLiveProjector(
-    masterclassId,
-    initialParticipants,
-  );
+  const { screen, connection, refresh, startSession, resume } = useLiveProjector(masterclassId, initialParticipants);
   const router = useRouter();
 
-  // Closed (e.g. from another tab): the page renders again as the closed projector.
+  // Closed (e.g. from another tab): the page renders again as the closed projector. A Session has started
+  // (here or in another tab): it renders again with the Next Workshop moved on.
   useEffect(() => {
-    if (closed) router.refresh();
-  }, [closed, router]);
+    if (refresh) router.refresh();
+  }, [refresh, router]);
 
-  // A Session has started (here or in another tab): the page renders again with the Next Workshop moved on.
-  const sessionId = session.step === "question" ? session.question.sessionId : null;
-  useEffect(() => {
-    if (sessionId !== null) router.refresh();
-  }, [sessionId, router]);
-
-  const running = session.step === "question" || session.step === "revealed";
+  const status = <ConnectionStatus connection={connection} variant="banner" />;
   const participantCount = (
-    <div className={running ? styles.compact : undefined}>
+    <div className={screen.kind !== "betweenSessions" ? styles.compact : undefined}>
       <p className={styles.count}>
         <span data-testid="participant-count" className={styles.countNumber}>
-          {count}
+          {screen.participants}
         </span>{" "}
-        <span className={styles.countLabel}>{count === 1 ? "Participant" : "Participants"} joined</span>
+        <span className={styles.countLabel}>{screen.participants === 1 ? "Participant" : "Participants"} joined</span>
       </p>
-      {!connected && <small>Reconnecting to live updates…</small>}
     </div>
   );
 
-  if (session.step === "question") {
-    const answered = session.count?.answered ?? 0;
-    const participants = session.count?.participants;
+  if (screen.kind === "question") {
     return (
       <>
+        {status}
         <LiveQuestion
-          question={session.question}
+          question={screen.question}
           large
           footer={
             <p data-testid="answer-count" className={styles.answerCount}>
-              {answered}
-              {participants !== undefined && ` of ${participants}`} answered
+              {screen.answered}
+              {screen.of !== null && ` of ${screen.of}`} answered
             </p>
           }
         />
@@ -88,11 +79,12 @@ export function LiveMasterclass({
     );
   }
 
-  if (session.step === "revealed") {
+  if (screen.kind === "revealed") {
     return (
       <>
-        <RevealedQuestion revealed={session.revealed} large />
-        <SessionLeaderboardTable leaderboard={leaderboard} />
+        {status}
+        <RevealedQuestion revealed={screen.revealed} large />
+        <SessionLeaderboardTable leaderboard={screen.leaderboard} />
         <div className={styles.controls}>
           {participantCount}
           <ResumeButton onResume={resume} />
@@ -103,12 +95,15 @@ export function LiveMasterclass({
 
   return (
     <>
-      {session.step === "ended" && (
-        <h2 data-testid="session-over" className={styles.sessionOver}>
-          Session over
-        </h2>
+      {status}
+      {screen.sessionOver && (
+        <>
+          <h2 data-testid="session-over" className={styles.sessionOver}>
+            Session over
+          </h2>
+          <SessionLeaderboardTable leaderboard={screen.leaderboard} />
+        </>
       )}
-      {session.step === "ended" && <SessionLeaderboardTable leaderboard={leaderboard} />}
       {children}
       {participantCount}
       <StartSessionDialog

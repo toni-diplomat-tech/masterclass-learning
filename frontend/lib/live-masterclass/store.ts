@@ -4,13 +4,13 @@ import {
   newerLeaderboard,
   newerSession,
   restoredAnswer,
-  resultOf,
   shownQuestionId,
   shownSessionId,
   withCount,
   type Answer,
 } from "./merge";
-import type { LiveSession, LiveView, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, SessionLeaderboard } from "./types";
+import { phoneScreen, projectorRefresh, projectorScreen, recapFollowUp, type Shown } from "./screen";
+import type { Connection, LiveSession, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView, SessionLeaderboard } from "./types";
 
 // The framework-free core: one live Masterclass screen's state, kept up to date over a Hub.
 
@@ -27,10 +27,11 @@ export type LiveStore<View, Commands> = Commands & {
 
 export type ProjectorStore = LiveStore<ProjectorView, ProjectorCommands>;
 export type PhoneStore = LiveStore<PhoneView, PhoneCommands>;
+export type RecapStore = LiveStore<RecapView, object>;
 
 export const NOT_CONNECTED = "Not connected to live updates yet. Try again in a moment.";
 
-/** How long to wait before retrying a first connect or a resync that failed. */
+/** How long to wait before retrying a first connect or a resync that failed, or (the phone) a lost connection. */
 const RETRY_MS = 5000;
 
 type Role = "projector" | "phone";
@@ -38,7 +39,7 @@ type Role = "projector" | "phone";
 type State = {
   session: LiveSession;
   leaderboard: SessionLeaderboard | null;
-  connected: boolean;
+  connection: Connection;
   closed: boolean;
   participants: number;
   participantId: number | null;
@@ -48,8 +49,9 @@ type State = {
 /** The projector (Host) of an Open Masterclass, starting from the Participant count the page had. */
 export function createLiveProjector(masterclassId: number, initialParticipants: number, connect: ConnectToHub): ProjectorStore {
   const core = createCore("projector", masterclassId, initialParticipants, connect, (state) => ({
-    ...viewOf(state),
-    participants: state.participants,
+    screen: projectorScreen(shownOf(state), state.participants),
+    connection: state.connection,
+    refresh: projectorRefresh(state.session, state.closed),
   }));
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, startSession: core.startSession, resume: core.resume };
 }
@@ -60,23 +62,28 @@ export function createLivePhone(masterclassId: number, connect: ConnectToHub): P
     const questionId = shownQuestionId(state.session);
     const answer = questionId !== null && state.answer?.questionId === questionId ? state.answer : null;
     return {
-      ...viewOf(state),
-      participantId: state.participantId,
-      myAnswer: answer && { option: answer.option, status: answer.status, result: answer.result },
-      myResult: state.session.step === "revealed" ? resultOf(state.session.revealed, answer) : null,
+      screen: phoneScreen(shownOf(state), answer, state.participantId),
+      connection: state.connection,
+      refresh: state.closed ? "closed" : null,
     };
   });
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, answer: core.answer };
 }
 
-function viewOf(state: State): LiveView {
+/** A Participant's own Recap, following their Open Masterclass to know when to leave it. */
+export function createLiveRecap(masterclassId: number, connect: ConnectToHub): RecapStore {
+  const core = createCore("phone", masterclassId, 0, connect, (state) => ({ followUp: recapFollowUp(state.session, state.closed) }));
+  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start };
+}
+
+/** Where the screen stands, for screen.ts. */
+function shownOf(state: State): Shown {
   const sessionId = shownSessionId(state.session);
   return {
     session: state.session,
     // Only the shown Session's: one from an earlier Session is stale.
     leaderboard: state.leaderboard !== null && state.leaderboard.sessionId === sessionId ? state.leaderboard : null,
-    connected: state.connected,
-    closed: state.closed,
+    live: state.connection === "live",
   };
 }
 
@@ -90,7 +97,7 @@ function createCore<View>(
   let state: State = {
     session: { step: "waiting" },
     leaderboard: null,
-    connected: false,
+    connection: "connecting",
     closed: false,
     participants: initialParticipants,
     participantId: null,
@@ -167,19 +174,23 @@ function createCore<View>(
       clearTimeout(retry);
       return follow()
         .then(() => {
-          if (current()) update(() => ({ connected: true }));
+          if (current()) update(() => ({ connection: "live" }));
         })
         .catch(() => {
           if (current()) retry = setTimeout(() => void resync(), RETRY_MS);
         });
     };
-    const disconnected = () => {
-      if (current()) update(() => ({ connected: false }));
+    const lost = (link: Connection) => () => {
+      if (current()) update(() => ({ connection: link }));
     };
 
-    connection.onReconnecting(disconnected);
+    connection.onReconnecting(lost("reconnecting"));
     connection.onReconnected(() => void resync());
-    connection.onClose(disconnected);
+    connection.onClose(() => {
+      lost("lost")();
+      // Closed for good: the projector has a Host to reload it; the phone keeps trying on its own, staying lost.
+      if (role === "phone" && current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
+    });
 
     // Automatic reconnects don't cover the first start, so it is retried here.
     const connectNow = (): Promise<void> =>
@@ -187,7 +198,6 @@ function createCore<View>(
         .start()
         .then(() => (current() ? resync() : undefined))
         .catch(() => {
-          disconnected();
           if (current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
         });
     void connectNow();
@@ -197,14 +207,14 @@ function createCore<View>(
       clearTimeout(retry);
       if (hub === connection) {
         hub = null;
-        update(() => ({ connected: false }));
+        update(() => ({ connection: "connecting" }));
       }
       void connection.stop();
     };
   };
 
   const startSession = async (workshopId: number, mix: DifficultyCounts): Promise<string[]> => {
-    if (!hub || !state.connected) return [NOT_CONNECTED];
+    if (!hub || state.connection !== "live") return [NOT_CONNECTED];
     const reply = await hub.invoke("StartSession", masterclassId, workshopId, mix);
     return reply.problems;
   };
@@ -216,7 +226,7 @@ function createCore<View>(
   };
 
   const answer = async (questionId: number, option: number): Promise<void> => {
-    if (!hub) return;
+    if (!hub || state.connection !== "live") return;
     const base = { questionId, option, result: null, outcome: null };
     update(() => ({ answer: { ...base, status: "sending" } }));
     try {

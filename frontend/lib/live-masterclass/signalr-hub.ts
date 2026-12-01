@@ -6,11 +6,17 @@ import type { Hub } from "./hub";
 // rewrites it to BACKEND_URL everywhere else.
 const QUIZ_HUB_PATH = "/hubs/quiz";
 
+/** After this long reconnecting, it gives up and the connection closes (the screen shows it as lost). */
+const GIVE_UP_AFTER_MS = 2 * 60 * 1000;
+
 /** A new, not yet started connection that reconnects by itself. */
 export function connectToQuizHub(): Hub {
   const connection = new HubConnectionBuilder()
     .withUrl(QUIZ_HUB_PATH, { withCredentials: true })
-    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (retry) => Math.min(1000 * 2 ** retry.previousRetryCount, 10000) })
+    .withAutomaticReconnect({
+      nextRetryDelayInMilliseconds: (retry) =>
+        retry.elapsedMilliseconds >= GIVE_UP_AFTER_MS ? null : Math.min(1000 * 2 ** retry.previousRetryCount, 10000),
+    })
     .configureLogging(LogLevel.Warning)
     .build();
 

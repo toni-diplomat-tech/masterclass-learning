@@ -90,38 +90,64 @@ export type AnswerResult =
 export type AnswerOutcome = "Correct" | "Incorrect" | "TimedOut";
 
 /**
- * This phone's Answer to the Question shown: being sent, locked in by the server, or refused (`result`
- * says why). `option` is the one tapped; null when there was none (joined after the Question started).
- */
-export type MyAnswer = { option: number | null; status: "sending" | "locked" | "refused"; result: AnswerResult | null };
-
-/**
  * This phone's result on the revealed Question: its Answer's outcome, or why it has none of its own
  * (joined during the Question; or the tap was refused because an earlier Answer counts).
  */
 export type MyResult = AnswerOutcome | "JoinedAfterStart" | "AlreadyAnswered";
 
-/** What both screens show. `leaderboard` is the shown Session's (null while none, or while a Question runs). */
-export type LiveView = {
-  session: LiveSession;
-  leaderboard: SessionLeaderboard | null;
-  /** Following live updates now (false while connecting or reconnecting). */
-  connected: boolean;
-  /** The Host closed the Masterclass: the page should render again as closed. */
-  closed: boolean;
+/**
+ * The screen's link to live updates: connecting until the first connect has caught up (also while it is
+ * retried), live once caught up, reconnecting from a drop until caught up again, lost once the connection
+ * closed for good (the server closed it, or reconnecting gave up).
+ */
+export type Connection = "connecting" | "live" | "reconnecting" | "lost";
+
+/**
+ * A Participant's place on the shown Session leaderboard: the Session's points so far, those the latest
+ * revealed Question earned, and their rank of everyone on it. `final` once the Session has ended.
+ */
+export type Score = { points: number; questionPoints: number; rank: number; of: number; final: boolean };
+
+/** What a phone shows. Copy is ready to render. */
+export type PhoneScreen =
+  /** Between Sessions; after one (`sessionOver`) with the final `score` and, if `recapLink`, the Recap link. */
+  | { kind: "waiting"; sessionOver: boolean; score: Score | null; recapLink: boolean }
+  /**
+   * A running Question: the option `chosen` (null: none), whether a tile can still be tapped, and how the
+   * Answer stands (`locked` once the server has one that counts).
+   */
+  | { kind: "question"; question: QuestionStarted; chosen: number | null; canAnswer: boolean; answerStatus: { text: string; locked: boolean } | null }
+  /** A Question Reveal with this phone's result (`note`: no outcome of its own) and score. */
+  | { kind: "revealed"; revealed: QuestionRevealed; result: { text: string; tone: "correct" | "wrong" | "note" }; score: Score | null };
+
+/** What the projector shows, each with the number of Participants who joined. */
+export type ProjectorScreen =
+  /** Between Sessions; after one (`sessionOver`) with its final leaderboard. */
+  | { kind: "betweenSessions"; participants: number; sessionOver: boolean; leaderboard: SessionLeaderboard | null }
+  /** A running Question: how many `answered` of the `of` who can (null: not known yet). */
+  | { kind: "question"; question: QuestionStarted; answered: number; of: number | null; participants: number }
+  /** A Question Reveal and the Session leaderboard after it. */
+  | { kind: "revealed"; revealed: QuestionRevealed; leaderboard: SessionLeaderboard | null; participants: number };
+
+/** What a live screen shows: the role's screen, its link to live updates and when to render the page again. */
+export type LiveView<Screen> = {
+  screen: Screen;
+  connection: Connection;
+  /**
+   * Render the page again (router.refresh()) each time this turns to a new value other than null: once the
+   * Masterclass is closed, and on the projector also once per Session started (the Next Workshop moves on).
+   */
+  refresh: string | null;
 };
 
-/** The projector (Host): plus the number of Participants who joined. */
-export type ProjectorView = LiveView & { participants: number };
+export type ProjectorView = LiveView<ProjectorScreen>;
+export type PhoneView = LiveView<PhoneScreen>;
 
-/** A Participant's phone: plus who they are and their Answer to the Question shown. */
-export type PhoneView = LiveView & {
-  participantId: number | null;
-  /** This phone's Answer to the shown Question (running or revealed); null without one. */
-  myAnswer: MyAnswer | null;
-  /** Set only while a Question is revealed. */
-  myResult: MyResult | null;
-};
+/**
+ * A Participant's own Recap while the Masterclass is Open: go back to play once a Question is on (running
+ * or revealed), render again once the Masterclass is closed (the Recap is final), or stay (null).
+ */
+export type RecapView = { followUp: "play" | "refresh" | null };
 
 export type ProjectorCommands = {
   /** Starts a Workshop's Session. Resolves to every reason it was refused (empty: it started). */
@@ -131,6 +157,6 @@ export type ProjectorCommands = {
 };
 
 export type PhoneCommands = {
-  /** Answers a running Question with the option at `option`; `myAnswer` follows its progress. */
+  /** Answers a running Question with the option at `option` (only while live); the screen follows its progress. */
   answer: (questionId: number, option: number) => Promise<void>;
 };
