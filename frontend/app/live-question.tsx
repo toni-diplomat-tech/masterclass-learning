@@ -23,16 +23,16 @@ function useCountdown(question: QuestionStarted, serverNow: () => number): Count
 
 /**
  * A running Question with its options and a countdown on the server's clock (`serverNow`), on the
- * projector or a phone (the surface its Page declares). With `onChoose` (the phone), the options are buttons until one is
- * `chosen`, they are `locked` (the phone has an Answer, joined too late to give one, or its time is up
- * on the server's clock) or the countdown shows time is up. `footer` goes under the options (the
- * projector's answer count, the phone's "Answer locked").
+ * projector or a phone (the surface its Page declares). With `onChoose` (the phone), the options are
+ * buttons until `locked`: the live Masterclass module alone decides that (an Answer given, joined too late,
+ * or time up on the server's clock); the countdown only shows the time. `chosen` marks the option picked.
+ * `footer` goes under the options (the projector's answer count, the phone's "Answer locked").
  */
 export function LiveQuestion({
   question,
   serverNow,
   chosen = null,
-  locked: answerLocked = false,
+  locked = false,
   onChoose,
   footer,
 }: {
@@ -44,7 +44,6 @@ export function LiveQuestion({
   footer?: ReactNode;
 }) {
   const countdown = useCountdown(question, serverNow);
-  const locked = answerLocked || chosen !== null || countdown.phase === "timeUp";
 
   return (
     <section data-testid="question" className={styles.question}>

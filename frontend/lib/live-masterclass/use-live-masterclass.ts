@@ -1,22 +1,22 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { connectToQuizHub } from "./signalr-hub";
 import { createLivePhone, createLiveProjector, createLiveRecap, type LiveStore } from "./store";
-import type { LiveClock, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView } from "./types";
+import type { PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView } from "./types";
 
 // The React side: a store per mounted screen and Masterclass, connected while the screen is mounted.
 
-/** The projector (Host) of an Open Masterclass: its screen, connection and refresh, the server's clock, plus startSession and resume. */
-export function useLiveProjector(masterclassId: number, initialParticipants: number): ProjectorView & LiveClock & ProjectorCommands {
+/** The projector (Host) of an Open Masterclass: its screen, connection, refresh and the server's clock, plus startSession and resume. */
+export function useLiveProjector(masterclassId: number, initialParticipants: number): ProjectorView & ProjectorCommands {
   const store = useStore(masterclassId, () => createLiveProjector(masterclassId, initialParticipants, connectToQuizHub));
   const view = useView(store);
-  return { ...view, serverNow: store.serverNow, startSession: store.startSession, resume: store.resume };
+  return { ...view, startSession: store.startSession, resume: store.resume };
 }
 
-/** A Participant's phone: its screen, connection and refresh, the server's clock, plus answer. */
-export function useLivePhone(masterclassId: number): PhoneView & LiveClock & PhoneCommands {
+/** A Participant's phone: its screen, connection, refresh and the server's clock, plus answer. */
+export function useLivePhone(masterclassId: number): PhoneView & PhoneCommands {
   const store = useStore(masterclassId, () => createLivePhone(masterclassId, connectToQuizHub));
   const view = useView(store);
-  return { ...view, serverNow: store.serverNow, answer: store.answer };
+  return { ...view, answer: store.answer };
 }
 
 /** A Participant's own Recap while their Masterclass is Open: when to go back to play, or render again. */

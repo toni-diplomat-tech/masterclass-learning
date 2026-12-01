@@ -32,3 +32,8 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
+
+// The full term a screen reader reads instead of the visible text.
+.srOnly {
+  @include visually-hidden;
+}
