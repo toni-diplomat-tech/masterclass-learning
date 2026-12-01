@@ -1,6 +1,6 @@
 -- Where a Session stands and when its next step is due, for the backend timer that moves it on:
---   Step N'QuestionRunning': a Question is running; DueAt = its AnswersCloseAt (dbo.RevealQuestion may
---                            reveal it earlier, once everyone has answered);
+--   Step N'QuestionRunning': a Question is running; DueAt = its AnswersCloseAt, when dbo.RevealQuestion
+--                            reveals it;
 --   Step N'QuestionRevealed': the last started Question is revealed; DueAt = its reveal plus
 --                            @RevealPauseMs, when dbo.AdvanceSession moves on;
 --   Step N'Ended': DueAt is NULL.

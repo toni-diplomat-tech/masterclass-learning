@@ -53,7 +53,6 @@ public sealed class AnswerTests(SqlServerFixture sqlServer)
 
         Assert.Equal(new AnswerCount(session.MasterclassId, session.SessionId, session.Question.QuestionId, 1, 3), first.Count);
         Assert.Equal(new AnswerCount(session.MasterclassId, session.SessionId, session.Question.QuestionId, 2, 3), second.Count);
-        Assert.False(second.Count!.EveryoneAnswered);
     }
 
     [Fact]

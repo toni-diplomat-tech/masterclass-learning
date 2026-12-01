@@ -34,9 +34,4 @@ public sealed record AnswerSubmission(AnswerResult Result, AnswerCount? Count);
 /// How many of the Participants who can answer a running Question (those in the Masterclass when it
 /// started) have answered it: the <c>AnswerCountUpdated</c> message.
 /// </summary>
-public sealed record AnswerCount(int MasterclassId, int SessionId, int QuestionId, int Answered, int Participants)
-{
-    /// <summary>Every Participant who can answer has answered (and there is at least one).</summary>
-    [JsonIgnore]
-    public bool EveryoneAnswered => Participants > 0 && Answered >= Participants;
-}
+public sealed record AnswerCount(int MasterclassId, int SessionId, int QuestionId, int Answered, int Participants);

@@ -6,7 +6,7 @@ namespace MasterclassQuiz.Tests;
 
 /// <summary>
 /// Participants answering through the live Masterclass module: an accepted Answer updates the answer
-/// count, and the last outstanding Answer has the backend timer reveal the Question at once.
+/// count, and even the last outstanding Answer leaves the Reveal to the Question's deadline plus grace.
 /// </summary>
 [Collection(nameof(SqlServerCollection))]
 public sealed class LiveMasterclassAnswerTests(SqlServerFixture sqlServer) : IDisposable
@@ -76,7 +76,7 @@ public sealed class LiveMasterclassAnswerTests(SqlServerFixture sqlServer) : IDi
     }
 
     [Fact]
-    public async Task The_last_outstanding_answer_reveals_the_question_without_the_clock_moving()
+    public async Task The_last_outstanding_answer_broadcasts_the_count_but_the_question_waits_for_its_deadline()
     {
         var (question, tokens) = await StartAsync(participants: 2);
         await _live.Live.SubmitAnswerAsync(tokens[0], question.QuestionId, 1);
@@ -87,13 +87,14 @@ public sealed class LiveMasterclassAnswerTests(SqlServerFixture sqlServer) : IDi
 
         var count = await _live.Broadcasts.NextAsync<AnswerCount>(QuizHub.AnswerCountUpdated);
         Assert.Equal((2, 2), (count.Answered, count.Participants));
-        var revealed = await _live.Broadcasts.NextAsync<QuestionRevealed>(QuizHub.QuestionRevealed);
-        Assert.Equal((question.QuestionId, 2, 0), (revealed.QuestionId, revealed.Answered, revealed.TimedOut));
-        Assert.Equal(startedAt.UtcDateTime, revealed.RevealedAt);
-        var leaderboard = await _live.Broadcasts.NextAsync<SessionLeaderboard>(QuizHub.LeaderboardUpdated);
-        Assert.Equal((question.SessionId, false), (leaderboard.SessionId, leaderboard.Ended));
         await _live.Time.WaitForTimerAsync();
         await _live.Broadcasts.AssertQuietAsync();
+
+        await _live.Time.AdvanceWhenTimerWaitsAsync(AnswersClose);
+
+        var revealed = await _live.Broadcasts.NextAsync<QuestionRevealed>(QuizHub.QuestionRevealed);
+        Assert.Equal((question.QuestionId, 2, 0), (revealed.QuestionId, revealed.Answered, revealed.TimedOut));
+        Assert.Equal((startedAt + AnswersClose).UtcDateTime, revealed.RevealedAt);
     }
 
     public void Dispose() => _live.Dispose();

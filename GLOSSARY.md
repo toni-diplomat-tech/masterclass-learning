@@ -59,7 +59,7 @@ A Participant's response to one Question in a Session; its outcome is Correct, I
 _Avoid_: Submission, Response, Not answered, Skipped
 
 **Question Reveal**:
-The moment a Question in a Session stops taking Answers and everyone sees the correct option; it comes when time runs out or once every Participant has answered. Answers only count towards Points, the Session leaderboard and the Masterclass leaderboard after it.
+The moment a Question in a Session stops taking Answers and everyone sees the correct option; it comes only when time runs out (deadline plus grace), even if every Participant has already answered. Answers only count towards Points, the Session leaderboard and the Masterclass leaderboard after it.
 _Avoid_: Reveal (alone), Result, Show answer
 
 **Points**:

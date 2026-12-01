@@ -80,20 +80,21 @@ public sealed class RevealTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
-    public async Task A_question_is_revealed_early_once_every_participant_has_answered()
+    public async Task A_question_runs_its_full_time_even_once_every_participant_has_answered()
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 2, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
-        _time.Advance(TimeSpan.FromSeconds(1));
+        await Engine.SubmitAnswerAsync(session.Tokens[1], session.Question.QuestionId, 3);
+        _time.Advance(TimeSpan.FromMilliseconds(3_499));
+
         Assert.Null(await Engine.RevealQuestionAsync(session.SessionId));
 
-        var last = await Engine.SubmitAnswerAsync(session.Tokens[1], session.Question.QuestionId, 3);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
         var revealed = await Engine.RevealQuestionAsync(session.SessionId);
 
-        Assert.True(last.Count!.EveryoneAnswered);
         Assert.NotNull(revealed);
         Assert.Equal((2, 0), (revealed.Answered, revealed.TimedOut));
-        Assert.Equal(Now.UtcDateTime.AddSeconds(1), revealed.RevealedAt);
+        Assert.Equal(Now.UtcDateTime.AddMilliseconds(3_500), revealed.RevealedAt);
     }
 
     [Fact]

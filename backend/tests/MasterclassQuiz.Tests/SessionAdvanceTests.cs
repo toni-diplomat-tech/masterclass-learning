@@ -51,6 +51,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        _time.Advance(TimeSpan.FromMilliseconds(3_500));
         var revealed = await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
 

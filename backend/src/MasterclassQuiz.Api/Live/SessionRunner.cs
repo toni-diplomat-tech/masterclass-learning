@@ -9,7 +9,7 @@ namespace MasterclassQuiz.Api.Live;
 /// reveal pause, starts the next one or ends the Session (and, with the last Workshop's Session, the
 /// Masterclass), and broadcasts what happened. The Quiz engine decides whether a step is due, so a late
 /// or early wake-up does no harm. <see cref="Wake"/> makes it
-/// look again before the deadline (once every Participant has answered). Internal to the
+/// look again now (when the module resumes a Session). Internal to the
 /// <see cref="LiveMasterclass"/> module, which follows and wakes Sessions; its broadcasts leave through
 /// the module's broadcast port. It shares the Quiz engine's <see cref="TimeProvider"/>.
 /// </summary>

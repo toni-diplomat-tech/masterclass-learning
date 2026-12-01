@@ -53,9 +53,9 @@ public sealed partial class QuizEngine
     }
 
     /// <summary>
-    /// Reveals the Session's running Question if it is due: its deadline plus 500 ms grace has passed, or
-    /// every Participant who was in the Masterclass when it started has answered. Those without an Answer
-    /// are recorded as Timed out. Returns what was revealed; null if nothing was (not due, or no Question
+    /// Reveals the Session's running Question if it is due: its deadline plus 500 ms grace has passed,
+    /// however many Participants have answered. Those who were in the Masterclass when it started and
+    /// have no Answer are recorded as Timed out. Returns what was revealed; null if nothing was (not due, or no Question
     /// running), so only one caller ever gets a given reveal.
     /// </summary>
     public async Task<QuestionRevealed?> RevealQuestionAsync(int sessionId, CancellationToken cancellationToken = default)

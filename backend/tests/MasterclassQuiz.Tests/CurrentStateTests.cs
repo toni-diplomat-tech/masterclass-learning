@@ -175,6 +175,7 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 2);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        _time.Advance(TimeSpan.FromMilliseconds(3_500));
         await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
         var next = (await Engine.AdvanceSessionAsync(session.SessionId)).Started!;
@@ -190,6 +191,7 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        _time.Advance(TimeSpan.FromMilliseconds(3_500));
         await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
         var ended = (await Engine.AdvanceSessionAsync(session.SessionId)).Ended;
@@ -205,6 +207,7 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        _time.Advance(TimeSpan.FromMilliseconds(3_500));
         await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
         await Engine.AdvanceSessionAsync(session.SessionId);
@@ -223,6 +226,7 @@ public sealed class CurrentStateTests(SqlServerFixture sqlServer)
         var running = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         var ending = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(ending.Tokens[0], ending.Question.QuestionId, 1);
+        _time.Advance(TimeSpan.FromMilliseconds(3_500));
         await Engine.RevealQuestionAsync(ending.SessionId);
         var revealedOnly = await Engine.ListRunningSessionsAsync();
         _time.Advance(TimeSpan.FromSeconds(2));

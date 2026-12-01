@@ -108,8 +108,8 @@ public sealed class LiveMasterclass(
     /// <summary>
     /// The Participant whose token this is answers a running Question with the option at
     /// <paramref name="option"/>. An accepted Answer broadcasts <see cref="QuizHub.AnswerCountUpdated"/>;
-    /// when it was the last one the Question was waiting for, the backend timer reveals the Question now
-    /// instead of at its deadline. Returns the Answer result, never whether the Answer is correct; a refused Answer broadcasts nothing.
+    /// even the last Answer the Question was waiting for leaves its Reveal to the backend timer at its
+    /// deadline plus grace. Returns the Answer result, never whether the Answer is correct; a refused Answer broadcasts nothing.
     /// </summary>
     public async Task<AnswerResult> SubmitAnswerAsync(string participantToken, int questionId, int option, CancellationToken cancellationToken = default)
     {
@@ -117,10 +117,6 @@ public sealed class LiveMasterclass(
         if (submitted is { Result: AnswerResult.Accepted, Count: { } count })
         {
             await BroadcastAsync(QuizHub.AnswerCountUpdated, count.MasterclassId, () => broadcasts.AnswerCountUpdatedAsync(count, lifetime.ApplicationStopping));
-            if (count.EveryoneAnswered)
-            {
-                _timer.Wake(count.SessionId);
-            }
         }
         return submitted.Result;
     }
