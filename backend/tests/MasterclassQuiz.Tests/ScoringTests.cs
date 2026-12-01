@@ -26,6 +26,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
 
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
 
         var leaderboard = await Engine.GetSessionLeaderboardAsync(session.SessionId);
@@ -44,6 +45,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
         _time.Advance(TimeSpan.FromMilliseconds(elapsedMs));
 
         Assert.Equal(AnswerResult.Accepted, (await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1)).Result);
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
 
         Assert.Equal(points, Assert.Single((await Engine.GetSessionLeaderboardAsync(session.SessionId))!.Entries).Points);
@@ -59,6 +61,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
         for (var i = 0; i < 3; i++)
         {
             await Engine.SubmitAnswerAsync(session.Tokens[0], question.QuestionId, 1);
+            await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
             await Engine.RevealQuestionAsync(session.SessionId);
             var entry = Assert.Single((await Engine.GetSessionLeaderboardAsync(session.SessionId))!.Entries);
             scored.Add((entry.Points, entry.QuestionPoints));
@@ -74,7 +77,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 2, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 2);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
 
         var entries = (await Engine.GetSessionLeaderboardAsync(session.SessionId))!.Entries;
@@ -108,6 +111,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
         _time.Advance(TimeSpan.FromMilliseconds(1_500));
         await Engine.SubmitAnswerAsync(session.Tokens[2], session.Question.QuestionId, 1);
         await Engine.SubmitAnswerAsync(session.Tokens[3], session.Question.QuestionId, 1);
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
 
         var leaderboard = await Engine.GetSessionLeaderboardAsync(session.SessionId);
@@ -128,6 +132,7 @@ public sealed class ScoringTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
         await Engine.AdvanceSessionAsync(session.SessionId);

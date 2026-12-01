@@ -81,11 +81,13 @@ public sealed class ParticipantApiTests(SqlServerFixture sqlServer) : IDisposabl
         Assert.Equal(HttpStatusCode.NotFound, (await phone.GetAsync("/api/participants/me/rank")).StatusCode);
 
         // The only Participant answers the first Workshop's one Easy Question correctly the moment it starts
-        // (the clock stands still), so it scores the full 500; it is revealed at once.
-        var engine = new QuizEngine(sqlServer.Connection, new FakeTimeProvider(TimeProvider.System.GetUtcNow()));
+        // (the clock stands still), so it scores the full 500; it is revealed once its time runs out.
+        var time = new FakeTimeProvider(TimeProvider.System.GetUtcNow());
+        var engine = new QuizEngine(sqlServer.Connection, time);
         var workshopId = await engine.WorkshopIdAsync(id, SessionFiles.WorkshopSlug);
         var started = await engine.StartSessionAsync(id, workshopId, new DifficultyCounts(1, 0, 0));
         Assert.Equal(AnswerResult.Accepted, (await engine.SubmitAnswerAsync(token, started.Session!.FirstQuestion.QuestionId, 1)).Result);
+        await engine.RunOutQuestionTimeAsync(time, started.Session.Id);
         Assert.NotNull(await engine.RevealQuestionAsync(started.Session.Id));
 
         var rank = await phone.GetFromJsonAsync<JsonObject>("/api/participants/me/rank");

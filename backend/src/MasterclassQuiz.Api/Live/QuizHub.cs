@@ -95,8 +95,8 @@ public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : H
 
     /// <summary>
     /// A Participant's phone (known by the participant cookie): answer a running Question with the option at
-    /// <paramref name="option"/>. An accepted Answer updates the projector's count; once everyone has
-    /// answered, the Question is revealed. Replies with the result only, never whether it is correct.
+    /// <paramref name="option"/>. An accepted Answer updates the projector's count; the Question is
+    /// revealed only when its time runs out, even once everyone has answered. Replies with the result only, never whether it is correct.
     /// </summary>
     public async Task<AnswerReply> SubmitAnswer(int questionId, int option)
     {

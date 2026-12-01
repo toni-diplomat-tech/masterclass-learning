@@ -85,8 +85,10 @@ public sealed class MasterclassLeaderboardTests(SqlServerFixture sqlServer)
         Assert.Null(await Engine.GetMasterclassLeaderboardAsync(-1));
     }
 
+    // Runs out the running Question's time (every Answer here comes within its 3 seconds), reveals it and ends the Session.
     private async Task FinishAsync(int sessionId)
     {
+        await Engine.RunOutQuestionTimeAsync(_time, sessionId);
         Assert.NotNull(await Engine.RevealQuestionAsync(sessionId));
         Assert.NotNull((await Engine.AdvanceSessionAsync(sessionId)).Ended);
     }

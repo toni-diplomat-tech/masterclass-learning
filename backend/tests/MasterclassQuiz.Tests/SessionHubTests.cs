@@ -52,7 +52,7 @@ public sealed class SessionHubTests(SqlServerFixture sqlServer) : IDisposable
         Assert.EndsWith("Z", (string?)started["deadline"]);
         Assert.DoesNotContain("correct", started.ToJsonString(), StringComparison.OrdinalIgnoreCase);
 
-        // The only Participant answers, so the Question is revealed at once; the Session ends after the pause.
+        // The only Participant answers; the Question is revealed when its time runs out, and the Session ends after the pause.
         var answer = await phone.InvokeAsync<JsonObject>("SubmitAnswer", (int)started["questionId"]!, 1);
 
         Assert.Equal("Accepted", (string?)answer["result"]);

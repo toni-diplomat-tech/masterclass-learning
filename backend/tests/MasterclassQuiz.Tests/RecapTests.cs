@@ -256,7 +256,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
         var participant = await meeting.JoinAsync();
         var session = await meeting.StartSessionAsync("unit-tests");
         await Engine.SubmitAnswerAsync(participant, session.FirstQuestion.QuestionId, 2);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.Id);
         await Engine.RevealQuestionAsync(session.Id);
 
         var whileRunning = await RecapOfAsync(participant);
@@ -378,7 +378,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
                         Assert.Equal(AnswerResult.Accepted, (await Test.Engine.SubmitAnswerAsync(token, question.QuestionId, option)).Result);
                     }
                 }
-                Test._time.Advance(TimeSpan.FromMilliseconds(3_500));
+                await Test.Engine.RunOutQuestionTimeAsync(Test._time, session.Id);
                 Assert.NotNull(await Test.Engine.RevealQuestionAsync(session.Id));
                 await Test.Engine.AdvanceSessionAsync(session.Id);
             }

@@ -6,7 +6,7 @@ namespace MasterclassQuiz.Tests;
 
 /// <summary>
 /// A broadcast to the group failing after the Quiz engine has made a change: the change stands, the caller
-/// is told it was made, and the backend timer still follows and wakes the Session.
+/// is told it was made, and the backend timer still follows the Session.
 /// </summary>
 [Collection(nameof(SqlServerCollection))]
 public sealed class LiveMasterclassBroadcastFailureTests(SqlServerFixture sqlServer) : IDisposable
@@ -28,7 +28,7 @@ public sealed class LiveMasterclassBroadcastFailureTests(SqlServerFixture sqlSer
     }
 
     [Fact]
-    public async Task Answers_are_accepted_and_the_last_one_reveals_the_question_even_if_the_answer_count_broadcast_fails()
+    public async Task Answers_are_accepted_and_the_timer_reveals_the_question_even_if_the_answer_count_broadcast_fails()
     {
         var ready = await ReadySessionFixture.PrepareAsync(_live.Engine, _live.Database, _live.Time, participants: 2, easy: 2);
         Assert.Empty(await _live.Live.StartSessionAsync(ready.MasterclassId, ready.WorkshopId, ready.Mix));
@@ -37,6 +37,7 @@ public sealed class LiveMasterclassBroadcastFailureTests(SqlServerFixture sqlSer
 
         Assert.Equal(AnswerResult.Accepted, await _live.Live.SubmitAnswerAsync(ready.Tokens[0], question.QuestionId, 1));
         Assert.Equal(AnswerResult.Accepted, await _live.Live.SubmitAnswerAsync(ready.Tokens[1], question.QuestionId, 2));
+        await _live.Time.AdvanceWhenTimerWaitsAsync(AnswersClose);
 
         var revealed = await _live.Broadcasts.NextAsync<QuestionRevealed>(QuizHub.QuestionRevealed);
         Assert.Equal((question.QuestionId, 2, 0), (revealed.QuestionId, revealed.Answered, revealed.TimedOut));

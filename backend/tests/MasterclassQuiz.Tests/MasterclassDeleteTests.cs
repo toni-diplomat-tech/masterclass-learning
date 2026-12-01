@@ -36,6 +36,7 @@ public sealed class MasterclassDeleteTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
         Assert.NotNull((await Engine.AdvanceSessionAsync(session.SessionId)).Ended);
         var recapToken = await Engine.GetRecapTokenAsync(session.Tokens[0]);

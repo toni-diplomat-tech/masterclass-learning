@@ -85,7 +85,7 @@ public sealed record SessionProgress(int SessionId, int MasterclassId, SessionSt
 [JsonConverter(typeof(JsonStringEnumConverter<SessionStep>))]
 public enum SessionStep
 {
-    /// <summary>A Question takes Answers; it is revealed at its deadline plus grace, or once everyone answered.</summary>
+    /// <summary>A Question takes Answers; it is revealed at its deadline plus grace.</summary>
     QuestionRunning,
     /// <summary>The latest Question is revealed; the reveal pause runs.</summary>
     QuestionRevealed,
