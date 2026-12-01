@@ -233,6 +233,7 @@ describe("connecting", () => {
       screen: { kind: "waiting", sessionOver: false, score: null, recapLink: false },
       connection: "connecting",
       refresh: null,
+      serverNow: expect.any(Function),
     });
 
     await settle();
@@ -241,6 +242,7 @@ describe("connecting", () => {
       screen: { kind: "question", question: q, chosen: null, canAnswer: true, answerStatus: null },
       connection: "live",
       refresh: null,
+      serverNow: expect.any(Function),
     });
     expect(server.calls).toEqual([{ method: "GetCurrentState", args: [MASTERCLASS] }]);
   });
@@ -701,6 +703,14 @@ describe("a Participant's own Recap while the Masterclass is Open", () => {
 
     expect(store.getSnapshot().followUp).toBe("refresh");
   });
+
+  it("has no clock: it counts nothing down", async () => {
+    const store = recap(serverWith());
+    await settle();
+
+    expect(store.getSnapshot()).toEqual({ followUp: null });
+    expect(store).not.toHaveProperty("serverNow");
+  });
 });
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -728,7 +738,7 @@ describe("the phone's clock", () => {
 
     await vi.advanceTimersByTimeAsync(9_999);
     expect(canAnswer(store)).toBe(true);
-    expect(store.serverNow()).toBe(startedAt + 9_999);
+    expect(store.getSnapshot().serverNow()).toBe(startedAt + 9_999);
 
     await vi.advanceTimersByTimeAsync(1);
     expect(canAnswer(store)).toBe(false);
@@ -747,7 +757,7 @@ describe("the phone's clock", () => {
     // The Question arrives 200 ms after it started, by the server's clock.
     vi.setSystemTime(startedAt + 200 + skew);
     server.broadcast("QuestionStarted", { ...tenSeconds, serverNow: iso(startedAt + 200) });
-    expect(store.serverNow()).toBe(startedAt + 200);
+    expect(store.getSnapshot().serverNow()).toBe(startedAt + 200);
 
     await vi.advanceTimersByTimeAsync(9_799);
     expect(canAnswer(store)).toBe(true);
@@ -821,6 +831,21 @@ describe("the projector's commands", () => {
 
     expect(server.calls.at(-1)).toEqual({ method: "ResumeSession", args: [MASTERCLASS] });
     expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", revealed: { questionId: q.questionId } });
+  });
+
+  it("resume and catch up on the leaderboard and the server's clock the reply carries", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse("2026-01-15T09:00:10Z"));
+    const q = question(1, 2);
+    const server = serverWith();
+    server.handle("ResumeSession", () => state({ step: "Revealed", revealed: revealed(q), leaderboard: leaderboard(1), serverNow: "2026-01-15T09:00:15Z" }));
+    const store = projector(server);
+    await vi.advanceTimersByTimeAsync(0);
+
+    await store.resume();
+
+    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", leaderboard: leaderboard(1) });
+    expect(store.getSnapshot().serverNow()).toBe(Date.parse("2026-01-15T09:00:15Z"));
   });
 
   it("fail to resume while disconnected", async () => {
