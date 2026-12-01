@@ -18,6 +18,8 @@ export type FakeServer = {
   drop(): void;
   /** The dropped connection is back. */
   reconnect(): void;
+  /** The connection closes for good (the server closed it, or reconnecting gave up); it can be started again. */
+  close(): void;
   /** The next `times` starts fail. */
   failStarts(times: number): void;
   /** Every call made on any connection so far, in order. */
@@ -33,7 +35,7 @@ export function createFakeServer(): FakeServer {
   let latest: FakeConnection | null = null;
 
   type FakeConnection = Hub & {
-    state: "new" | "connected" | "reconnecting" | "stopped";
+    state: "new" | "connected" | "reconnecting" | "closed" | "stopped";
     listeners: Map<HubEvent, ((message: never) => void)[]>;
     reconnecting: (() => void)[];
     reconnected: (() => void)[];
@@ -103,6 +105,11 @@ export function createFakeServer(): FakeServer {
       const connection = live();
       connection.state = "connected";
       for (const callback of connection.reconnected) callback();
+    },
+    close() {
+      const connection = live();
+      connection.state = "closed";
+      for (const callback of connection.closed) callback();
     },
     failStarts(times) {
       failingStarts = times;

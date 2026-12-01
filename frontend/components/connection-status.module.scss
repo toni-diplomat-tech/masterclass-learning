@@ -1,0 +1,41 @@
+@use "design" as *;
+
+// Hidden for its first second, so a short drop never flashes. Not behind `motion`: the delay is what
+// hides the drop, and the reduced-motion kill switch only shortens the fade, not the delay.
+.delayed {
+  animation: appear $duration-fast $easing 1s both;
+}
+
+.quiet {
+  text-align: center;
+  font-size: $font-size-sm;
+  color: var(--color-text-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-4;
+}
+
+// The projector's: read from across the room.
+.banner {
+  width: 100%;
+  font-size: $projector-size-body;
+  font-weight: $font-weight-bold;
+  color: var(--color-text);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
