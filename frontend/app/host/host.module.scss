@@ -105,11 +105,3 @@
 .srOnly {
   @include visually-hidden;
 }
-
-// A row action: its refusal or error wraps below the button.
-.rowForm {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: $space-2;
-}

@@ -4,11 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Suspense } from "react";
+import { closeMasterclassAction } from "@/app/host/actions";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Eyebrow, Page } from "@/components/page";
 import { listCourses } from "@/lib/courses";
+import { CLOSE_MASTERCLASS } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
 import { getMasterclass, getMasterclassLeaderboard, type MasterclassOverview } from "@/lib/masterclasses";
-import { CloseMasterclassForm } from "./close-masterclass-form";
 import { LiveMasterclass } from "./live-masterclass";
 import { MasterclassLeaderboardTable } from "./masterclass-leaderboard";
 import { OpenMasterclassForm } from "./open-masterclass-form";
@@ -67,7 +69,7 @@ async function ClosedProjector({ masterclass }: { masterclass: MasterclassOvervi
   );
 }
 
-// The live part: Join invitation and count, start-Session dialog for the Next Workshop, Questions.
+// The live part: Join invitation and count, start-Session panel for the Next Workshop, Questions.
 async function OpenProjector({ masterclass }: { masterclass: MasterclassOverview }) {
   const course = (await listCourses()).find((c) => c.id === masterclass.courseId);
   return (
@@ -77,7 +79,18 @@ async function OpenProjector({ masterclass }: { masterclass: MasterclassOverview
       workshops={course?.workshops ?? []}
       nextWorkshopId={masterclass.nextWorkshopId}
       workshopIdsWithSession={masterclass.workshopIdsWithSession}
-      closeControl={<CloseMasterclassForm masterclassId={masterclass.id} />}
+      closeControl={
+        <div className={styles.closeControl}>
+          <ConfirmAction
+            action={closeMasterclassAction.bind(null, masterclass.id)}
+            confirmation={CLOSE_MASTERCLASS}
+            label="Close Masterclass"
+            pendingLabel="Closing…"
+            triggerTestId="close-masterclass"
+            feedbackTestIds={{ refused: "close-masterclass-problems" }}
+          />
+        </div>
+      }
     >
       <JoinInvitation masterclass={masterclass} />
     </LiveMasterclass>

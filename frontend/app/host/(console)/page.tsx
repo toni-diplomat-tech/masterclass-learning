@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Page, Stack } from "@/components/page";
 import { listCourses, type CourseOverview } from "@/lib/courses";
+import { deleteMasterclassConfirmation } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses, type MasterclassOverview } from "@/lib/masterclasses";
+import { deleteMasterclassAction } from "@/app/host/actions";
 import { CreateMasterclassForm } from "@/app/host/create-masterclass-form";
-import { DeleteMasterclassForm } from "@/app/host/delete-masterclass-form";
 import styles from "@/app/host/host.module.scss";
 import { ImportForm } from "@/app/host/import-form";
 
@@ -131,7 +133,15 @@ function Masterclasses({ masterclasses }: { masterclasses: MasterclassOverview[]
               </td>
               <td>
                 {masterclass.status !== "Open" && (
-                  <DeleteMasterclassForm masterclassId={masterclass.id} masterclassName={masterclass.name} hasResults={masterclass.status === "Closed"} />
+                  <ConfirmAction
+                    action={deleteMasterclassAction.bind(null, masterclass.id)}
+                    confirmation={deleteMasterclassConfirmation(masterclass.name, masterclass.status === "Closed")}
+                    label="Delete"
+                    pendingLabel="Deleting…"
+                    triggerAriaLabel={`Delete ${masterclass.name}`}
+                    triggerTestId="delete-masterclass"
+                    feedbackTestIds={{ refused: "delete-masterclass-problems" }}
+                  />
                 )}
               </td>
             </tr>

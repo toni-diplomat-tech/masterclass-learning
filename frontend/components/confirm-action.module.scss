@@ -1,0 +1,47 @@
+@use "design" as *;
+
+// The confirm sheet: a frosted card in the top layer, over the scrim.
+.sheet {
+  @include frosted;
+
+  width: min(100% - #{$space-6}, $width-phone);
+  margin: auto;
+  padding: $space-5;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-lg;
+  box-shadow: $shadow-raised;
+  color: var(--color-text);
+  font-size: $font-size-base;
+  text-align: left;
+
+  @include up(md) {
+    padding: $space-6;
+  }
+
+  // Older browsers don't let ::backdrop inherit custom properties, so it falls back to a plain dim.
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+    background: var(--color-scrim, rgb(0 0 0 / 50%));
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.question {
+  font-size: $font-size-xl;
+}
+
+.consequence {
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-2;
+}
