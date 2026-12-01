@@ -87,7 +87,7 @@ public sealed class ParticipantApiTests(SqlServerFixture sqlServer) : IDisposabl
         var workshopId = await engine.WorkshopIdAsync(id, SessionFiles.WorkshopSlug);
         var started = await engine.StartSessionAsync(id, workshopId, new DifficultyCounts(1, 0, 0));
         Assert.Equal(AnswerResult.Accepted, (await engine.SubmitAnswerAsync(token, started.Session!.FirstQuestion.QuestionId, 1)).Result);
-        time.Advance(started.Session.FirstQuestion.Deadline - time.GetUtcNow().UtcDateTime + TimeSpan.FromMilliseconds(500));
+        await engine.RunOutQuestionTimeAsync(time, started.Session.Id);
         Assert.NotNull(await engine.RevealQuestionAsync(started.Session.Id));
 
         var rank = await phone.GetFromJsonAsync<JsonObject>("/api/participants/me/rank");

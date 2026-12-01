@@ -181,7 +181,7 @@ public sealed class ResultsTests(SqlServerFixture sqlServer)
                     Assert.Equal(AnswerResult.Accepted, (await Test.Engine.SubmitAnswerAsync(token, question.QuestionId, option)).Result);
                 }
             }
-            Test._time.Advance(TimeSpan.FromMilliseconds(3_500));
+            await Test.Engine.RunOutQuestionTimeAsync(Test._time, sessionId);
             Assert.NotNull(await Test.Engine.RevealQuestionAsync(sessionId));
         }
     }

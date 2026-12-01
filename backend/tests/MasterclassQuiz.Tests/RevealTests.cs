@@ -37,7 +37,7 @@ public sealed class RevealTests(SqlServerFixture sqlServer)
         await Engine.SubmitAnswerAsync(session.Tokens[1], questionId, 2);
         await Engine.SubmitAnswerAsync(session.Tokens[2], questionId, 2);
         await Engine.SubmitAnswerAsync(session.Tokens[3], questionId, 1);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
 
         var revealed = await Engine.RevealQuestionAsync(session.SessionId);
 
@@ -67,7 +67,7 @@ public sealed class RevealTests(SqlServerFixture sqlServer)
 
         var started = await Engine.GetStartedQuestionAsync(session.SessionId);
         var late = await Engine.SubmitAnswerAsync(session.Tokens[1], questionId, 3);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         var revealed = await Engine.RevealQuestionAsync(session.SessionId);
 
         Assert.Equal(session.Question.Options, started!.Options);
@@ -103,7 +103,7 @@ public sealed class RevealTests(SqlServerFixture sqlServer)
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 0, easy: 1);
 
         Assert.Null(await Engine.RevealQuestionAsync(session.SessionId));
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         Assert.NotNull(await Engine.RevealQuestionAsync(session.SessionId));
     }
 

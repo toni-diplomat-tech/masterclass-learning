@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using MasterclassQuiz.Api.Database;
 using MasterclassQuiz.Api.Quiz;
+using Microsoft.Extensions.Time.Testing;
 
 namespace MasterclassQuiz.Tests;
 
@@ -45,5 +46,23 @@ public sealed record ReadySessionFixture(int MasterclassId, string JoinCode, int
             tokens.Add((await engine.JoinMasterclassAsync(opened!.JoinCode!, null))!.Token);
         }
         return new ReadySessionFixture(opened!.Id, opened.JoinCode!, workshopId, new DifficultyCounts(easy, medium, hard), tokens, file);
+    }
+}
+
+/// <summary>Running a Session's Question to the end of its time, so that it is due for its Question Reveal.</summary>
+public static class RunningQuestion
+{
+    /// <summary>How long after its deadline a Question still takes Answers.</summary>
+    public static readonly TimeSpan Grace = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// Moves <paramref name="time"/> (the engine's clock) on to the moment the Session's running Question stops
+    /// taking Answers: its deadline plus <see cref="Grace"/>, however long ago it started.
+    /// </summary>
+    public static async Task RunOutQuestionTimeAsync(this QuizEngine engine, FakeTimeProvider time, int sessionId)
+    {
+        var question = await engine.GetStartedQuestionAsync(sessionId)
+            ?? throw new InvalidOperationException($"Session {sessionId} has no running Question.");
+        time.Advance(question.Deadline + Grace - time.GetUtcNow().UtcDateTime);
     }
 }

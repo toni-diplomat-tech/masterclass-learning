@@ -21,7 +21,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
     public async Task The_next_question_starts_after_the_configured_reveal_pause()
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 2);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
 
         _time.Advance(TimeSpan.FromMilliseconds(1_999));
@@ -51,7 +51,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 1, easy: 1);
         await Engine.SubmitAnswerAsync(session.Tokens[0], session.Question.QuestionId, 1);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         var revealed = await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
 
@@ -71,7 +71,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
         var otherWorkshopId = (await Engine.ListCoursesAsync())
             .Single(c => c.Id == masterclass.CourseId).Workshops
             .Single(w => w.Slug != SessionFiles.WorkshopSlug).Id;
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, session.SessionId);
         await Engine.RevealQuestionAsync(session.SessionId);
         _time.Advance(TimeSpan.FromSeconds(2));
         await Engine.AdvanceSessionAsync(session.SessionId);
@@ -90,7 +90,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
 
         var first = await Engine.StartSessionAsync(ready.MasterclassId, ready.WorkshopId, ready.Mix);
         var whileFirstRuns = await Engine.GetMasterclassAsync(ready.MasterclassId);
-        _time.Advance(TimeSpan.FromMilliseconds(3_500));
+        await Engine.RunOutQuestionTimeAsync(_time, first.Session!.Id);
         await Engine.RevealQuestionAsync(first.Session!.Id);
         _time.Advance(TimeSpan.FromSeconds(2));
         await Engine.AdvanceSessionAsync(first.Session.Id);
