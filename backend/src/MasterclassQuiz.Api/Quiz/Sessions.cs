@@ -110,9 +110,9 @@ public sealed class QuizSettings
 
 public sealed class TimeLimitSeconds
 {
-    public double Easy { get; init; } = 5;
-    public double Medium { get; init; } = 7;
-    public double Hard { get; init; } = 10;
+    public double Easy { get; init; } = 10;
+    public double Medium { get; init; } = 15;
+    public double Hard { get; init; } = 20;
 
     public int MillisecondsFor(Difficulty difficulty) => (int)Math.Round(1000 * difficulty switch
     {

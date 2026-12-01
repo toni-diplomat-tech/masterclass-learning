@@ -77,7 +77,7 @@ app.MapHub<QuizHub>(QuizHub.Path);
 app.Run();
 return 0;
 
-// The "Quiz" section of configuration (appsettings.json, or e.g. Quiz__TimeLimitSeconds__Easy=5).
+// The "Quiz" section of configuration (appsettings.json, or e.g. Quiz__TimeLimitSeconds__Easy=10).
 static QuizSettings QuizSettingsFrom(IConfiguration configuration)
 {
     var settings = configuration.GetSection(QuizSettings.SectionName).Get<QuizSettings>() ?? new QuizSettings();
