@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/button";
+import { Pill } from "@/components/pill";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
 import { logout } from "../actions";
@@ -13,7 +14,7 @@ export default function HostConsoleLayout({ children }: { children: React.ReactN
       <aside className={styles.sidebar}>
         <div className={styles.brand}>
           <Wordmark href="/host" label="Masterclass Quiz, back office" />
-          <span className={styles.badge}>Host</span>
+          <Pill tone="primary">Host</Pill>
         </div>
         <nav className={styles.nav} aria-label="Back office">
           <Link href="/host#masterclasses" className={styles.navLink}>

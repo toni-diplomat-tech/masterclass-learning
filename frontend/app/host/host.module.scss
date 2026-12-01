@@ -1,31 +1,9 @@
 // The Host's back office and Results pages.
 @use "design" as *;
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: $space-3;
-}
-
-.titles {
-  display: flex;
-  flex-direction: column;
-  gap: $space-1;
-}
-
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-2 $space-4;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
-}
-
 .section {
   // Clears the sticky console bar on a phone when jumped to from the sidebar.
-  scroll-margin-top: 7rem;
+  scroll-margin-top: $console-bar-clearance;
   display: flex;
   flex-direction: column;
   gap: $space-4;
@@ -33,6 +11,14 @@
 
 .sectionTitle {
   font-size: $font-size-2xl;
+}
+
+// The Course title beside the Masterclass status pill, above the Results title.
+.eyebrowRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
 }
 
 // Inline forms: fields side by side where there is room, stacked on a phone.
@@ -51,40 +37,7 @@
 
 // A Field's share of the row.
 .field {
-  flex: 1 1 12rem;
-}
-
-// Tables scroll sideways on a phone instead of squashing.
-.tableWrap {
-  overflow-x: auto;
-}
-
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.code {
-  font-weight: $font-weight-bold;
-  letter-spacing: 0.08em;
-
-  @include mono;
-}
-
-.status {
-  display: inline-block;
-  padding: 0 $space-2;
-  border-radius: $radius-pill;
-  background: var(--color-surface-2);
-  font-size: $font-size-xs;
-  font-weight: $font-weight-bold;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.statusOpen {
-  background: var(--color-correct);
-  color: var(--color-on-correct);
+  flex: 1 1 $width-field;
 }
 
 .links {
@@ -92,16 +45,4 @@
   flex-wrap: wrap;
   gap: $space-1 $space-3;
   white-space: nowrap;
-}
-
-.muted {
-  color: var(--color-text-muted);
-}
-
-.plainCell {
-  font-weight: $font-weight-regular;
-}
-
-.srOnly {
-  @include visually-hidden;
 }
