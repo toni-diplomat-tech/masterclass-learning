@@ -1,0 +1,11 @@
+@use "design" as *;
+
+// Takes the size around it, so it reads the same on a phone, a console page and the projector.
+.empty {
+  color: var(--color-text-muted);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+}

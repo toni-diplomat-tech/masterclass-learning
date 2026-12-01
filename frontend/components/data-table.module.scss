@@ -1,0 +1,22 @@
+@use "design" as *;
+
+// Tables scroll sideways on a phone instead of squashing.
+.card {
+  overflow-x: auto;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  font-weight: $font-weight-bold;
+  letter-spacing: 0.08em;
+
+  @include mono;
+}
+
+.srOnly {
+  @include visually-hidden;
+}

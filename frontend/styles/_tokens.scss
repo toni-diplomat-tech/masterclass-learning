@@ -57,8 +57,20 @@ $width-text: 42rem;
 $width-page: 64rem;
 $width-projector: 96rem;
 
+// Widths of pieces inside a screen.
+$width-sidebar: 15rem; // the Host console sidebar from `lg` up
+$width-panel: 36rem; // the start-Session panel beside the QR code
+$width-field: 12rem; // a Field's least share of an inline form row
+$width-number-input: 5rem; // a small number field in a table (the Difficulty mix)
+
+// How far a jumped-to section clears the Host console's sticky top bar on a phone.
+$console-bar-clearance: 7rem;
+
 // The smallest comfortable thumb target.
 $tap-target: 3rem;
+
+// Inputs, selects and medium buttons.
+$control-height: 2.75rem;
 
 // Motion: short and subtle; switched off under prefers-reduced-motion (see globals.scss).
 $duration-fast: 120ms;
