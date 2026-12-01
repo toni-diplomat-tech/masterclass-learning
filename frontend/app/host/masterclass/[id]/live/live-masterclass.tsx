@@ -10,12 +10,12 @@ import { ConnectionStatus } from "@/components/connection-status";
 import { useLiveProjector } from "@/lib/live-masterclass";
 import styles from "./projector.module.scss";
 import { ResumeButton } from "./resume-button";
-import { StartSessionDialog } from "./start-session-dialog";
+import { StartSessionPanel } from "./start-session-panel";
 
 /**
  * The projector of an Open Masterclass, following it live: the Join invitation (`children`), the live
- * number of Participants and the start-Session dialog; then the running Question with its countdown and
- * answer count, its reveal, and so on until the Session ends, when the start dialog comes back for the
+ * number of Participants and the start-Session panel; then the running Question with its countdown and
+ * answer count, its reveal, and so on until the Session ends, when the start-Session panel comes back for the
  * Next Workshop (`nextWorkshopId`, from the page, beside `workshopIdsWithSession`, the Workshops that have
  * had their Session). `closeControl` (Close Masterclass) sits at the bottom between Sessions.
  */
@@ -106,7 +106,7 @@ export function LiveMasterclass({
       )}
       {children}
       {participantCount}
-      <StartSessionDialog
+      <StartSessionPanel
         key={nextWorkshopId}
         workshops={workshops}
         nextWorkshopId={nextWorkshopId}

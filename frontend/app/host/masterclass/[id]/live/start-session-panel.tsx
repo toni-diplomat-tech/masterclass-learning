@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { FormFeedback } from "@/components/form-feedback";
 import { Notice, type NoticeTone } from "@/components/notice";
 import { Eyebrow } from "@/components/page";
 import type { WorkshopOverview } from "@/lib/courses";
+import { mixProblem, suggestedMix } from "@/lib/difficulty-mix";
 import type { DifficultyCounts } from "@/lib/domain";
+import { IDLE, type ActionState } from "@/lib/form-feedback";
 import { workshopProgress, type WorkshopStep } from "@/lib/workshop-progress";
 import styles from "./projector.module.scss";
 
@@ -19,20 +22,37 @@ const DIFFICULTIES = [
 const STEP_LABELS: Record<WorkshopStep, string> = { done: "Done", next: "Next", locked: "Locked" };
 const STEP_TONES: Record<WorkshopStep, NoticeTone> = { done: "success", next: "primary", locked: "info" };
 
-function suggestedMix(workshop: WorkshopOverview | undefined): DifficultyCounts {
-  const counts = workshop?.questions ?? { easy: 0, medium: 0, hard: 0 };
-  return { easy: Math.min(2, counts.easy), medium: Math.min(2, counts.medium), hard: Math.min(1, counts.hard) };
+const NO_QUESTIONS: DifficultyCounts = { easy: 0, medium: 0, hard: 0 };
+
+// The text typed in each mix field, so a field can be cleared while typing; `mixOf` reads it as counts.
+type MixEntries = Record<keyof DifficultyCounts, string>;
+
+function entriesOf(mix: DifficultyCounts): MixEntries {
+  return { easy: String(mix.easy), medium: String(mix.medium), hard: String(mix.hard) };
+}
+
+function count(entry: string): number {
+  return Math.max(0, Math.floor(Number(entry) || 0));
+}
+
+function mixOf(entries: MixEntries): DifficultyCounts {
+  return { easy: count(entries.easy), medium: count(entries.medium), hard: count(entries.hard) };
+}
+
+function totalOf(counts: DifficultyCounts): number {
+  return counts.easy + counts.medium + counts.hard;
 }
 
 /**
- * The start-Session dialog: where the Masterclass has got to in its Course (Workshops that have had their
- * Session done, the Next Workshop next, the rest locked), and the Difficulty mix for the Next Workshop's Session, the only
- * one that can start, beside how many Questions of each Difficulty it has. A mix larger than the
- * Workshop's total can't be submitted (the server checks too); a short Difficulty is filled from the
- * others when the Session starts. A frosted sheet on the projector. Key it by the Next Workshop so the mix
+ * The start-Session panel, always on the projector between Sessions beside the Join invitation: where the
+ * Masterclass has got to in its Course (Workshops that have had their Session done, the Next Workshop
+ * next, the rest locked), and the Difficulty mix for the Next Workshop's Session, the only one that can
+ * start, beside how many Questions of each Difficulty it has. A mix that can't start says why under its
+ * Total and keeps Start disabled (the server checks too); a short Difficulty is filled from the others
+ * when the Session starts. Only the server's refusals are alerts. Key it by the Next Workshop so the mix
  * starts afresh when the Next Workshop moves on.
  */
-export function StartSessionDialog({
+export function StartSessionPanel({
   workshops,
   nextWorkshopId,
   workshopIdsWithSession,
@@ -45,9 +65,12 @@ export function StartSessionDialog({
 }) {
   const progress = workshopProgress(workshops, nextWorkshopId, workshopIdsWithSession);
   const nextWorkshop = progress.find((p) => p.step === "next")?.workshop;
-  const [mix, setMix] = useState(() => suggestedMix(nextWorkshop));
-  const [problems, setProblems] = useState<string[]>([]);
+  const [entries, setEntries] = useState(() => entriesOf(suggestedMix(nextWorkshop?.questions ?? NO_QUESTIONS)));
+  const [result, setResult] = useState<ActionState>(IDLE);
   const [starting, setStarting] = useState(false);
+  const id = useId();
+  const titleId = `${id}-title`;
+  const problemId = `${id}-mix-problem`;
 
   if (workshops.length === 0) return <p className={styles.muted}>This Course has no Workshops to run a Session for.</p>;
 
@@ -74,41 +97,37 @@ export function StartSessionDialog({
 
   if (!nextWorkshop) {
     return (
-      <Card glass className={styles.dialog}>
-        <div className={styles.dialogForm}>
-          <h2>Every Workshop has had its Session</h2>
+      <Card glass aria-labelledby={titleId} className={styles.panel}>
+        <div className={styles.panelForm}>
+          <h2 id={titleId}>Every Workshop has had its Session</h2>
           {courseProgress}
         </div>
       </Card>
     );
   }
 
-  const available = nextWorkshop.questions.easy + nextWorkshop.questions.medium + nextWorkshop.questions.hard;
-  const total = mix.easy + mix.medium + mix.hard;
-  const blocked =
-    total > available
-      ? `The mix asks for ${total} Questions but the Workshop has only ${available}.`
-      : total === 0
-        ? "Ask for at least one Question."
-        : null;
+  const available = nextWorkshop.questions;
+  const mix = mixOf(entries);
+  const problem = mixProblem(mix, available);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (blocked) return;
+    if (problem) return;
     setStarting(true);
     try {
-      setProblems(await onStart(nextWorkshop.id, mix));
+      const problems = await onStart(nextWorkshop.id, mix);
+      setResult(problems.length > 0 ? { kind: "refused", problems } : { kind: "done" });
     } catch {
-      setProblems(["The Session could not be started. Try again."]);
+      setResult({ kind: "failed", error: "The Session could not be started. Try again." });
     } finally {
       setStarting(false);
     }
   };
 
   return (
-    <Card glass className={styles.dialog}>
-      <form onSubmit={submit} data-testid="start-session" className={styles.dialogForm}>
-        <h2>
+    <Card glass aria-labelledby={titleId} className={styles.panel}>
+      <form onSubmit={submit} data-testid="start-session" className={styles.panelForm}>
+        <h2 id={titleId}>
           Start the Session for {nextWorkshop.number}. {nextWorkshop.title}
         </h2>
         {courseProgress}
@@ -129,40 +148,42 @@ export function StartSessionDialog({
               <tr key={key}>
                 <th scope="row">{label}</th>
                 <td data-testid={`available-${key}`} className={styles.num}>
-                  {nextWorkshop.questions[key]}
+                  {available[key]}
                 </td>
                 <td className={styles.num}>
                   <input
                     type="number"
                     min={0}
-                    max={available}
-                    value={mix[key]}
+                    max={totalOf(available)}
+                    value={entries[key]}
                     aria-label={`${label} Questions to ask`}
-                    onChange={(event) => setMix({ ...mix, [key]: Math.max(0, Math.floor(Number(event.target.value) || 0)) })}
+                    aria-describedby={problem ? problemId : undefined}
+                    aria-invalid={problem ? true : undefined}
+                    onChange={(event) => setEntries({ ...entries, [key]: event.target.value })}
                     className={styles.mixInput}
                   />
                 </td>
               </tr>
             ))}
+          </tbody>
+          <tfoot>
             <tr>
               <th scope="row">Total</th>
-              <td className={styles.num}>{available}</td>
-              <td className={styles.num}>{total}</td>
+              <td className={styles.num}>{totalOf(available)}</td>
+              <td className={styles.num}>{totalOf(mix)}</td>
             </tr>
-          </tbody>
+            {problem && (
+              <tr>
+                <td colSpan={3} id={problemId} className={styles.mixProblem}>
+                  {problem}
+                </td>
+              </tr>
+            )}
+          </tfoot>
         </table>
         <p className={styles.hint}>A Difficulty with too few Questions is filled from the others.</p>
-        {blocked && (
-          <Notice tone="error" role="alert">
-            {blocked}
-          </Notice>
-        )}
-        {problems.map((problem) => (
-          <Notice key={problem} tone="error" role="alert">
-            {problem}
-          </Notice>
-        ))}
-        <Button type="submit" size="lg" block disabled={blocked !== null} loading={starting}>
+        <FormFeedback state={result} />
+        <Button type="submit" size="lg" block disabled={problem !== null} loading={starting}>
           {starting ? "Starting…" : "Start Session"}
         </Button>
       </form>
