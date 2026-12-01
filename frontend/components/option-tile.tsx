@@ -8,9 +8,9 @@ export function optionLetter(position: number): string {
   return String.fromCharCode(64 + position);
 }
 
-/** The grid of answer option tiles: one column on a phone, two on the projector (`large`). */
-export function OptionTiles({ large = false, children }: { large?: boolean; children: ReactNode }) {
-  return <ol className={[styles.tiles, large && styles.large].filter(Boolean).join(" ")}>{children}</ol>;
+/** The grid of answer option tiles: one column on a phone, two on the projector surface. */
+export function OptionTiles({ children }: { children: ReactNode }) {
+  return <ol className={styles.tiles}>{children}</ol>;
 }
 
 /**

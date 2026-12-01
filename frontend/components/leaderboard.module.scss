@@ -1,16 +1,18 @@
 @use "design" as *;
 
+$rising-rows: 20;
+
 .board {
   list-style: none;
   padding: 0;
   display: grid;
   gap: $space-2;
   text-align: left;
-}
 
-.large {
-  font-size: $projector-size-body;
-  gap: $space-3;
+  @include on-projector {
+    font-size: $projector-size-body;
+    gap: $space-3;
+  }
 }
 
 .row {
@@ -22,10 +24,19 @@
   background: var(--color-surface-1);
   border: 1px solid var(--color-border);
 
-  // Rows rise in one after another when the board appears.
+  // Rows rise in one after another when the board appears, 40ms apart; rows past the 20th rise with the 20th.
   @include motion {
     animation: rise $duration-slow $easing both;
-    animation-delay: calc(var(--index, 0) * 40ms);
+
+    @for $row from 2 through $rising-rows {
+      &:nth-child(#{$row}) {
+        animation-delay: ($row - 1) * 40ms;
+      }
+    }
+
+    &:nth-child(n + #{$rising-rows + 1}) {
+      animation-delay: ($rising-rows - 1) * 40ms;
+    }
   }
 }
 

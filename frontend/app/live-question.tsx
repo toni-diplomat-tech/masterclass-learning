@@ -3,9 +3,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Countdown } from "@/components/countdown";
 import { OptionTile, OptionTiles } from "@/components/option-tile";
-import { Chips } from "@/components/page";
 import { countdownState, hurrySecondsFor, type CountdownState } from "@/lib/countdown";
 import type { QuestionStarted } from "@/lib/live-masterclass";
+import { QuestionChips } from "./question-chips";
 import styles from "./quiz.module.scss";
 
 /** The Question's countdown on the server's clock (`serverNow`), ticking. For display only: the server decides. */
@@ -23,7 +23,7 @@ function useCountdown(question: QuestionStarted, serverNow: () => number): Count
 
 /**
  * A running Question with its options and a countdown on the server's clock (`serverNow`), on the
- * projector (`large`) or a phone. With `onChoose` (the phone), the options are buttons until one is
+ * projector or a phone (the surface its Page declares). With `onChoose` (the phone), the options are buttons until one is
  * `chosen`, they are `locked` (the phone has an Answer, joined too late to give one, or its time is up
  * on the server's clock) or the countdown shows time is up. `footer` goes under the options (the
  * projector's answer count, the phone's "Answer locked").
@@ -31,7 +31,6 @@ function useCountdown(question: QuestionStarted, serverNow: () => number): Count
 export function LiveQuestion({
   question,
   serverNow,
-  large = false,
   chosen = null,
   locked: answerLocked = false,
   onChoose,
@@ -39,7 +38,6 @@ export function LiveQuestion({
 }: {
   question: QuestionStarted;
   serverNow: () => number;
-  large?: boolean;
   chosen?: number | null;
   locked?: boolean;
   onChoose?: (position: number) => void;
@@ -49,15 +47,15 @@ export function LiveQuestion({
   const locked = answerLocked || chosen !== null || countdown.phase === "timeUp";
 
   return (
-    <section data-testid="question" className={[styles.question, large && styles.large].filter(Boolean).join(" ")}>
+    <section data-testid="question" className={styles.question}>
       <div className={styles.top}>
-        <Chips items={[question.workshopTitle, `Question ${question.number} of ${question.questionCount}`, question.difficulty]} />
-        <Countdown testId="countdown" state={countdown} large={large} />
+        <QuestionChips question={question} />
+        <Countdown testId="countdown" state={countdown} />
       </div>
       <h2 data-testid="question-text" className={styles.questionText}>
         {question.text}
       </h2>
-      <OptionTiles large={large}>
+      <OptionTiles>
         {question.options.map((option) => (
           <OptionTile
             key={option.position}

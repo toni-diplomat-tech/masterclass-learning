@@ -1,4 +1,4 @@
-// Shared by the phone and the projector: the live Question, its reveal and the Session leaderboard.
+// Shared by the phone and the projector: the live Question and its reveal.
 @use "design" as *;
 
 .question {
@@ -8,10 +8,10 @@
   width: 100%;
   margin: 0 auto;
   text-align: center;
-}
 
-.large {
-  gap: $space-5;
+  @include on-projector {
+    gap: $space-5;
+  }
 }
 
 .top {
@@ -25,7 +25,7 @@
   font-size: $font-size-xl;
   font-weight: $font-weight-black;
 
-  .large & {
+  @include on-projector {
     font-size: $projector-size-question;
   }
 }
@@ -60,27 +60,6 @@
   background: var(--color-surface-2);
   font-size: $font-size-lg;
   font-weight: $font-weight-medium;
-}
-
-.leaderboard {
-  display: flex;
-  flex-direction: column;
-  gap: $space-4;
-  width: 100%;
-  max-width: 44rem;
-  margin: 0 auto;
-}
-
-.leaderboardTitle {
-  text-align: center;
-
-  .projectorBoard & {
-    font-size: $projector-size-question;
-  }
-}
-
-.projectorBoard {
-  max-width: 56rem;
 }
 
 .muted {

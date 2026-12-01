@@ -47,7 +47,7 @@
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
 
-  .projector & {
+  @include on-projector {
     font-size: 0.8em;
   }
 }

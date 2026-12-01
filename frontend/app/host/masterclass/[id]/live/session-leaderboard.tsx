@@ -1,6 +1,7 @@
 import { Leaderboard } from "@/components/leaderboard";
+import { EmptyState } from "@/components/text";
 import type { SessionLeaderboard } from "@/lib/live-masterclass";
-import styles from "./quiz.module.scss";
+import styles from "./projector.module.scss";
 
 /**
  * The Session leaderboard on the projector: rank, Nickname and points, highest first, the top `limit`
@@ -10,16 +11,10 @@ export function SessionLeaderboardTable({ leaderboard, limit = 10 }: { leaderboa
   if (!leaderboard) return null;
   const shown = leaderboard.entries.slice(0, limit);
   return (
-    <section data-testid="session-leaderboard" className={`${styles.leaderboard} ${styles.projectorBoard}`}>
+    <section data-testid="session-leaderboard" className={styles.leaderboard}>
       <h2 className={styles.leaderboardTitle}>{leaderboard.ended ? "Final leaderboard" : "Leaderboard"}</h2>
-      {shown.length === 0 ? (
-        <p className={styles.muted}>No points yet.</p>
-      ) : (
-        <Leaderboard rows={shown} rowTestId="leaderboard-entry" large />
-      )}
-      {leaderboard.entries.length > shown.length && (
-        <p className={styles.muted}>…and {leaderboard.entries.length - shown.length} more</p>
-      )}
+      {shown.length === 0 ? <EmptyState>No points yet.</EmptyState> : <Leaderboard rows={shown} rowTestId="leaderboard-entry" />}
+      {leaderboard.entries.length > shown.length && <EmptyState>…and {leaderboard.entries.length - shown.length} more</EmptyState>}
     </section>
   );
 }
