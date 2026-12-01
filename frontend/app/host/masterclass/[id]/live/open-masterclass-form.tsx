@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 import { openMasterclassAction, type MasterclassActionState } from "@/app/host/actions";
 import { Button } from "@/components/button";
-import { Notice } from "@/components/notice";
-import { ProblemsNotice } from "@/components/problems-notice";
+import { FormFeedback } from "@/components/form-feedback";
+import { IDLE } from "@/lib/form-feedback";
 import styles from "./projector.module.scss";
 
-const initialState: MasterclassActionState = {};
+const initialState: MasterclassActionState = IDLE;
 
 /**
  * The Host's Open Masterclass button on the projector of a Draft, for when the meeting starts. Only one
@@ -22,12 +22,7 @@ export function OpenMasterclassForm({ masterclassId }: { masterclassId: number }
       <Button type="submit" size="lg" loading={pending} data-testid="open-masterclass">
         {pending ? "Opening…" : "Open Masterclass"}
       </Button>
-      <ProblemsNotice problems={state.problems} data-testid="open-masterclass-problems" />
-      {state.error && (
-        <Notice tone="error" role="alert">
-          {state.error}
-        </Notice>
-      )}
+      <FormFeedback state={state} testIds={{ refused: "open-masterclass-problems" }} />
     </form>
   );
 }

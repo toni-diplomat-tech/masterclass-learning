@@ -34,26 +34,6 @@
   font-weight: $font-weight-medium;
 }
 
-// The six-digit Join code: big mono digits, spaced out.
-.codeInput {
-  width: 100%;
-  min-height: 4.5rem;
-  font-size: $font-size-3xl;
-  font-weight: $font-weight-bold;
-  letter-spacing: 0.3em;
-  text-align: center;
-  padding-left: 0.3em; // balances the trailing letter-spacing
-  border-radius: $radius-md;
-  background: var(--color-surface-2);
-
-  @include mono;
-
-  &::placeholder {
-    color: var(--color-text-muted);
-    opacity: 0.5;
-  }
-}
-
 .identity {
   display: flex;
   flex-direction: column;

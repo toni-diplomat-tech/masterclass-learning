@@ -1,0 +1,64 @@
+@use "design" as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+.control {
+  width: 100%;
+  color: var(--color-text);
+  font-size: $font-size-base;
+  font-weight: $font-weight-regular;
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-primary);
+  }
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+}
+
+.error {
+  color: var(--color-primary-text);
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+// The six-digit Join code: a centred label over big mono digits, spaced out.
+.hero {
+  gap: $space-4;
+  text-align: center;
+
+  .label {
+    font-size: $font-size-base;
+  }
+
+  .control {
+    min-height: 4.5rem;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: 0.3em;
+    text-align: center;
+    padding-left: 0.3em; // balances the trailing letter-spacing
+    border-radius: $radius-md;
+    background: var(--color-surface-2);
+
+    @include mono;
+
+    &::placeholder {
+      color: var(--color-text-muted);
+      opacity: 0.5;
+    }
+  }
+}

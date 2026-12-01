@@ -1,4 +1,4 @@
-// The Host's back office, login form and Results pages.
+// The Host's back office and Results pages.
 @use "design" as *;
 
 .header {
@@ -49,23 +49,9 @@
   gap: $space-3;
 }
 
+// A Field's share of the row.
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: $space-1;
   flex: 1 1 12rem;
-  min-width: 0;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
-  color: var(--color-text-muted);
-
-  input,
-  select {
-    width: 100%;
-    color: var(--color-text);
-    font-size: $font-size-base;
-    font-weight: $font-weight-regular;
-  }
 }
 
 // Tables scroll sideways on a phone instead of squashing.

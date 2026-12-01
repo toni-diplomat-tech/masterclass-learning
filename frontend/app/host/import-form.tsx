@@ -2,11 +2,14 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/button";
-import { Notice } from "@/components/notice";
+import { Field } from "@/components/field";
+import { FormFeedback } from "@/components/form-feedback";
+import type { ImportOutcome } from "@/lib/courses";
+import { IDLE } from "@/lib/form-feedback";
 import { importCourseFile, type ImportState } from "./actions";
 import styles from "./host.module.scss";
 
-const initialState: ImportState = {};
+const initialState: ImportState = IDLE;
 
 export function ImportForm() {
   const [state, formAction, pending] = useActionState(importCourseFile, initialState);
@@ -14,36 +17,26 @@ export function ImportForm() {
   return (
     <form action={formAction} className={styles.inlineForm}>
       <div className={styles.fields}>
-        <label htmlFor="import-file" className={styles.field}>
-          Course import file
-          <input id="import-file" name="file" type="file" accept=".json,application/json" required />
-        </label>
+        <Field label="Course import file" className={styles.field}>
+          {(control) => <input {...control} name="file" type="file" accept=".json,application/json" required />}
+        </Field>
         <Button type="submit" variant="secondary" loading={pending}>
           {pending ? "Importing…" : "Import"}
         </Button>
       </div>
-      {state.outcome && (
-        <Notice tone="success" role="status" data-testid="import-outcome">
-          Imported {state.outcome.courseTitle}: {state.outcome.workshops} Workshops, {state.outcome.lessons} Lessons,{" "}
-          {state.outcome.questions} Questions ({state.outcome.questionsAdded} added, {state.outcome.questionsUpdated}{" "}
-          updated, {state.outcome.questionsRetired} retired).
-        </Notice>
-      )}
-      {state.problems && (
-        <Notice tone="error" role="alert" data-testid="import-problems">
-          <p>The import file was rejected; nothing was changed:</p>
-          <ul>
-            {state.problems.map((problem, index) => (
-              <li key={index}>{problem}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-      {state.error && (
-        <Notice tone="error" role="alert" data-testid="import-error">
-          {state.error}
-        </Notice>
-      )}
+      <FormFeedback
+        state={state}
+        refusedLead="The import file was rejected; nothing was changed:"
+        describe={describeImport}
+        testIds={{ done: "import-outcome", refused: "import-problems", failed: "import-error" }}
+      />
     </form>
+  );
+}
+
+function describeImport(outcome: ImportOutcome): string {
+  return (
+    `Imported ${outcome.courseTitle}: ${outcome.workshops} Workshops, ${outcome.lessons} Lessons, ${outcome.questions} Questions ` +
+    `(${outcome.questionsAdded} added, ${outcome.questionsUpdated} updated, ${outcome.questionsRetired} retired).`
   );
 }
