@@ -1,5 +1,5 @@
-// A Question's countdown, in whole seconds on the server's clock. For display and the tiles' lock only:
-// the server decides whether an Answer was in time.
+// A Question's countdown, in whole seconds on the server's clock. For display only (the live Masterclass
+// module locks the tiles); the server decides whether an Answer was in time.
 
 /** Counting down, in the last seconds (`hurry`), or at the deadline (`timeUp`, `seconds` 0). */
 export type CountdownPhase = "running" | "hurry" | "timeUp";
