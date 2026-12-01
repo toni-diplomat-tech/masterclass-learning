@@ -1,5 +1,5 @@
 import type { SessionLeaderboard } from "@/lib/live-masterclass";
-import styles from "../participant.module.scss";
+import styles from "@/app/participant.module.scss";
 import { RankCard } from "./rank-card";
 
 /**

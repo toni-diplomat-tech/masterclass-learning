@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
-import { AppHeader } from "@/components/app-header";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.scss";
 
@@ -19,6 +18,7 @@ export const viewport: Viewport = {
   ],
 };
 
+// Each area brings its own chrome: the Participant screens and the projector the AppHeader, the Host console a sidebar.
 // The theme script sets data-theme before first paint (no flash), so <html> may differ from the server's.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -27,7 +27,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        <AppHeader />
         {children}
       </body>
     </html>

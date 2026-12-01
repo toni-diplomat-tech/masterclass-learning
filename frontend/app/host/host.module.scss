@@ -1,4 +1,4 @@
-// The Host's back office, login and results pages.
+// The Host's back office, login form and Results pages.
 @use "design" as *;
 
 .header {
@@ -24,6 +24,8 @@
 }
 
 .section {
+  // Clears the sticky console bar on a phone when jumped to from the sidebar.
+  scroll-margin-top: 7rem;
   display: flex;
   flex-direction: column;
   gap: $space-4;
@@ -64,14 +66,6 @@
     font-size: $font-size-base;
     font-weight: $font-weight-regular;
   }
-}
-
-.login {
-  max-width: 24rem;
-  margin: $space-6 auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: $space-4;
 }
 
 // Tables scroll sideways on a phone instead of squashing.

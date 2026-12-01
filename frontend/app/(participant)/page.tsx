@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Page } from "@/components/page";
-import { JoinForm } from "./join-form";
-import styles from "./participant.module.scss";
+import { JoinForm } from "@/app/join-form";
+import styles from "@/app/participant.module.scss";
 
 // A phone already in a Masterclass Open never sees this: proxy.ts redirects it to /play first.
 export default function Home({ searchParams }: PageProps<"/">) {

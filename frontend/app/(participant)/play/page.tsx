@@ -5,7 +5,7 @@ import { Eyebrow, Page, Stack } from "@/components/page";
 import { currentMasterclassRank, currentParticipant } from "@/lib/participant";
 import { inMasterclassOpen } from "@/lib/participant-cookie";
 import { currentRecapToken } from "@/lib/recaps";
-import styles from "../participant.module.scss";
+import styles from "@/app/participant.module.scss";
 import { LiveParticipant } from "./live-participant";
 import { RankCard } from "./rank-card";
 import { RecapLink } from "./recap-link";

@@ -1,18 +1,12 @@
-import Link from "next/link";
 import { ThemeToggle } from "./theme-toggle";
+import { Wordmark } from "./wordmark";
 import styles from "./app-header.module.scss";
 
-/** The frosted top bar on every screen: the wordmark (home) and the theme toggle. */
+/** The frosted top bar on the Participant screens and the projector: the wordmark (home) and the theme toggle. */
 export function AppHeader() {
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.brand} aria-label="Masterclass Quiz, home">
-        <span aria-hidden="true" className={styles.prompt}>
-          &gt;
-        </span>
-        masterclass<span className={styles.dot}>.</span>quiz
-        <span aria-hidden="true" className={styles.cursor} />
-      </Link>
+      <Wordmark />
       <ThemeToggle />
     </header>
   );
