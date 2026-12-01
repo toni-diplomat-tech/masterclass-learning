@@ -4,11 +4,11 @@
 .countdown {
   display: grid;
   place-items: center;
-  min-width: 4.5rem;
-  height: 4.5rem;
+  min-width: $countdown-size;
+  height: $countdown-size;
   padding: 0 $space-3;
   border-radius: $radius-pill;
-  border: 3px solid var(--color-border-strong);
+  border: $countdown-ring solid var(--color-border-strong);
   font-size: $font-size-2xl;
   font-weight: $font-weight-black;
   line-height: 1;
@@ -27,7 +27,7 @@
   color: var(--color-primary-text);
 
   @include motion {
-    animation: pulse 1s $easing infinite;
+    animation: pulse $duration-pulse $easing infinite;
   }
 }
 
