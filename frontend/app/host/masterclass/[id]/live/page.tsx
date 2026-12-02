@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 import { Suspense } from "react";
 import { closeMasterclassAction } from "@/app/host/actions";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -12,6 +10,7 @@ import { listCourses } from "@/lib/courses";
 import { CLOSE_MASTERCLASS } from "@/lib/host-confirmations";
 import { requireHost } from "@/lib/host-session";
 import { getMasterclass, getMasterclassLeaderboard, type MasterclassOverview } from "@/lib/masterclasses";
+import { joinLink } from "../join-link";
 import { LiveMasterclass } from "./live-masterclass";
 import { MasterclassLeaderboardTable } from "./masterclass-leaderboard";
 import { OpenMasterclassForm } from "./open-masterclass-form";
@@ -45,6 +44,12 @@ async function Projector({ params }: { params: Promise<{ id: string }> }) {
             <Link href={`/host/masterclass/${masterclass.id}/results`} data-testid="results-link">
               Results
             </Link>
+          )}
+          {masterclass.status !== "Draft" && (
+            // One named window per Masterclass: clicking again brings back the same Projector screen.
+            <a href={`/host/masterclass/${masterclass.id}/projector`} target={`projector-${masterclass.id}`}>
+              Projector screen
+            </a>
           )}
         </nav>
         <Eyebrow>{masterclass.courseTitle}</Eyebrow>
@@ -100,14 +105,13 @@ async function OpenProjector({ masterclass }: { masterclass: MasterclassOverview
 }
 
 async function JoinInvitation({ masterclass }: { masterclass: MasterclassOverview }) {
-  const joinUrl = `${await siteOrigin()}/?code=${masterclass.joinCode}`;
-  const qrSvg = await QRCode.toString(joinUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
+  const { url: joinUrl, address, qrSvg } = await joinLink(masterclass.joinCode ?? "");
 
   return (
     <section className={styles.invite}>
       <div>
         <p className={styles.joinAt}>
-          Join at <strong className={styles.joinHost}>{joinUrl.replace(/^https?:\/\//, "").replace(/\/\?.*$/, "")}</strong> with the code
+          Join at <strong className={styles.joinHost}>{address}</strong> with the code
         </p>
         <p data-testid="join-code" className={styles.joinCode}>
           {masterclass.joinCode}
@@ -122,12 +126,4 @@ async function JoinInvitation({ masterclass }: { masterclass: MasterclassOvervie
       />
     </section>
   );
-}
-
-// The address phones use: the browser's host as seen through Caddy (which sets x-forwarded-proto).
-async function siteOrigin(): Promise<string> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
-  return `${protocol}://${host}`;
 }
