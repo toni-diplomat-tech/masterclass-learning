@@ -103,7 +103,7 @@ The Host's own screen for running an Open Masterclass: starting Sessions, showin
 _Avoid_: Projector view, Admin panel, Dashboard
 
 **Join invitation**:
-The Join code shown to the room with a QR code and the address to join.
+The Join code shown to the room with a QR code and the address to join: always before the first Session, then only between Sessions when the Host shows it.
 _Avoid_: QR screen, Lobby
 
 **Live tracking**:
