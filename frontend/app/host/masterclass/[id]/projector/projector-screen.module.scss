@@ -386,7 +386,7 @@
   display: flex;
   flex-direction: column;
   justify-content: safe center;
-  gap: u(1);
+  gap: u(0.8);
 
   h1 {
     font-size: u(3.6, $text: true);
@@ -400,6 +400,15 @@
   align-items: start;
   gap: u(3);
 
+  // Ten rows a little closer than a board of their own, so the line under them stays clear of the strip
+  // also in a small window, where the 12px floor makes text relatively larger.
+  // (On the surface, to outrank the Leaderboard's own gap.)
+  @include on-projector {
+    ol {
+      gap: u(0.5);
+    }
+  }
+
   // Narrow: the big rows over the rest.
   @include portrait {
     grid-template-columns: minmax(0, 1fr);
@@ -410,6 +419,7 @@
 .more {
   color: var(--color-text-muted);
   font-size: u(2, $text: true);
+  line-height: $line-height-tight;
 }
 
 // ---- The connection pill's strip: kept free, so the pill never covers or moves anything ----
