@@ -215,7 +215,7 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
-    public async Task Joining_during_a_session_counts_only_the_questions_that_started_after()
+    public async Task Joining_during_a_session_and_answering_every_question_after_correct_is_joined_late_not_a_perfect_score()
     {
         var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(2, 0, 0));
         var early = await meeting.JoinAsync();
@@ -229,7 +229,32 @@ public sealed class RecapTests(SqlServerFixture sqlServer)
             [late] = id => id == session.Questions[0].StableId ? null : 1,
         });
 
-        Assert.Equal(RecapOutcome.PerfectScore, Assert.Single((await RecapOfAsync(late)).Workshops).Outcome);
+        var lateWorkshop = Assert.Single((await RecapOfAsync(late)).Workshops);
+        Assert.Equal(RecapOutcome.JoinedLate, lateWorkshop.Outcome);
+        Assert.Empty(lateWorkshop.Lessons);
+        Assert.Equal(RecapOutcome.PerfectScore, Assert.Single((await RecapOfAsync(early)).Workshops).Outcome);
+    }
+
+    [Fact]
+    public async Task Joining_during_a_session_and_missing_a_question_after_lists_it_as_missed()
+    {
+        var meeting = await OpenMeetingAsync(SessionFiles.WithWorkshopQuestions(3, 0, 0));
+        await meeting.JoinAsync();
+        var session = await meeting.StartSessionAsync("unit-tests");
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var late = await meeting.JoinAsync();
+        var (first, second) = (session.Questions[0].StableId, session.Questions[1].StableId);
+
+        await meeting.FinishSessionAsync(session, new()
+        {
+            [late] = id => id == first ? null : id == second ? 2 : 1,
+        });
+
+        var workshop = Assert.Single((await RecapOfAsync(late)).Workshops);
+        Assert.Equal(RecapOutcome.MissedQuestions, workshop.Outcome);
+        Assert.Equal(
+            [$"Question {second}?"],
+            workshop.Lessons.SelectMany(l => l.Questions).Select(q => q.Text));
     }
 
     [Fact]

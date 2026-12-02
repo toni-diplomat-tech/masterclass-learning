@@ -15,7 +15,9 @@ export function emptyRecapNotice(status: MasterclassStatus): string {
 
 /**
  * The line introducing a Workshop's Lessons to revisit; null for a Perfect score, which has none. A Not
- * attended Workshop reads the same whether the Participant joined after its Session or it never ran.
+ * attended Workshop reads the same whether the Participant joined after its Session or it never ran. A
+ * Participant who joined during the Session and answered every Question after Correct has no Lessons
+ * either, but no Perfect score: the line says why.
  */
 export function lessonsIntro(workshop: RecapWorkshop): string | null {
   switch (workshop.outcome) {
@@ -23,6 +25,8 @@ export function lessonsIntro(workshop: RecapWorkshop): string | null {
       return null;
     case "MissedQuestions":
       return "Lessons to revisit:";
+    case "JoinedLate":
+      return "You joined during this Session, and every Question you answered was Correct.";
     case "NotAttended":
       return workshop.lessons.length > 0
         ? "Not attended. These are the Workshop's Lessons to revisit:"

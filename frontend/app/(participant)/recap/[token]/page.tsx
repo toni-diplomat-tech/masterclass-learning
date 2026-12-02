@@ -63,6 +63,7 @@ function Workshop({ workshop }: { workshop: RecapWorkshop }) {
           <Pill tone="success">★ Perfect score</Pill>
         </p>
       )}
+      {workshop.outcome === "JoinedLate" && <Hint>{lessonsIntro(workshop)}</Hint>}
       {workshop.outcome === "NotAttended" && (
         <>
           <Hint testId="not-attended">{lessonsIntro(workshop)}</Hint>

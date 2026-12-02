@@ -7,12 +7,15 @@
 -- outcome per Workshop, from the Participant's Answers in that Session:
 --   NotAttended     no Answer at all (they joined after it, or the Session never ran):
 --                   lessons = every current Lesson of the Workshop;
---   PerfectScore    every Answer Correct: lessons = [];
+--   PerfectScore    a Correct Answer to every Question of the Session: lessons = [];
+--   JoinedLate      they joined during the Session, so some Questions have no Answer, and every Answer
+--                   they gave is Correct: lessons = [] (no Perfect score, which needs every Question);
 --   MissedQuestions lessons = the Lessons of their Incorrect and Timed out Answers, each with those
 --                   Questions in Session order: the Question, their option's text (null when Timed out)
 --                   and the correct option's text, both from the options the Question ran with
 --                   (dbo.SessionQuestionOptions), so a later re-import doesn't change them.
--- A Question that started before the Participant joined has no Answer, so it is neither missed nor Correct.
+-- A Question that started before the Participant joined has no Answer, so it is neither missed nor Correct;
+-- any Incorrect or Timed out Answer makes it MissedQuestions, also for a late joiner.
 -- No time rule here, so no @Now: the Recap depends only on the Sessions that ended and the Masterclass's status.
 CREATE OR ALTER PROCEDURE dbo.GetRecap
     @RecapToken varchar(200)
@@ -79,8 +82,10 @@ BEGIN
                 CROSS APPLY (
                     SELECT CASE
                         WHEN NOT EXISTS (SELECT 1 FROM @Answers a WHERE a.SessionId = s.Id) THEN N'NotAttended'
-                        WHEN NOT EXISTS (SELECT 1 FROM @Answers a WHERE a.SessionId = s.Id AND a.Outcome <> 1) THEN N'PerfectScore'
-                        ELSE N'MissedQuestions' END AS Outcome
+                        WHEN EXISTS (SELECT 1 FROM @Answers a WHERE a.SessionId = s.Id AND a.Outcome <> 1) THEN N'MissedQuestions'
+                        WHEN (SELECT COUNT(*) FROM @Answers a WHERE a.SessionId = s.Id)
+                             = (SELECT COUNT(*) FROM dbo.SessionQuestions sq WHERE sq.SessionId = s.Id) THEN N'PerfectScore'
+                        ELSE N'JoinedLate' END AS Outcome
                 ) x
                 WHERE w.CourseId = m.CourseId
                     AND (s.Id IS NOT NULL
