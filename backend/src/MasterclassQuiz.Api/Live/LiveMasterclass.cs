@@ -12,15 +12,34 @@ namespace MasterclassQuiz.Api.Live;
 /// backend timer follows and wakes Sessions whether or not the broadcast got through.
 /// The backend timer that reveals and advances running Sessions is internal to it and shares the
 /// engine's <see cref="TimeProvider"/>, so a fake clock moves both.
+/// Live tracking goes only to the Host control screens watching a Masterclass
+/// (<see cref="WatchTracking"/>): every change here, and every step of the backend timer, marks the
+/// Masterclass as changed, and an internal loop sends them its latest snapshot
+/// (<see cref="IMasterclassBroadcasts.TrackingUpdatedAsync"/>), at most every 250 ms.
 /// </summary>
-public sealed class LiveMasterclass(
-    QuizEngine engine,
-    IMasterclassBroadcasts broadcasts,
-    TimeProvider timeProvider,
-    IHostApplicationLifetime lifetime,
-    ILogger<LiveMasterclass> logger)
+public sealed class LiveMasterclass
 {
-    private readonly SessionRunner _timer = new(engine, broadcasts, timeProvider, lifetime, logger);
+    private readonly QuizEngine _engine;
+    private readonly IMasterclassBroadcasts _broadcasts;
+    private readonly IHostApplicationLifetime _lifetime;
+    private readonly ILogger<LiveMasterclass> _logger;
+    private readonly TrackingLoop _tracking;
+    private readonly SessionRunner _timer;
+
+    public LiveMasterclass(
+        QuizEngine engine,
+        IMasterclassBroadcasts broadcasts,
+        TimeProvider timeProvider,
+        IHostApplicationLifetime lifetime,
+        ILogger<LiveMasterclass> logger)
+    {
+        _engine = engine;
+        _broadcasts = broadcasts;
+        _lifetime = lifetime;
+        _logger = logger;
+        _tracking = new TrackingLoop(engine, broadcasts, timeProvider, lifetime, logger);
+        _timer = new SessionRunner(engine, broadcasts, timeProvider, lifetime, logger, _tracking.Changed);
+    }
 
     /// <summary>
     /// Starts a Workshop's Session with a Difficulty mix, broadcasts its first Question
@@ -29,11 +48,12 @@ public sealed class LiveMasterclass(
     /// </summary>
     public async Task<IReadOnlyList<string>> StartSessionAsync(int masterclassId, int workshopId, DifficultyCounts mix, CancellationToken cancellationToken = default)
     {
-        var result = await engine.StartSessionAsync(masterclassId, workshopId, mix, cancellationToken);
+        var result = await _engine.StartSessionAsync(masterclassId, workshopId, mix, cancellationToken);
         if (result.Session is { } session)
         {
+            _tracking.Changed(masterclassId);
             _timer.Follow(session.Id);
-            await BroadcastAsync(QuizHub.QuestionStarted, masterclassId, () => broadcasts.QuestionStartedAsync(session.FirstQuestion, lifetime.ApplicationStopping));
+            await BroadcastAsync(QuizHub.QuestionStarted, masterclassId, () => _broadcasts.QuestionStartedAsync(session.FirstQuestion, _lifetime.ApplicationStopping));
         }
         return result.Problems;
     }
@@ -56,7 +76,7 @@ public sealed class LiveMasterclass(
 
     private async Task<IReadOnlyList<int>> ResumeAsync(int? masterclassId, CancellationToken cancellationToken)
     {
-        var sessions = await engine.ListRunningSessionsAsync(masterclassId, cancellationToken);
+        var sessions = await _engine.ListRunningSessionsAsync(masterclassId, cancellationToken);
         foreach (var sessionId in sessions)
         {
             _timer.Follow(sessionId);
@@ -72,11 +92,12 @@ public sealed class LiveMasterclass(
     /// </summary>
     public async Task<MasterclassCloseResult> CloseMasterclassAsync(int masterclassId, CancellationToken cancellationToken = default)
     {
-        var before = await engine.GetMasterclassAsync(masterclassId, cancellationToken);
-        var result = await engine.CloseMasterclassAsync(masterclassId, cancellationToken);
+        var before = await _engine.GetMasterclassAsync(masterclassId, cancellationToken);
+        var result = await _engine.CloseMasterclassAsync(masterclassId, cancellationToken);
         if (result.Succeeded && before is not { Status: MasterclassStatus.Closed })
         {
-            await BroadcastAsync(QuizHub.MasterclassClosed, masterclassId, () => broadcasts.MasterclassClosedAsync(masterclassId, lifetime.ApplicationStopping));
+            _tracking.Changed(masterclassId);
+            await BroadcastAsync(QuizHub.MasterclassClosed, masterclassId, () => _broadcasts.MasterclassClosedAsync(masterclassId, _lifetime.ApplicationStopping));
         }
         return result;
     }
@@ -89,17 +110,18 @@ public sealed class LiveMasterclass(
     /// </summary>
     public async Task<ParticipantJoin?> JoinMasterclassAsync(string joinCode, string? currentToken, CancellationToken cancellationToken = default)
     {
-        var joined = await engine.JoinMasterclassAsync(joinCode, currentToken, cancellationToken);
+        var joined = await _engine.JoinMasterclassAsync(joinCode, currentToken, cancellationToken);
         if (joined is null)
         {
             return null;
         }
         var masterclassId = joined.Participant.MasterclassId;
+        _tracking.Changed(masterclassId);
         await BroadcastAsync(QuizHub.ParticipantCountUpdated, masterclassId, async () =>
         {
-            if (await engine.GetMasterclassAsync(masterclassId, lifetime.ApplicationStopping) is { } masterclass)
+            if (await _engine.GetMasterclassAsync(masterclassId, _lifetime.ApplicationStopping) is { } masterclass)
             {
-                await broadcasts.ParticipantCountUpdatedAsync(new ParticipantCount(masterclassId, masterclass.Participants), lifetime.ApplicationStopping);
+                await _broadcasts.ParticipantCountUpdatedAsync(new ParticipantCount(masterclassId, masterclass.Participants), _lifetime.ApplicationStopping);
             }
         });
         return joined;
@@ -113,13 +135,28 @@ public sealed class LiveMasterclass(
     /// </summary>
     public async Task<AnswerResult> SubmitAnswerAsync(string participantToken, int questionId, int option, CancellationToken cancellationToken = default)
     {
-        var submitted = await engine.SubmitAnswerAsync(participantToken, questionId, option, cancellationToken);
+        var submitted = await _engine.SubmitAnswerAsync(participantToken, questionId, option, cancellationToken);
         if (submitted is { Result: AnswerResult.Accepted, Count: { } count })
         {
-            await BroadcastAsync(QuizHub.AnswerCountUpdated, count.MasterclassId, () => broadcasts.AnswerCountUpdatedAsync(count, lifetime.ApplicationStopping));
+            _tracking.Changed(count.MasterclassId);
+            await BroadcastAsync(QuizHub.AnswerCountUpdated, count.MasterclassId, () => _broadcasts.AnswerCountUpdatedAsync(count, _lifetime.ApplicationStopping));
         }
         return submitted.Result;
     }
+
+    /// <summary>
+    /// The connection is a Host control screen watching the Masterclass's Live tracking (call it on every
+    /// connect and reconnect). Its snapshot comes through the loop, at once if none went out in the last
+    /// 250 ms, and again after every change, until the connection closes. A Closed Masterclass sends its
+    /// final snapshot once more and then nothing.
+    /// </summary>
+    public void WatchTracking(int masterclassId, string connectionId) => _tracking.Watch(masterclassId, connectionId);
+
+    /// <summary>
+    /// A hub connection closed: whatever it watched, it watches no more. A Masterclass nobody watches any
+    /// more is not read or sent again.
+    /// </summary>
+    public void ConnectionClosed(string connectionId) => _tracking.ConnectionClosed(connectionId);
 
     // Sends a broadcast that goes with a change the engine has already made; a failure is only logged.
     private async Task BroadcastAsync(string message, int masterclassId, Func<Task> send)
@@ -130,7 +167,7 @@ public sealed class LiveMasterclass(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Broadcasting {Message} to Masterclass {MasterclassId} failed", message, masterclassId);
+            _logger.LogError(ex, "Broadcasting {Message} to Masterclass {MasterclassId} failed", message, masterclassId);
         }
     }
 }

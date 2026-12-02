@@ -10,7 +10,8 @@ public sealed record Broadcast(string Message, int MasterclassId, object Payload
 /// <summary>
 /// The broadcast port's recording adapter: keeps every broadcast in order, so a test can await the next
 /// one (the module may send from the background) or check that nothing more is sent. It can also be told
-/// to fail a message (<see cref="Fail"/>), as a broadcast to the group can.
+/// to fail a message (<see cref="Fail"/>), as a broadcast to the group can, and to stop failing it
+/// (<see cref="Recover"/>).
 /// </summary>
 public sealed class RecordedBroadcasts : IMasterclassBroadcasts
 {
@@ -29,6 +30,15 @@ public sealed class RecordedBroadcasts : IMasterclassBroadcasts
         lock (_failing)
         {
             _failing.Add(message);
+        }
+    }
+
+    /// <summary>From now on, sending <paramref name="message"/> is heard again.</summary>
+    public void Recover(string message)
+    {
+        lock (_failing)
+        {
+            _failing.Remove(message);
         }
     }
 
@@ -92,6 +102,9 @@ public sealed class RecordedBroadcasts : IMasterclassBroadcasts
 
     public Task MasterclassClosedAsync(int masterclassId, CancellationToken cancellationToken = default) =>
         Record(QuizHub.MasterclassClosed, masterclassId, new MasterclassClosedMessage(masterclassId));
+
+    public Task TrackingUpdatedAsync(LiveTracking tracking, CancellationToken cancellationToken = default) =>
+        Record(QuizHub.TrackingUpdated, tracking.MasterclassId, tracking);
 
     private Task Record(string message, int masterclassId, object payload)
     {
