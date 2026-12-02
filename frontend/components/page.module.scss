@@ -116,6 +116,32 @@
   }
 }
 
+// Actions without tabs: under the title on a phone, from `md` at the right of the heading.
+.split {
+  @include up(md) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "crumbs crumbs"
+      "heading actions";
+    align-items: end;
+    column-gap: $space-4;
+
+    .breadcrumbs {
+      grid-area: crumbs;
+    }
+
+    .heading {
+      grid-area: heading;
+    }
+
+    .actions {
+      grid-area: actions;
+      justify-content: flex-end;
+    }
+  }
+}
+
 .breadcrumbs ol {
   display: flex;
   flex-wrap: wrap;

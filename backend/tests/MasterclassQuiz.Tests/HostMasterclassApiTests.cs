@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using MasterclassQuiz.Api.HostAuth;
+using MasterclassQuiz.Api.Quiz;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Time.Testing;
 
 namespace MasterclassQuiz.Tests;
 
@@ -26,6 +28,28 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
         Assert.Equal($"/api/host/masterclasses/{(int)created["id"]!}", create.Headers.Location?.OriginalString);
         var listed = Assert.Single(list!, m => (int)m!["id"]! == (int)created["id"]!)!;
         Assert.Equal(("Testing Fundamentals", 0), ((string?)listed["courseTitle"], (int)listed["participants"]!));
+    }
+
+    [Fact]
+    public async Task The_list_gives_each_masterclass_its_number_of_workshops_and_its_accuracy()
+    {
+        var client = await HostClient.LoggedInAsync(_app);
+        var draftId = await HostClient.CreateMasterclassAsync(client);
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 2, 10, 0, 0, TimeSpan.Zero));
+        var engine = new QuizEngine(sqlServer.Connection, time, settings: new QuizSettings { RevealPauseSeconds = 0 });
+        var session = await RunningSessionFixture.StartAsync(engine, sqlServer.Connection, time, participants: 1, easy: 1);
+        Assert.Equal(AnswerResult.Accepted, (await engine.SubmitAnswerAsync(session.Tokens[0], session.Questions[0].QuestionId, 1)).Result);
+        await engine.RunOutQuestionTimeAsync(time, session.SessionId);
+        Assert.NotNull(await engine.RevealQuestionAsync(session.SessionId));
+        await engine.AdvanceSessionAsync(session.SessionId);
+
+        var list = (await client.GetFromJsonAsync<JsonArray>("/api/host/masterclasses"))!;
+
+        var draft = list.Single(m => (int)m!["id"]! == draftId)!;
+        Assert.Equal((2, null), ((int)draft["workshops"]!, draft["accuracy"]));
+        var ran = list.Single(m => (int)m!["id"]! == session.MasterclassId)!;
+        Assert.Equal(2, (int)ran["workshops"]!);
+        Assert.Equal((1, 1, 100), ((int)ran["accuracy"]!["correct"]!, (int)ran["accuracy"]!["total"]!, (int)ran["accuracy"]!["percent"]!));
     }
 
     [Fact]

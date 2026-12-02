@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorkshopOverview } from "./courses";
 import type { MasterclassStatus } from "./domain";
-import { masterclassActions, masterclassTabs, overviewSteps, sessionCount, type MasterclassProgress } from "./masterclass-page";
+import { masterclassActions, masterclassHref, masterclassTabs, overviewSteps, sessionCount, type MasterclassProgress } from "./masterclass-page";
 
 const tabsOf = (status: MasterclassStatus) =>
   masterclassTabs({ id: 7, status }, "overview").map(({ label, disabled, live }) => ({ label, disabled: disabled !== undefined, live: live ?? false }));
@@ -97,12 +97,22 @@ describe("where each Workshop stands on the Overview", () => {
   });
 });
 
-describe("the Sessions tile", () => {
-  it("counts the Sessions held of the Course's Workshops", () => {
-    expect(sessionCount(course, [unitTests.id])).toEqual({ held: 1, of: 3 });
+describe("where a Masterclass opens from the list", () => {
+  it("opens an Open Masterclass on Live", () => {
+    expect(masterclassHref({ id: 7, status: "Open" })).toBe("/host/masterclass/7/live");
   });
 
-  it("still counts a Workshop that had its Session and was retired since", () => {
-    expect(sessionCount([testDoubles, integration], [unitTests.id])).toEqual({ held: 1, of: 3 });
+  it.each(["Draft", "Closed"] as const)("opens a %s Masterclass on Overview", (status) => {
+    expect(masterclassHref({ id: 7, status })).toBe("/host/masterclass/7");
+  });
+});
+
+describe("the Sessions held of the Workshops of a Masterclass", () => {
+  it("counts the Sessions held of the Workshops the backend counted", () => {
+    expect(sessionCount({ workshopIdsWithSession: [unitTests.id], workshops: 3 })).toEqual({ held: 1, of: 3 });
+  });
+
+  it("is 0 / 0 for a Course without Workshops", () => {
+    expect(sessionCount({ workshopIdsWithSession: [], workshops: 0 })).toEqual({ held: 0, of: 0 });
   });
 });

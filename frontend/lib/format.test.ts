@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPercent, MISSING, workshopLabel } from "./format";
+import { formatDate, formatPercent, MISSING, workshopLabel } from "./format";
 
 describe("a percentage", () => {
   it("reads as a whole number with a percent sign", () => {
@@ -20,5 +20,14 @@ describe("a Workshop's label", () => {
 
   it("keeps a number past 9 as it is", () => {
     expect(workshopLabel(12, "Test doubles")).toBe("12 Test doubles");
+  });
+});
+
+describe("a date", () => {
+  it("is the day in the given time zone, which in the browser is its own", () => {
+    const lateInUtc = "2026-03-01T23:30:00Z";
+
+    expect(formatDate(lateInUtc, { locale: "en-GB", timeZone: "UTC" })).toBe("1 Mar 2026");
+    expect(formatDate(lateInUtc, { locale: "en-GB", timeZone: "Europe/Berlin" })).toBe("2 Mar 2026");
   });
 });

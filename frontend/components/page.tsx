@@ -76,7 +76,7 @@ export function PageHeader({
     );
   }
   return (
-    <header className={`${styles.header} ${tabs !== undefined ? styles.withTabs : ""}`}>
+    <header className={`${styles.header} ${tabs !== undefined ? styles.withTabs : actions !== undefined ? styles.split : ""}`}>
       {breadcrumbs !== undefined && breadcrumbs.length > 0 && (
         <nav aria-label="Breadcrumbs" className={styles.breadcrumbs}>
           <ol>
