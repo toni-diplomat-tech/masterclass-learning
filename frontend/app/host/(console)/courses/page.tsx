@@ -8,24 +8,29 @@ import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/text";
 import { courseTotals, masterclassesPerCourse, noQuestionsSummary, workshopsWithoutQuestions } from "@/lib/course-figures";
 import { listCourses, type CourseOverview } from "@/lib/courses";
+import { previewCourse, previewMasterclass } from "@/lib/import-preview";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses } from "@/lib/masterclasses";
-import { ImportForm } from "@/app/host/import-form";
 import { CoursesHeader } from "./courses-header";
+import { ImportCourse } from "./import-course";
 import styles from "./courses.module.scss";
 
 export const metadata: Metadata = { title: "Courses · Masterclass Quiz", robots: { index: false, follow: false } };
 
-// The Courses list: a dense table from `lg`, a strip per Course below it. Today's import form stays under the
-// list until the import drawer replaces it.
+// The Courses list: a dense table from `lg`, a strip per Course below it. Import Course sits in the header, or in
+// the empty state when there are no Courses (one filled red button either way); none while loading or failed.
 export default function CoursesPage() {
   return (
-    <Stack gap="lg">
-      <CoursesHeader />
-      <Suspense fallback={<Skeleton kind="table" count={4} />}>
-        <Courses />
-      </Suspense>
-    </Stack>
+    <Suspense
+      fallback={
+        <Stack gap="lg">
+          <CoursesHeader />
+          <Skeleton kind="table" count={4} />
+        </Stack>
+      }
+    >
+      <Courses />
+    </Suspense>
   );
 }
 
@@ -33,22 +38,18 @@ async function Courses() {
   await requireHost();
   const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
   const perCourse = masterclassesPerCourse(masterclasses);
+  const importCourse = <ImportCourse courses={courses.map(previewCourse)} masterclasses={masterclasses.map(previewMasterclass)} />;
   return (
-    <>
+    <Stack gap="lg">
+      <CoursesHeader actions={courses.length > 0 ? importCourse : undefined} />
       {courses.length === 0 ? (
-        <EmptyState title="No Courses yet" icon="book">
-          An Import file holds one Course: its Workshops, Lessons and Questions. Import one below.
+        <EmptyState title="No Courses yet" icon="book" action={importCourse}>
+          An Import file holds one Course: its Workshops, Lessons and Questions.
         </EmptyState>
       ) : (
         <CourseTable courses={courses} masterclasses={perCourse} />
       )}
-      <section aria-labelledby="import-course" className={styles.section}>
-        <h2 id="import-course">Import Course</h2>
-        <Card>
-          <ImportForm />
-        </Card>
-      </section>
-    </>
+    </Stack>
   );
 }
 

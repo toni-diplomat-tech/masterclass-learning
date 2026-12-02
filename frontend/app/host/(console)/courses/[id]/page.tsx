@@ -13,12 +13,15 @@ import { listCourses, type LessonOverview, type WorkshopWithLessons } from "@/li
 import type { DifficultyCounts } from "@/lib/domain";
 import { workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
+import { previewCourse, previewMasterclass } from "@/lib/import-preview";
+import { listMasterclasses } from "@/lib/masterclasses";
+import { ImportCourse } from "../import-course";
 import { WorkshopList } from "./workshop-list";
 import styles from "./course-page.module.scss";
 
 export const metadata: Metadata = { title: "Course · Masterclass Quiz", robots: { index: false, follow: false } };
 
-// One Course's page: its figures, a warning for a Workshop without Questions, and its Workshops as rows that
+// One Course's page: Import Course in its header, its figures, a warning for a Workshop without Questions, and its Workshops as rows that
 // unfold into their Lessons. The Course is picked out of the Courses list, which carries everything shown.
 export default function CoursePage({ params }: PageProps<"/host/courses/[id]">) {
   return (
@@ -32,7 +35,8 @@ async function CourseContent({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   await requireHost();
-  const course = (await listCourses()).find((candidate) => candidate.id === id);
+  const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
+  const course = courses.find((candidate) => candidate.id === id);
   if (!course) notFound();
   const totals = courseTotals(course);
   const warning = noQuestionsWarning(course);
@@ -40,7 +44,17 @@ async function CourseContent({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <Stack gap="lg">
-      <PageHeader breadcrumbs={[{ href: "/host/courses", label: "Courses" }]} title={course.title} />
+      <PageHeader
+        breadcrumbs={[{ href: "/host/courses", label: "Courses" }]}
+        title={course.title}
+        actions={
+          <ImportCourse
+            courses={courses.map(previewCourse)}
+            masterclasses={masterclasses.map(previewMasterclass)}
+            openedFrom={{ id: course.id, title: course.title }}
+          />
+        }
+      />
       <StatTiles columns={3} label="Figures">
         <StatTile label="Workshops" value={totals.workshops} />
         <StatTile label="Lessons" value={totals.lessons} />
