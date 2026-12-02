@@ -1,4 +1,4 @@
-import type { MasterclassStatus } from "./domain";
+import type { DifficultyCounts, MasterclassStatus } from "./domain";
 import { hostFetch } from "./host-session";
 
 // Server-side only: the Host's Masterclass endpoints on the backend.
@@ -9,7 +9,8 @@ import { hostFetch } from "./host-session";
  * workshopIdsWithSession are the Workshops that have had their Session in it (a started one counts).
  * runningWorkshopId is the Workshop whose Session runs now; null between Sessions. workshops is how many
  * Workshops the Masterclass has (the "7" of "5 / 7"; the backend owns which ones count), and accuracy is over
- * every Participant's Answers in its ended Sessions, null with none to count.
+ * every Participant's Answers in its ended Sessions, null with none to count. lastMix is the Difficulty mix the
+ * Host asked for in its latest Session, null before the first.
  */
 export type MasterclassOverview = {
   id: number;
@@ -27,6 +28,7 @@ export type MasterclassOverview = {
   runningWorkshopId: number | null;
   workshops: number;
   accuracy: Accuracy | null;
+  lastMix: DifficultyCounts | null;
 };
 
 /** Correct Answers out of all Answers to revealed Questions, and that share as a whole percent. */

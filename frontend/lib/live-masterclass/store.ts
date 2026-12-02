@@ -9,16 +9,25 @@ import {
   withCount,
   type Answer,
 } from "./merge";
-import { phoneScreen, projectorAnnouncement, projectorRefresh, projectorScreen, projectorStage, recapFollowUp, type Shown } from "./screen";
+import {
+  hostControlRefresh,
+  hostControlStage,
+  lateDue,
+  phoneScreen,
+  projectorAnnouncement,
+  projectorStage,
+  recapFollowUp,
+  type Shown,
+} from "./screen";
 import type {
   Connection,
+  HostControlCommands,
+  HostControlView,
   LiveSession,
   NextWorkshop,
   PhoneCommands,
   PhoneView,
-  ProjectorCommands,
   ProjectorScreenView,
-  ProjectorView,
   RecapView,
   SessionLeaderboard,
 } from "./types";
@@ -36,7 +45,7 @@ export type LiveStore<View, Commands> = Commands & {
   start: () => () => void;
 };
 
-export type ProjectorStore = LiveStore<ProjectorView, ProjectorCommands>;
+export type HostControlStore = LiveStore<HostControlView, HostControlCommands>;
 export type PhoneStore = LiveStore<PhoneView, PhoneCommands>;
 export type RecapStore = LiveStore<RecapView, object>;
 export type ProjectorScreenStore = LiveStore<ProjectorScreenView, object>;
@@ -47,10 +56,10 @@ export const NOT_CONNECTED = "Not connected to live updates yet. Try again in a 
 const RETRY_MS = 5000;
 
 /**
- * `projector`: today's Host live screen, with commands; it gives up once the connection closes for good.
- * `projectorScreen`: the read-only Projector screen, which never gives up. `phone`: a Participant's.
+ * The two Host screens, which never give up: `hostControl`, the Host control screen, with commands and the
+ * late watch; `projectorScreen`, the read-only Projector screen. `phone`: a Participant's.
  */
-type Role = "projector" | "projectorScreen" | "phone";
+type Role = "hostControl" | "projectorScreen" | "phone";
 
 type State = {
   session: LiveSession;
@@ -66,16 +75,30 @@ type State = {
   nextWorkshop: NextWorkshop | null;
   /** Whether a current state has arrived since the store was made. */
   caughtUp: boolean;
+  /** What the shown Session waited for past its late time on the server's clock (`lateDue()`'s key); null: nothing yet. */
+  overdue: string | null;
 };
 
-/** The projector (Host) of an Open Masterclass, starting from the Participant count the page had. */
-export function createLiveProjector(masterclassId: number, initialParticipants: number, connect: ConnectToHub): ProjectorStore {
-  const core = createCore("projector", masterclassId, initialParticipants, connect, (state, serverNow) => ({
-    screen: projectorScreen(shownOf(state), state.participants),
-    connection: state.connection,
-    refresh: projectorRefresh(state.session, state.closed),
-    serverNow,
-  }));
+/**
+ * The Host control screen of an Open Masterclass, starting from the Participant count the page had: it follows
+ * the Masterclass, keeps trying to reconnect for as long as it is open (so it is never lost), says what is late
+ * while live, and starts Sessions and resumes them.
+ */
+export function createLiveHostControl(masterclassId: number, initialParticipants: number, connect: ConnectToHub): HostControlStore {
+  const core = createCore("hostControl", masterclassId, initialParticipants, connect, (state, serverNow): HostControlView => {
+    const due = lateDue(state.session);
+    const live = state.connection === "live";
+    return {
+      stage: hostControlStage(shownOf(state), state.caughtUp),
+      participants: state.participants,
+      // Never lost: a closed connection is started again, as reconnecting.
+      connection: live ? "live" : state.connection === "connecting" ? "connecting" : "reconnecting",
+      // Only while live: reconnecting, the connection notice says it instead.
+      late: live && due !== null && state.overdue === due.key ? due.late : null,
+      refresh: hostControlRefresh(state.session, state.closed),
+      serverNow,
+    };
+  });
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, startSession: core.startSession, resume: core.resume };
 }
 
@@ -155,6 +178,7 @@ function createCore<View>(
     timeUpQuestionId: null,
     nextWorkshop: null,
     caughtUp: false,
+    overdue: null,
   };
   /** The server's clock minus this device's, from the latest message carrying the server's time. */
   let offsetMs = 0;
@@ -165,6 +189,8 @@ function createCore<View>(
   let hub: Hub | null = null;
   /** Fires at the running Question's deadline, on the server's clock. */
   let deadline: ReturnType<typeof setTimeout> | undefined;
+  /** Fires when what the shown Session waits for becomes late, on the server's clock (the Host control screen's). */
+  let lateTimer: ReturnType<typeof setTimeout> | undefined;
 
   const update = (change: (state: State) => Partial<State>) => {
     const patch = change(state);
@@ -176,6 +202,7 @@ function createCore<View>(
     }
     // Also when only the clock moved: the deadline is on the server's clock.
     watchDeadline();
+    watchLate();
   };
 
   /**
@@ -197,6 +224,18 @@ function createCore<View>(
     const left = Date.parse(session.question.deadline) - serverNow();
     if (left <= 0) update(() => ({ timeUpQuestionId: questionId }));
     else deadline = setTimeout(() => update(() => ({ timeUpQuestionId: questionId })), left);
+  };
+
+  // Marks what the shown Session waits for as overdue once it is late on the server's clock: the one owner of
+  // the Host control screen's late notice. A new step has a new key, so its arrival clears it by itself.
+  const watchLate = () => {
+    clearTimeout(lateTimer);
+    if (role !== "hostControl" || !hub) return;
+    const due = lateDue(state.session);
+    if (!due || state.overdue === due.key) return;
+    const left = due.at - serverNow();
+    if (left <= 0) update(() => ({ overdue: due.key }));
+    else lateTimer = setTimeout(() => update(() => ({ overdue: due.key })), left);
   };
 
   // Where the screen stands after a current state: GetCurrentState's reply (on every connect and
@@ -274,10 +313,10 @@ function createCore<View>(
     connection.onReconnecting(lost("reconnecting"));
     connection.onReconnected(() => void resync());
     connection.onClose(() => {
-      // Closed for good: today's projector has a Host to reload it; the phone keeps trying on its own,
-      // staying lost; the Projector screen keeps trying too, as reconnecting (it faces a room, not a person).
-      lost(role === "projectorScreen" ? "reconnecting" : "lost")();
-      if (role !== "projector" && current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
+      // Closed for good: everyone keeps trying on their own; the phone shows it as lost, the two Host screens
+      // as reconnecting (they never give up: the Projector screen faces a room, the control screen a Session).
+      lost(role === "phone" ? "lost" : "reconnecting")();
+      if (current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
     });
 
     // Automatic reconnects don't cover the first start, so it is retried here.
@@ -292,11 +331,13 @@ function createCore<View>(
     };
     void connectNow();
     watchDeadline();
+    watchLate();
 
     return () => {
       stopped = true;
       clearTimeout(retry);
       clearTimeout(deadline);
+      clearTimeout(lateTimer);
       if (hub === connection) {
         hub = null;
         update(() => ({ connection: "connecting" }));
@@ -315,7 +356,7 @@ function createCore<View>(
   };
 
   const resume = async (): Promise<void> => {
-    if (!hub) throw new Error("Not connected");
+    if (!hub || state.connection !== "live") throw new Error(NOT_CONNECTED);
     const reply = await hub.invoke("ResumeSession", masterclassId);
     if (reply) merge(reply);
   };
