@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/button";
 import { Drawer } from "@/components/drawer";
 import { Icon } from "@/components/icon";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Wordmark } from "@/components/wordmark";
+import { useWide } from "@/lib/use-wide";
 import { logout } from "../actions";
 import { ConsoleNav } from "./console-nav";
 import styles from "./console.module.scss";
@@ -13,16 +14,6 @@ import styles from "./console.module.scss";
 const BRAND = "Masterclass Quiz, back office";
 const MENU_ID = "console-menu";
 const SIDEBAR_ID = "console-sidebar";
-
-// From `lg` the sidebar starts open, from `md` to `lg` as a rail; the toggle flips whichever it is.
-const WIDE = "(min-width: 64rem)";
-const subscribeWide = (onChange: () => void) => {
-  const query = matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-const readWide = () => matchMedia(WIDE).matches;
-const serverWide = () => true;
 
 /**
  * The back office's frame on the console surface: one sidebar (Wordmark, the sections, "Open now", the theme
@@ -33,7 +24,8 @@ const serverWide = () => true;
 export function ConsoleShell({ openNow, children }: { openNow: ReactNode; children: ReactNode }) {
   const [toggled, setToggled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const wide = useSyncExternalStore(subscribeWide, readWide, serverWide);
+  // From `lg` the sidebar starts open, from `md` to `lg` as a rail; the toggle flips whichever it is.
+  const wide = useWide();
   const rail = wide === toggled; // Open by default when wide, a rail by default when not.
 
   return (

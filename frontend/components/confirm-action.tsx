@@ -27,6 +27,8 @@ export function ConfirmAction({
   triggerAriaLabel,
   triggerTestId,
   feedbackTestIds,
+  disabled = false,
+  disabledReason,
 }: {
   action: (previous: ActionState, formData: FormData) => Promise<ActionState>;
   confirmation: Confirmation;
@@ -39,6 +41,9 @@ export function ConfirmAction({
   triggerAriaLabel?: string;
   triggerTestId?: string;
   feedbackTestIds?: Partial<Record<FeedbackNotice["kind"], string>>;
+  /** The trigger can't be pressed now (e.g. Close Masterclass while a Session runs); `disabledReason` says why on hover. */
+  disabled?: boolean;
+  disabledReason?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, IDLE);
   // The state when the sheet last opened: an older refusal isn't shown again on reopening.
@@ -59,6 +64,8 @@ export function ConfirmAction({
         aria-label={triggerAriaLabel}
         aria-haspopup="dialog"
         data-testid={triggerTestId}
+        disabled={disabled}
+        title={disabled ? disabledReason : undefined}
         onClick={(event) => {
           trigger.current = event.currentTarget;
           setOpenedWith(state);

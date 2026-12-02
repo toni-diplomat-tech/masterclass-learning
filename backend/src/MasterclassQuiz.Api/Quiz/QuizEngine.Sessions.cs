@@ -72,13 +72,14 @@ public sealed partial class QuizEngine
     }
 
     /// <summary>
-    /// The Session's most recently revealed Question with its correct option and counts, with the server's
-    /// time now; null if none.
+    /// The Session's most recently revealed Question with its correct option and counts, when its reveal
+    /// pause (configuration) ends, and the server's time now; null if none.
     /// </summary>
     public async Task<QuestionRevealed?> GetRevealedQuestionAsync(int sessionId, CancellationToken cancellationToken = default)
     {
         var parameters = new DynamicParameters();
         parameters.Add("SessionId", sessionId);
+        parameters.Add("RevealPauseMs", Settings.RevealPauseMilliseconds);
         return ProcedureJson.Read<QuestionRevealed>(await QueryJsonAsync("dbo.GetRevealedQuestion", parameters, cancellationToken)) is { } revealed
             ? revealed with { ServerNow = UtcNow }
             : null;

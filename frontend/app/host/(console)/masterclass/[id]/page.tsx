@@ -4,23 +4,24 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/button";
 import { Card } from "@/components/card";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { Stack } from "@/components/page";
 import { StatTile, StatTiles } from "@/components/stat-tiles";
 import { EmptyState, Hint } from "@/components/text";
 import { listCourses } from "@/lib/courses";
 import { formatPercent, MISSING, workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
-import { OVERVIEW_STEP_LABELS, overviewSteps, sessionCount, type OverviewStep } from "@/lib/masterclass-page";
+import { OVERVIEW_STEP_LABELS, overviewSteps, sessionCount, startSessionHref, type OverviewStep } from "@/lib/masterclass-page";
 import { getMasterclass, type MasterclassOverview, type MasterclassWorkshop } from "@/lib/masterclasses";
 import { MasterclassHeader } from "./masterclass-header";
 import { MasterclassPageSkeleton } from "./masterclass-page-skeleton";
+import { StepMark } from "./step-mark";
 import styles from "./masterclass-page.module.scss";
 
 export const metadata: Metadata = { title: "Masterclass · Masterclass Quiz", robots: { index: false, follow: false } };
 
 // A Masterclass's page, on its Overview tab: the figures, the Next Workshop with Start Session (which goes to
-// Live, where the Difficulty mix is set), and where each Workshop of the Masterclass stands, with the group's
+// Live with the Difficulty mix unfolded), and where each Workshop of the Masterclass stands, with the group's
 // Accuracy in each ended Session.
 export default function MasterclassOverviewPage({ params }: PageProps<"/host/masterclass/[id]">) {
   return (
@@ -105,20 +106,8 @@ function joinCodeHint(masterclass: MasterclassOverview): string | undefined {
   return undefined;
 }
 
-const STEP_ICONS: Partial<Record<OverviewStep, IconName>> = { done: "check", running: "pulse", locked: "lock", missed: "minus" };
-
-// A Workshop's step as a mark (✓, its number, the pulse, a lock, a dash); its words stand beside it.
-function StepMark({ step, number }: { step: OverviewStep; number: number }) {
-  const icon = STEP_ICONS[step];
-  return (
-    <span className={styles.mark} data-step={step} aria-hidden="true">
-      {icon ? <Icon name={icon} /> : number}
-    </span>
-  );
-}
-
-// The Next Workshop (or the running one) and how to go on: Start Session leads to Live, where the Difficulty
-// mix is set. A Draft has to open first; a Closed Masterclass has none.
+// The Next Workshop (or the running one) and how to go on: Start Session leads to Live with the Difficulty mix
+// unfolded (the mix form exists only there). A Draft has to open first; a Closed Masterclass has none.
 function NextWorkshop({
   masterclass,
   steps,
@@ -160,7 +149,7 @@ function NextWorkshop({
       hint={questions === undefined ? undefined : `${questions} ${questions === 1 ? "Question" : "Questions"}`}
     >
       {masterclass.status === "Open" ? (
-        <Link href={live} className={buttonClass()}>
+        <Link href={startSessionHref(masterclass.id)} className={buttonClass()}>
           <Icon name="play" />
           Start Session
         </Link>

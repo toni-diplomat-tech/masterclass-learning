@@ -14,7 +14,7 @@ const MAX_RETRY_DELAY_MS = 10000;
 
 /**
  * A new, not yet started connection that reconnects by itself: for about 2 minutes, or, with
- * `retryForever` (the Projector screen), for as long as it is open.
+ * `retryForever` (the two Host screens), for as long as it is open.
  */
 export function connectToQuizHub({ retryForever = false }: { retryForever?: boolean } = {}): Hub {
   const connection = new HubConnectionBuilder()

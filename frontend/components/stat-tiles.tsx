@@ -4,10 +4,10 @@ import { Meter } from "./meter";
 import styles from "./stat-tiles.module.scss";
 
 /**
- * A row of StatTiles, as a description list. `columns` 3 or 4: on phones 3 stay in one row and 4 become two
- * per row.
+ * A row of StatTiles, as a description list. `columns` 2, 3 or 4: on phones 2 and 3 stay in one row and 4
+ * become two per row.
  */
-export function StatTiles({ columns, label, children }: { columns: 3 | 4; label?: string; children: ReactNode }) {
+export function StatTiles({ columns, label, children }: { columns: 2 | 3 | 4; label?: string; children: ReactNode }) {
   return (
     <dl aria-label={label} className={`${styles.tiles} ${styles[`columns${columns}`]}`}>
       {children}

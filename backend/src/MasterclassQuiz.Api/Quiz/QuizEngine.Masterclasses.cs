@@ -102,12 +102,16 @@ public sealed partial class QuizEngine
         public int? AccuracyCorrect { get; init; }
         public int? AccuracyTotal { get; init; }
         public int? AccuracyPercent { get; init; }
+        public int? LastMixEasy { get; init; }
+        public int? LastMixMedium { get; init; }
+        public int? LastMixHard { get; init; }
 
         public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession, IReadOnlyList<MasterclassWorkshop> workshops) => new(
             Id, Name, CourseId, CourseTitle, (MasterclassStatus)Status, JoinCode, Participants,
             Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null,
             NextWorkshopId, workshopIdsWithSession, RunningWorkshopId, workshops,
-            AccuracyOf(AccuracyCorrect, AccuracyTotal, AccuracyPercent));
+            AccuracyOf(AccuracyCorrect, AccuracyTotal, AccuracyPercent),
+            LastMixEasy is { } easy ? new DifficultyCounts(easy, LastMixMedium ?? 0, LastMixHard ?? 0) : null);
     }
 
     private sealed class WorkshopRow

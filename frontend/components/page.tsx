@@ -3,35 +3,17 @@ import type { ReactNode } from "react";
 import { Icon } from "./icon";
 import styles from "./page.module.scss";
 
-export type PageWidth = "phone" | "text" | "projector";
+export type PageWidth = "phone" | "text";
 
 /**
- * The <main> of a screen: its width (phone column, reading text, projector) and padding. The Host console
- * has a <main> of its own, in its layout.
- * It declares the surface as `data-surface`: `projector` for the projector width, `phone` for the rest.
- * Projector rules hang off it through the `on-projector` mixin.
+ * The <main> of a Participant screen: its width (phone column, reading text) and padding. It declares the
+ * `phone` surface as `data-surface`. The Host console and the Projector screen have a <main> of their own.
  */
 export function Page({ width, center = false, children }: { width: PageWidth; center?: boolean; children: ReactNode }) {
   return (
-    <main
-      data-surface={width === "projector" ? "projector" : "phone"}
-      className={[styles.page, styles[width], center && styles.center].filter(Boolean).join(" ")}
-    >
+    <main data-surface="phone" className={[styles.page, styles[width], center && styles.center].filter(Boolean).join(" ")}>
       {children}
     </main>
-  );
-}
-
-/** A row of meta chips (Workshop · Question 2 of 5 · Medium). */
-export function Chips({ items, testId }: { items: ReactNode[]; testId?: string }) {
-  return (
-    <p className={styles.chips} data-testid={testId}>
-      {items.map((item, index) => (
-        <span key={index} className={styles.chip}>
-          {item}
-        </span>
-      ))}
-    </p>
   );
 }
 

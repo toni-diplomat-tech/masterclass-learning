@@ -32,14 +32,6 @@
   font-weight: $font-weight-bold;
 }
 
-// Today's Host live screen's: read from across the room.
-.banner {
-  width: 100%;
-  font-size: $projector-size-body;
-  font-weight: $font-weight-bold;
-  color: var(--color-text);
-}
-
 @keyframes appear {
   from {
     opacity: 0;

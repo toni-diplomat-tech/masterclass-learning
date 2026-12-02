@@ -127,6 +127,15 @@
   max-width: 24rem;
 }
 
+// A header action only from `lg` (the Live tab's Projector screen, which the phone's bottom bar holds below).
+.wideOnly {
+  display: none;
+
+  @include up(lg) {
+    display: contents;
+  }
+}
+
 // The group's Accuracy in an ended Session, beside its state.
 .workshopAccuracy {
   color: var(--color-text);

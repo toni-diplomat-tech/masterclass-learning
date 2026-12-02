@@ -19,33 +19,8 @@
   max-width: $width-text;
 }
 
-.projector {
-  max-width: $width-projector;
-  font-size: $projector-size-body;
-}
-
 .center {
   text-align: center;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: $space-2;
-}
-
-.chip {
-  padding: $space-1 $space-3;
-  border-radius: $radius-pill;
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-  font-size: $font-size-sm;
-  font-weight: $font-weight-medium;
-
-  @include on-projector {
-    font-size: 0.8em;
-  }
 }
 
 .eyebrow {
