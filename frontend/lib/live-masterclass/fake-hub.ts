@@ -24,6 +24,10 @@ export type FakeServer = {
   failStarts(times: number): void;
   /** Every call made on any connection so far, in order. */
   calls: Call[];
+  /** How many starts were aborted by a stop while they were under way (SignalR logs each as an error). */
+  readonly abortedStarts: number;
+  /** How many connections were stopped. */
+  readonly stoppedConnections: number;
   /** Whether the latest connection is connected. */
   readonly connected: boolean;
 };
@@ -32,6 +36,8 @@ export function createFakeServer(): FakeServer {
   const handlers: Handlers = {};
   const calls: Call[] = [];
   let failingStarts = 0;
+  let abortedStarts = 0;
+  let stoppedConnections = 0;
   let latest: FakeConnection | null = null;
 
   type FakeConnection = Hub & {
@@ -65,12 +71,16 @@ export function createFakeServer(): FakeServer {
           failingStarts--;
           throw new Error("Failed to start the connection");
         }
-        if (connection.state === "stopped") throw new Error("Stopped");
+        if (connection.state === "stopped") {
+          abortedStarts++;
+          throw new Error("The connection was stopped during negotiation.");
+        }
         connection.state = "connected";
       },
       async stop() {
         if (connection.state === "stopped") return;
         connection.state = "stopped";
+        stoppedConnections++;
         for (const callback of connection.closed) callback();
       },
       onReconnecting: (callback) => void connection.reconnecting.push(callback),
@@ -115,6 +125,12 @@ export function createFakeServer(): FakeServer {
       failingStarts = times;
     },
     calls,
+    get abortedStarts() {
+      return abortedStarts;
+    },
+    get stoppedConnections() {
+      return stoppedConnections;
+    },
     get connected() {
       return latest?.state === "connected";
     },

@@ -76,7 +76,7 @@ export function MasterclassTitle({ name, courseTitle }: { name: string; courseTi
   return (
     <p className={styles.place}>
       <b>{name}</b>
-      <span>{courseTitle}</span>
+      <span className={styles.course}>{courseTitle}</span>
     </p>
   );
 }

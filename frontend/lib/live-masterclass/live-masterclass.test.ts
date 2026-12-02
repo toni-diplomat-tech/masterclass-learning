@@ -289,6 +289,34 @@ describe("connecting", () => {
   });
 });
 
+describe("stopping while it starts", () => {
+  // React's Strict Mode starts, stops and starts every live screen at once in development. Stopping a
+  // connection in the middle of its start aborts it, and SignalR logs that abort as an error.
+  it("lets the start finish before it stops the connection, so no start is aborted, and the next start goes live", async () => {
+    const server = serverWith();
+    const store = createLiveProjectorScreen(MASTERCLASS, 0, server.connect);
+    const stopFirst = store.start();
+    stopFirst();
+    stops.push(store.start());
+    await settle();
+
+    expect(server.abortedStarts).toBe(0);
+    expect(server.stoppedConnections).toBe(1);
+    expect(store.getSnapshot()).toMatchObject({ connection: "live", stage: { kind: "beforeFirstSession" } });
+  });
+
+  it("makes no call on a connection that finished starting after it was stopped", async () => {
+    const server = serverWith();
+    const store = createLivePhone(MASTERCLASS, server.connect);
+    store.start()();
+    await settle();
+
+    expect(server.calls).toEqual([]);
+    expect(server.stoppedConnections).toBe(1);
+    expect(store.getSnapshot().connection).toBe("connecting");
+  });
+});
+
 describe("broadcasts", () => {
   it("ignore other Masterclasses", async () => {
     const server = serverWith();

@@ -13,6 +13,12 @@ export function workshopLabel(number: number, title: string): string {
   return `${String(number).padStart(2, "0")} ${title}`;
 }
 
+/** A file's size in decimal units, as the 5 MB cap counts them: "184 KB", "4.9 MB" (at least "1 KB"). */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 999_500) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
+}
+
 /**
  * A date as the Host's browser says it ("2 Mar 2026"), in the browser's own time zone unless `timeZone` is
  * given; `locale` likewise defaults to the browser's. Only call it in the browser: the server's zone is not

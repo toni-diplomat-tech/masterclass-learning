@@ -137,7 +137,7 @@ function heatmapColumns(masterclassId: number, status: MasterclassStatus, worksh
       className: styles.recap,
       cell: (participant) => (
         <a href={`/recap/${participant.recapToken}`} target="_blank" rel="noopener" className={styles.recapLink} title="Open Recap">
-          <Icon name="file-text" />
+          <Icon name="file" />
           {hidden(`Recap of ${participant.nickname} (opens in a new tab)`)}
         </a>
       ),

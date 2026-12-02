@@ -5,12 +5,6 @@
 
 $lg: map.get($breakpoints, lg);
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: $space-3;
-}
-
 .srOnly {
   @include visually-hidden;
 }
