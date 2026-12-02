@@ -14,7 +14,7 @@
   border: 0;
   background: var(--color-surface-1);
   color: var(--color-text);
-  // Rendered in place, it would take the alignment of whatever holds it (a centred EmptyState).
+  // Rendered in place, it would inherit the alignment around it (an EmptyState centres its action).
   text-align: start;
 
   // Older browsers don't let ::backdrop inherit custom properties, so it falls back to a plain dim.

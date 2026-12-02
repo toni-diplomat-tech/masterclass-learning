@@ -9,7 +9,7 @@ import { Stack } from "@/components/page";
 import { StatTile, StatTiles } from "@/components/stat-tiles";
 import { EmptyState, Hint } from "@/components/text";
 import { listCourses, type WorkshopOverview } from "@/lib/courses";
-import { MISSING, workshopLabel } from "@/lib/format";
+import { formatPercent, MISSING, workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
 import { OVERVIEW_STEP_LABELS, overviewSteps, sessionCount, type OverviewStep } from "@/lib/masterclass-page";
 import { getMasterclass, type MasterclassOverview } from "@/lib/masterclasses";
@@ -36,7 +36,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   const [masterclass, courses] = await Promise.all([getMasterclass(id), listCourses()]);
   if (!masterclass) notFound();
   const workshops = courses.find((course) => course.id === masterclass.courseId)?.workshops ?? [];
-  const sessions = sessionCount(workshops, masterclass.workshopIdsWithSession);
+  const sessions = sessionCount(masterclass);
   const steps = overviewSteps(workshops, masterclass);
 
   return (
@@ -49,7 +49,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           value={`${sessions.held} / ${sessions.of}`}
           meter={{ value: sessions.held, max: sessions.of }}
         />
-        <StatTile label="Accuracy" value={MISSING} />
+        <StatTile label="Accuracy" value={formatPercent(masterclass.accuracy?.percent ?? null)} hint={accuracyHint(masterclass)} />
         <StatTile
           label="Join code"
           value={masterclass.status === "Open" ? <span className={styles.joinCode}>{masterclass.joinCode}</span> : MISSING}
@@ -79,6 +79,12 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
       </section>
     </Stack>
   );
+}
+
+// Accuracy over the ended Sessions in counts; nothing before one has ended (the tile shows the dash).
+function accuracyHint({ accuracy }: MasterclassOverview): string | undefined {
+  if (!accuracy) return undefined;
+  return `${accuracy.correct} of ${accuracy.total} Answers Correct`;
 }
 
 function joinCodeHint(masterclass: MasterclassOverview): string | undefined {

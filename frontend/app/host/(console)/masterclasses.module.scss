@@ -1,0 +1,34 @@
+// The Masterclasses list and the New Masterclass drawer.
+@use "design" as *;
+
+// The row header: the name as its link, the Course under it.
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 10rem;
+}
+
+.course {
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-regular;
+}
+
+// Room for a Course's segments and "5 / 7" without squashing them.
+.progress {
+  display: block;
+  min-width: 8rem;
+}
+
+// A date stays on one line.
+.date {
+  white-space: nowrap;
+}
+
+// The drawer's content: the Drawer leaves its padding to what it holds.
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-4;
+}

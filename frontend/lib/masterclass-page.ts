@@ -8,6 +8,15 @@ import { workshopProgress } from "./workshop-progress";
 /** The tabs of a Masterclass page. */
 export type MasterclassTab = "overview" | "live" | "results";
 
+/**
+ * Where a Masterclass opens from the Masterclasses list: an Open one on Live, where it runs; a Draft or Closed
+ * one on Overview.
+ */
+export function masterclassHref(masterclass: { id: number; status: MasterclassStatus }): string {
+  const base = `/host/masterclass/${masterclass.id}`;
+  return masterclass.status === "Open" ? `${base}/live` : base;
+}
+
 /** Why a tab does not apply to a Masterclass with this status; nothing when it does. */
 const DISABLED: Record<MasterclassStatus, Partial<Record<MasterclassTab, string>>> = {
   Draft: {
@@ -97,11 +106,9 @@ export function overviewSteps(
 }
 
 /**
- * The Sessions tile ("5 / 7"): Sessions held (a running one counts) of the Workshops of the Masterclass, here
- * the Course's current Workshops plus any that had a Session and have since been retired.
+ * Sessions held (a running one counts) of the Workshops of the Masterclass, as the Masterclasses list's
+ * segments and the Overview's Sessions tile show them ("5 / 7"). Which Workshops count is the backend's rule.
  */
-export function sessionCount(workshops: WorkshopOverview[], workshopIdsWithSession: number[]): { held: number; of: number } {
-  const current = new Set(workshops.map((workshop) => workshop.id));
-  const retired = workshopIdsWithSession.filter((id) => !current.has(id)).length;
-  return { held: workshopIdsWithSession.length, of: current.size + retired };
+export function sessionCount(masterclass: { workshopIdsWithSession: number[]; workshops: number }): { held: number; of: number } {
+  return { held: masterclass.workshopIdsWithSession.length, of: masterclass.workshops };
 }

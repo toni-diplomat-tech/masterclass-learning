@@ -25,10 +25,3 @@
 .field {
   flex: 1 1 $width-field;
 }
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-1 $space-3;
-  white-space: nowrap;
-}

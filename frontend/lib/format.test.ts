@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatFileSize, formatPercent, MISSING, workshopLabel } from "./format";
+import { formatDate, formatFileSize, formatPercent, MISSING, workshopLabel } from "./format";
 
 describe("a percentage", () => {
   it("reads as a whole number with a percent sign", () => {
@@ -34,5 +34,14 @@ describe("a file's size", () => {
     expect(formatFileSize(999_500)).toBe("1.0 MB");
     expect(formatFileSize(4_950_000)).toBe("5.0 MB");
     expect(formatFileSize(5_000_000)).toBe("5.0 MB");
+  });
+});
+
+describe("a date", () => {
+  it("is the day in the given time zone, which in the browser is its own", () => {
+    const lateInUtc = "2026-03-01T23:30:00Z";
+
+    expect(formatDate(lateInUtc, { locale: "en-GB", timeZone: "UTC" })).toBe("1 Mar 2026");
+    expect(formatDate(lateInUtc, { locale: "en-GB", timeZone: "Europe/Berlin" })).toBe("2 Mar 2026");
   });
 });
