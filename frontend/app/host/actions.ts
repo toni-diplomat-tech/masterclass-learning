@@ -9,10 +9,14 @@ import { textField } from "@/lib/form-data";
 import type { ActionState } from "@/lib/form-feedback";
 import { closeMasterclass, createMasterclass, deleteMasterclass, openMasterclass } from "@/lib/masterclasses";
 import { HOST_COOKIE, HOST_LOGIN_PATH } from "@/lib/host-cookie";
+import { returnPath } from "@/lib/host-login";
 import { readHostCookie } from "@/lib/host-session";
 
-/** What the login form says: a failure, or nothing (a login redirects to the back office). */
-export type LoginState = ActionState;
+/**
+ * What the login form says: a wrong password (the field's error), a failure, or nothing (a login redirects to
+ * the page in the form's `next`, or the back office).
+ */
+export type LoginState = ActionState | { kind: "wrong-password" };
 
 const BACKEND_TIMEOUT_MS = 10000; // Hashing the password takes a moment on purpose.
 
@@ -31,7 +35,7 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
   } catch {
     return { kind: "failed", error: "The server can't be reached. Try again." };
   }
-  if (response.status === 401) return { kind: "failed", error: "Wrong password." };
+  if (response.status === 401) return { kind: "wrong-password" };
 
   const session = response.ok ? readHostCookie(response.headers.getSetCookie()) : null;
   if (!session) return { kind: "failed", error: `Login failed (HTTP ${response.status}). Try again.` };
@@ -45,7 +49,7 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
     path: "/",
     expires: session.expires,
   });
-  redirect("/host");
+  redirect(returnPath(formData.get("next")));
 }
 
 export async function logout(): Promise<void> {

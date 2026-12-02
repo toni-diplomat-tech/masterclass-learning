@@ -1,7 +1,8 @@
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 import { backendUrl } from "./backend";
-import { HOST_COOKIE, HOST_LOGIN_PATH } from "./host-cookie";
+import { HOST_COOKIE } from "./host-cookie";
+import { HOST_PAGE_HEADER, loginAddress } from "./host-login";
 import { readSetCookie } from "./set-cookie";
 
 // Server-side only. Every Host page and Server Action reaches the backend through hostFetch, so the
@@ -11,11 +12,13 @@ const BACKEND_TIMEOUT_MS = 5000;
 
 /**
  * Calls a Host endpoint (`/api/host/...`) with the browser's Host session.
- * Without a session, or when the backend answers 401, redirects to the login page.
+ * Without a session, or when the backend answers 401, redirects to the login page with `ended=1` and the
+ * page the Host was on as `next` (from the header proxy.ts sets). Without a session it is reached only by a
+ * Server Action (the proxy redirects a page visit itself), so what the Host just sent was not saved.
  */
 export async function hostFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const session = (await cookies()).get(HOST_COOKIE)?.value;
-  if (!session) redirect(HOST_LOGIN_PATH);
+  if (!session) return loginEnded();
 
   const headers = new Headers(init.headers);
   headers.set("cookie", `${HOST_COOKIE}=${session}`);
@@ -25,8 +28,13 @@ export async function hostFetch(path: string, init: RequestInit = {}): Promise<R
     ...init,
     headers,
   });
-  if (response.status === 401) redirect(HOST_LOGIN_PATH);
+  if (response.status === 401) return loginEnded();
   return response;
+}
+
+async function loginEnded(): Promise<never> {
+  const page = (await requestHeaders()).get(HOST_PAGE_HEADER);
+  redirect(loginAddress({ next: page, ended: true }));
 }
 
 /** Redirects to the login page unless the browser has a valid Host session. */

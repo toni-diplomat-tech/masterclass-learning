@@ -14,14 +14,6 @@
   @include focus-ring;
 }
 
-.large {
-  font-size: $font-size-xl;
-
-  @include up(lg) {
-    font-size: $font-size-2xl;
-  }
-}
-
 .prompt,
 .dot {
   color: var(--color-primary-text);
