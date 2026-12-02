@@ -2,8 +2,8 @@ import Link from "next/link";
 import styles from "./wordmark.module.scss";
 
 /**
- * The `>masterclass.quiz▌` wordmark: a home link with a red blinking cursor. `variant` `large` for the
- * login screen; `mark` for the logo mark alone (`>▌`), in the phone's header.
+ * The `>masterclass.quiz▌` wordmark: a home link with a red blinking cursor. `variant` `mark` for the logo
+ * mark alone (`>▌`), in the phone's header.
  */
 export function Wordmark({
   href = "/",
@@ -12,7 +12,7 @@ export function Wordmark({
 }: {
   href?: string;
   label?: string;
-  variant?: "default" | "large" | "mark";
+  variant?: "default" | "mark";
 }) {
   return (
     <Link href={href} className={[styles.brand, styles[variant]].filter(Boolean).join(" ")} aria-label={label}>

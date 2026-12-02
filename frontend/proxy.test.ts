@@ -96,3 +96,73 @@ describe("the homepage", () => {
     await expect(openHomepage("/", "otter")).rejects.toThrow(/HTTP 500/);
   });
 });
+
+// A /host page without the Host cookie goes to the login page, with the page to return to as `next`; only a
+// GET or HEAD is redirected, so a Server Action runs and its hostFetch redirects. Every Host request passes
+// its page on in a request header that the proxy sets itself.
+
+function openHostPage(
+  path: string,
+  { method = "GET", hostCookie = false, headers = {} }: { method?: string; hostCookie?: boolean; headers?: Record<string, string> } = {},
+) {
+  const all = new Headers(headers);
+  if (hostCookie) all.set("cookie", "mq_host=session");
+  return proxy(new NextRequest(new URL(path, "http://quiz.test"), { method, headers: all }));
+}
+
+/** The redirect target as path and query, or null when the request passes through. */
+async function redirectedTo(response: Response | Promise<Response>): Promise<string | null> {
+  const location = (await response).headers.get("location");
+  if (!location) return null;
+  const url = new URL(location);
+  return `${url.pathname}${url.search}`;
+}
+
+/** The page the proxy passes on to the server in its request header (Next's override header). */
+async function pagePassedOn(response: Response | Promise<Response>): Promise<string | null> {
+  return (await response).headers.get("x-middleware-request-x-mq-host-page");
+}
+
+describe("a Host page", () => {
+  it("sends a visit without the Host cookie to the login page, with the page as next", async () => {
+    expect(await redirectedTo(openHostPage("/host/courses"))).toBe("/host/login?next=%2Fhost%2Fcourses");
+  });
+
+  it("keeps the query in next but not Next's _rsc parameter", async () => {
+    expect(await redirectedTo(openHostPage("/host/courses?sort=title&_rsc=a1b2"))).toBe(
+      "/host/login?next=%2Fhost%2Fcourses%3Fsort%3Dtitle",
+    );
+  });
+
+  it("sends a bare /host to a bare login page", async () => {
+    expect(await redirectedTo(openHostPage("/host"))).toBe("/host/login");
+  });
+
+  it("redirects a HEAD without the Host cookie too", async () => {
+    expect(await redirectedTo(openHostPage("/host/courses", { method: "HEAD" }))).toBe("/host/login?next=%2Fhost%2Fcourses");
+  });
+
+  it("lets a POST without the Host cookie through, so the Server Action's hostFetch redirects", async () => {
+    const response = openHostPage("/host?_rsc=a1b2", { method: "POST" });
+
+    expect(await redirectedTo(response)).toBeNull();
+    expect(await pagePassedOn(response)).toBe("/host");
+  });
+
+  it("shows the login page without the Host cookie", async () => {
+    expect(await redirectedTo(openHostPage("/host/login?next=%2Fhost%2Fcourses"))).toBeNull();
+  });
+
+  it("passes the page on to a visit with the Host cookie", async () => {
+    const response = openHostPage("/host/masterclass/12/results?_rsc=a1b2", { hostCookie: true });
+
+    expect(await redirectedTo(response)).toBeNull();
+    expect(await pagePassedOn(response)).toBe("/host/masterclass/12/results");
+  });
+
+  it("overwrites a page header the browser sent", async () => {
+    const response = openHostPage("/host/courses", { hostCookie: true, headers: { "x-mq-host-page": "//evil.test" } });
+
+    expect(await pagePassedOn(response)).toBe("/host/courses");
+  });
+});
