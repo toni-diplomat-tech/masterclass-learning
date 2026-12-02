@@ -9,13 +9,16 @@ export function Wordmark({
   href = "/",
   label = "Masterclass Quiz, home",
   variant = "default",
+  title,
 }: {
   href?: string;
   label?: string;
   variant?: "default" | "mark";
+  /** A tooltip, where the mark stands alone (the console's icon rail). */
+  title?: string;
 }) {
   return (
-    <Link href={href} className={[styles.brand, styles[variant]].filter(Boolean).join(" ")} aria-label={label}>
+    <Link href={href} className={[styles.brand, styles[variant]].filter(Boolean).join(" ")} aria-label={label} title={title}>
       <span aria-hidden="true" className={styles.prompt}>
         &gt;
       </span>

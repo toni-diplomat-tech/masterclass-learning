@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Page } from "./page";
+import { Page, type PageWidth } from "./page";
 
-const surfaceOf = (width: Parameters<typeof Page>[0]["width"]) =>
+const surfaceOf = (width: PageWidth) =>
   /data-surface="([^"]+)"/.exec(renderToStaticMarkup(Page({ width, children: "content" })))?.[1];
 
 describe("Page", () => {
@@ -10,9 +10,8 @@ describe("Page", () => {
     expect(surfaceOf("projector")).toBe("projector");
   });
 
-  it("marks every other width as the phone surface", () => {
+  it("marks the phone and text widths as the phone surface", () => {
     expect(surfaceOf("phone")).toBe("phone");
     expect(surfaceOf("text")).toBe("phone");
-    expect(surfaceOf("wide")).toBe("phone");
   });
 });
