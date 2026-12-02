@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { DataTable, type Column } from "@/components/data-table";
-import { Page, PageHeader, Stack } from "@/components/page";
+import { PageHeader, Stack } from "@/components/page";
 import { EmptyState } from "@/components/text";
 import { listCourses, type CourseOverview, type WorkshopOverview } from "@/lib/courses";
 import { workshopLabel } from "@/lib/format";
@@ -11,14 +11,12 @@ import { ImportForm } from "@/app/host/import-form";
 
 export default function CoursesPage() {
   return (
-    <Page width="wide">
-      <Stack gap="lg">
-        <PageHeader title="Courses" />
-        <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
-          <Courses />
-        </Suspense>
-      </Stack>
-    </Page>
+    <Stack gap="lg">
+      <PageHeader title="Courses" />
+      <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
+        <Courses />
+      </Suspense>
+    </Stack>
   );
 }
 

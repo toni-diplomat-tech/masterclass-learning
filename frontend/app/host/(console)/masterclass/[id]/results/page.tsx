@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import styles from "@/app/host/host.module.scss";
 import { DataTable, type Column } from "@/components/data-table";
-import { Page, PageHeader, Stack } from "@/components/page";
+import { PageHeader, Stack } from "@/components/page";
 import { MasterclassStatus } from "@/components/pill";
 import { EmptyState } from "@/components/text";
 import { formatPercent, workshopLabel } from "@/lib/format";
@@ -16,11 +16,9 @@ export const metadata: Metadata = { title: "Results · Masterclass Quiz", robots
 // Host-only: per-Session and per-Question results, and every Participant's Recap by Nickname.
 export default function ResultsPage({ params }: PageProps<"/host/masterclass/[id]/results">) {
   return (
-    <Page width="wide">
-      <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
-        <Results params={params} />
-      </Suspense>
-    </Page>
+    <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
+      <Results params={params} />
+    </Suspense>
   );
 }
 

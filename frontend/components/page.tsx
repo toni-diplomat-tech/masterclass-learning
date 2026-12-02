@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import styles from "./page.module.scss";
 
-export type PageWidth = "phone" | "text" | "wide" | "projector";
+export type PageWidth = "phone" | "text" | "projector";
 
 /**
- * The <main> of a screen: its width (phone column, reading text, back office, projector) and padding.
+ * The <main> of a screen: its width (phone column, reading text, projector) and padding. The Host console
+ * has a <main> of its own, in its layout.
  * It declares the surface as `data-surface`: `projector` for the projector width, `phone` for the rest.
  * Projector rules hang off it through the `on-projector` mixin.
  */
