@@ -19,9 +19,10 @@ export function RevealedQuestion({ revealed }: { revealed: QuestionRevealed }) {
 
 /**
  * A revealed Question's text and options, on the projector or a phone (the surface its Page declares): the
- * correct option marked, how many chose each option, and how many answered or were Timed out.
+ * correct option marked, the phone's own wrong pick (`chosen`) kept selected, how many chose each option, and
+ * how many answered or were Timed out.
  */
-export function RevealedQuestionOptions({ revealed }: { revealed: QuestionRevealed }) {
+export function RevealedQuestionOptions({ revealed, chosen = null }: { revealed: QuestionRevealed; chosen?: number | null }) {
   return (
     <>
       <h2 className={styles.questionText}>{revealed.text}</h2>
@@ -34,7 +35,7 @@ export function RevealedQuestionOptions({ revealed }: { revealed: QuestionReveal
               testId="revealed-option"
               correct={correct}
               position={option.position}
-              state={correct ? "correct" : "wrong"}
+              state={correct ? "correct" : option.position === chosen ? "selected" : "wrong"}
               count={option.answers}
             >
               {option.text}

@@ -40,8 +40,12 @@ export function phoneScreen({ session, leaderboard, live, timeUp }: Shown, answe
         canAnswer: live && !timeUp && answer === null,
         answerStatus: answer && answerStatus(answer),
       };
-    case "revealed":
-      return { kind: "revealed", revealed: session.revealed, result: RESULTS[resultOf(session.revealed, answer)], score: score(false) };
+    case "revealed": {
+      const result = resultOf(session.revealed, answer);
+      // Only an Answer that got an outcome marks its option: an AlreadyAnswered tap isn't necessarily the one that counts.
+      const chosen = result === "Correct" || result === "Incorrect" ? (answer?.option ?? null) : null;
+      return { kind: "revealed", revealed: session.revealed, chosen, result: RESULTS[result], score: score(false) };
+    }
   }
 }
 

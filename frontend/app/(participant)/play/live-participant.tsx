@@ -14,12 +14,10 @@ import { QuestionMeta } from "./question-meta";
 import { RankCard } from "./rank-card";
 import { RecapLink } from "./recap-link";
 
-const RESULT_TONES = { correct: quiz.resultCorrect, wrong: quiz.resultWrong, note: quiz.resultNote };
-
 /**
  * The phone follows the server: Waiting → Question → Answer locked → Revealed → … → Session over.
  * There is nowhere else to go. The hub knows the Participant by their HTTP-only cookie (same origin).
- * A running or revealed Question pins its meta row (progress, Workshop, Difficulty, countdown) above it.
+ * A running or revealed Question pins its meta row (progress, Workshop, Difficulty; the countdown while running) above it.
  */
 export function LiveParticipant({
   masterclassId,
@@ -61,8 +59,9 @@ type ViewContext = {
 };
 
 /**
- * Each screen as what stays in view above it (`pinned`: a Question's meta row with its countdown; time is
- * up once it is revealed) and the `body` that scrolls under it.
+ * Each screen as what stays in view above it (`pinned`: a Question's meta row, with its countdown while it
+ * runs) and the `body` that scrolls under it. On reveal the tiles' colours tell the result (the correct option
+ * green, the Participant's wrong pick still selected); its words are for screen readers only.
  */
 function viewOf(
   screen: PhoneScreen,
@@ -116,14 +115,14 @@ function viewOf(
     }
     case "revealed":
       return {
-        pinned: <QuestionMeta question={screen.revealed} countdown={{ phase: "timeUp", seconds: 0 }} />,
+        pinned: <QuestionMeta question={screen.revealed} />,
         body: (
           <>
             <section data-testid="revealed" className={quiz.question}>
-              <p data-testid="my-result" className={`${quiz.result} ${RESULT_TONES[screen.result.tone]}`}>
+              <p data-testid="my-result" className={quiz.srOnly}>
                 {screen.result.text}
               </p>
-              <RevealedQuestionOptions revealed={screen.revealed} />
+              <RevealedQuestionOptions revealed={screen.revealed} chosen={screen.chosen} />
             </section>
             {screen.score && <MyScore score={screen.score} />}
           </>

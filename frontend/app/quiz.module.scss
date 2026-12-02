@@ -35,37 +35,7 @@
   color: var(--color-text-muted);
 }
 
-.result {
-  padding: $space-3 $space-4;
-  border-radius: $radius-lg;
-  font-size: $font-size-2xl;
-  font-weight: $font-weight-black;
-  text-align: center;
-
-  @include motion {
-    animation: pop $duration-slow $easing;
-  }
-}
-
-.resultCorrect {
-  background: var(--color-correct);
-  color: var(--color-on-correct);
-}
-
-.resultWrong {
-  background: var(--color-wrong);
-  color: var(--color-on-wrong);
-}
-
-.resultNote {
-  background: var(--color-surface-2);
-  font-size: $font-size-lg;
-  font-weight: $font-weight-medium;
-}
-
-@keyframes pop {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
+// The phone's result on reveal, for screen readers: the tiles' colours show it.
+.srOnly {
+  @include visually-hidden;
 }
