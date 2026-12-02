@@ -1,5 +1,5 @@
-// The live Masterclass, browser-side: given a Masterclass and a role (the Host's projector or a
-// Participant's phone), it owns the connection to the Quiz hub, every subscription, the resync after each
+// The live Masterclass, browser-side: given a Masterclass and a role (the Host's live screen, the read-only
+// Projector screen or a Participant's phone), it owns the connection to the Quiz hub, every subscription, the resync after each
 // (re)connect, merging what arrives out of order, close detection, the wire → domain mapping and what each
 // screen shows (screen.ts), and the server's clock (corrected for this device's offset from it). Screens get a
 // screen to render with its copy, the connection, when to render the page again, the server's time now
@@ -8,19 +8,33 @@
 //
 // This file is the module's interface; everything else in the folder is private to it.
 
-export { useLivePhone, useLiveProjector, useLiveRecap } from "./use-live-masterclass";
-export { createLivePhone, createLiveProjector, createLiveRecap, type LiveStore, type PhoneStore, type ProjectorStore, type RecapStore } from "./store";
+export { useLivePhone, useLiveProjector, useLiveProjectorScreen, useLiveRecap } from "./use-live-masterclass";
+export {
+  createLivePhone,
+  createLiveProjector,
+  createLiveProjectorScreen,
+  createLiveRecap,
+  type LiveStore,
+  type PhoneStore,
+  type ProjectorScreenStore,
+  type ProjectorStore,
+  type RecapStore,
+} from "./store";
 export type { ConnectToHub } from "./hub";
 export type {
   AnswerCount,
   Connection,
   LeaderboardEntry,
   LiveView,
+  NextWorkshop,
   PhoneCommands,
   PhoneScreen,
   PhoneView,
   ProjectorCommands,
+  ProjectorConnection,
   ProjectorScreen,
+  ProjectorScreenView,
+  ProjectorStage,
   ProjectorView,
   QuestionPlace,
   QuestionRevealed,

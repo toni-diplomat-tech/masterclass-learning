@@ -9,8 +9,19 @@ import {
   withCount,
   type Answer,
 } from "./merge";
-import { phoneScreen, projectorRefresh, projectorScreen, recapFollowUp, type Shown } from "./screen";
-import type { Connection, LiveSession, PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView, SessionLeaderboard } from "./types";
+import { phoneScreen, projectorAnnouncement, projectorRefresh, projectorScreen, projectorStage, recapFollowUp, type Shown } from "./screen";
+import type {
+  Connection,
+  LiveSession,
+  NextWorkshop,
+  PhoneCommands,
+  PhoneView,
+  ProjectorCommands,
+  ProjectorScreenView,
+  ProjectorView,
+  RecapView,
+  SessionLeaderboard,
+} from "./types";
 
 // The framework-free core: one live Masterclass screen's state, kept up to date over a Hub.
 
@@ -28,13 +39,18 @@ export type LiveStore<View, Commands> = Commands & {
 export type ProjectorStore = LiveStore<ProjectorView, ProjectorCommands>;
 export type PhoneStore = LiveStore<PhoneView, PhoneCommands>;
 export type RecapStore = LiveStore<RecapView, object>;
+export type ProjectorScreenStore = LiveStore<ProjectorScreenView, object>;
 
 export const NOT_CONNECTED = "Not connected to live updates yet. Try again in a moment.";
 
 /** How long to wait before retrying a first connect or a resync that failed, or (the phone) a lost connection. */
 const RETRY_MS = 5000;
 
-type Role = "projector" | "phone";
+/**
+ * `projector`: today's Host live screen, with commands; it gives up once the connection closes for good.
+ * `projectorScreen`: the read-only Projector screen, which never gives up. `phone`: a Participant's.
+ */
+type Role = "projector" | "projectorScreen" | "phone";
 
 type State = {
   session: LiveSession;
@@ -46,6 +62,10 @@ type State = {
   answer: Answer | null;
   /** The running Question whose deadline has passed on the server's clock (its tiles lock); null: none yet. */
   timeUpQuestionId: number | null;
+  /** The Next Workshop, from the latest current state (before any Session it is the first). */
+  nextWorkshop: NextWorkshop | null;
+  /** Whether a current state has arrived since the store was made. */
+  caughtUp: boolean;
 };
 
 /** The projector (Host) of an Open Masterclass, starting from the Participant count the page had. */
@@ -57,6 +77,26 @@ export function createLiveProjector(masterclassId: number, initialParticipants: 
     serverNow,
   }));
   return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start, startSession: core.startSession, resume: core.resume };
+}
+
+/**
+ * The Projector screen of an Open Masterclass, starting from the Participant count the page had: read-only,
+ * it follows the Masterclass and keeps trying to reconnect for as long as it is open, so it is never lost.
+ * Its page renders again only once the Masterclass is closed.
+ */
+export function createLiveProjectorScreen(masterclassId: number, initialParticipants: number, connect: ConnectToHub): ProjectorScreenStore {
+  const core = createCore("projectorScreen", masterclassId, initialParticipants, connect, (state, serverNow) => {
+    const stage = projectorStage(shownOf(state), state.caughtUp, state.participants, state.nextWorkshop);
+    return {
+      stage,
+      // Never lost: a closed connection is started again, so it reads as reconnecting.
+      connection: state.connection === "lost" ? "reconnecting" : state.connection,
+      refresh: state.closed ? "closed" : null,
+      serverNow,
+      announcement: projectorAnnouncement(stage),
+    };
+  });
+  return { subscribe: core.subscribe, getSnapshot: core.getSnapshot, start: core.start };
 }
 
 /** A Participant's phone (the hub knows them by their cookie). */
@@ -113,6 +153,8 @@ function createCore<View>(
     participantId: null,
     answer: null,
     timeUpQuestionId: null,
+    nextWorkshop: null,
+    caughtUp: false,
   };
   /** The server's clock minus this device's, from the latest message carrying the server's time. */
   let offsetMs = 0;
@@ -167,6 +209,8 @@ function createCore<View>(
         closed: shown.closed || current.masterclassStatus === "Closed",
         leaderboard: newerLeaderboard(shown.leaderboard, current.leaderboard),
         session: newerSession(shown.session, current),
+        nextWorkshop: current.nextWorkshop,
+        caughtUp: true,
         ...(role === "phone" && {
           participantId: current.participant?.participantId ?? null,
           answer: own ? restoredAnswer(shown.answer, own) : shown.answer,
@@ -195,14 +239,15 @@ function createCore<View>(
     on("SessionEnded", (ended) => ({ session: { step: "ended", ended } }));
     on("LeaderboardUpdated", (leaderboard) => ({ leaderboard }));
     on("MasterclassClosed", () => ({ closed: true }));
-    if (role === "projector") {
+    const watches = role !== "phone";
+    if (watches) {
       // The count only grows; an update that overtook a later one must not lower it.
       on("ParticipantCountUpdated", ({ participants }, shown) => ({ participants: Math.max(shown.participants, participants) }));
     }
 
     // Follows the Masterclass and catches up on what was missed: SignalR doesn't replay broadcasts.
     const follow = async () => {
-      if (role === "projector") {
+      if (watches) {
         const watched = await connection.invoke("WatchMasterclass", masterclassId);
         if (watched && current()) update((shown) => ({ participants: Math.max(shown.participants, watched.participants) }));
       }
@@ -227,9 +272,10 @@ function createCore<View>(
     connection.onReconnecting(lost("reconnecting"));
     connection.onReconnected(() => void resync());
     connection.onClose(() => {
-      lost("lost")();
-      // Closed for good: the projector has a Host to reload it; the phone keeps trying on its own, staying lost.
-      if (role === "phone" && current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
+      // Closed for good: today's projector has a Host to reload it; the phone keeps trying on its own,
+      // staying lost; the Projector screen keeps trying too, as reconnecting (it faces a room, not a person).
+      lost(role === "projectorScreen" ? "reconnecting" : "lost")();
+      if (role !== "projector" && current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
     });
 
     // Automatic reconnects don't cover the first start, so it is retried here.
