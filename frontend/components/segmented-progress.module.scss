@@ -1,4 +1,5 @@
-// A thin bar of one segment per step: done segments red, the rest a raised surface.
+// A thin bar of one segment per step: done segments red on a phone and neutral on the console, the rest a
+// raised surface.
 @use "design" as *;
 
 .progress {
@@ -14,5 +15,41 @@
 
   &[data-done="true"] {
     background: var(--color-primary);
+
+    @include on-console {
+      background: var(--color-text-muted);
+    }
   }
+}
+
+// Backgrounds vanish in forced colours: outline every segment and fill the done ones (as specific as the
+// console rule, and after it).
+@media (forced-colors: active) {
+  .segment {
+    border: 1px solid CanvasText;
+  }
+
+  .progress .segment[data-done="true"] {
+    background: CanvasText;
+  }
+}
+
+// The bar with "5 / 7" beside it: the bar takes the room, the count keeps its width.
+.withCount {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+
+  .progress {
+    flex: 1;
+    min-width: $space-8;
+  }
+}
+
+.count {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

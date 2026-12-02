@@ -12,3 +12,12 @@ export function formatPercent(percent: number | null): string {
 export function workshopLabel(number: number, title: string): string {
   return `${String(number).padStart(2, "0")} ${title}`;
 }
+
+/**
+ * A date as the Host's browser says it ("2 Mar 2026"), in the browser's own time zone unless `timeZone` is
+ * given; `locale` likewise defaults to the browser's. Only call it in the browser: the server's zone is not
+ * the Host's.
+ */
+export function formatDate(iso: string, { locale, timeZone }: { locale?: string; timeZone?: string } = {}): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(iso));
+}
