@@ -9,6 +9,8 @@
 -- they chose and, once revealed only, its Outcome (1 Correct, 2 Incorrect, 3 Timed out).
 -- dbo.GetStartedQuestion / dbo.GetRevealedQuestion read the Question itself (QuestionId says which).
 -- MasterclassStatus (1 Draft, 2 Open, 3 Closed) lets a screen that missed the close see it.
+-- NextWorkshopId, NextWorkshopNumber and NextWorkshopTitle are the Next Workshop (dbo.NextWorkshop; NULL
+-- when none is left), which the Projector screen shows before and between Sessions.
 -- No row for an unknown Masterclass.
 CREATE OR ALTER PROCEDURE dbo.GetCurrentState
     @MasterclassId int,
@@ -34,7 +36,10 @@ BEGIN
            me.Nickname,
            CAST(CASE WHEN me.JoinedAt <= question.StartedAt THEN 1 ELSE 0 END AS bit) AS CanAnswer,
            mine.OptionPosition,
-           CASE WHEN question.RevealedAt IS NOT NULL THEN mine.Outcome END AS Outcome
+           CASE WHEN question.RevealedAt IS NOT NULL THEN mine.Outcome END AS Outcome,
+           nw.Id AS NextWorkshopId,
+           nw.Number AS NextWorkshopNumber,
+           nw.Title AS NextWorkshopTitle
     FROM dbo.Masterclasses m
     OUTER APPLY (
         SELECT TOP (1) s.Id, s.EndedAt FROM dbo.Sessions s
@@ -50,5 +55,6 @@ BEGIN
     OUTER APPLY (
         SELECT a.OptionPosition, a.Outcome FROM dbo.Answers a
         WHERE a.SessionQuestionId = question.Id AND a.ParticipantId = me.Id) mine
+    OUTER APPLY dbo.NextWorkshop(m.Id) nw
     WHERE m.Id = @MasterclassId;
 END

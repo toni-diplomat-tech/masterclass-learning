@@ -14,7 +14,9 @@ namespace MasterclassQuiz.Api.Quiz;
 /// <see cref="Leaderboard"/> is the Session leaderboard while <see cref="LiveStep.Revealed"/> or
 /// <see cref="LiveStep.Ended"/> (null otherwise). <see cref="Participant"/> is set only when asked for by a
 /// Participant of this Masterclass. <see cref="MasterclassStatus"/> is Closed once the Host has closed the
-/// Masterclass, for a screen that missed the <c>MasterclassClosed</c> broadcast. <see cref="ServerNow"/> is
+/// Masterclass, for a screen that missed the <c>MasterclassClosed</c> broadcast. <see cref="NextWorkshop"/> is
+/// the Next Workshop (null once every Workshop has had its Session), for the Projector screen before and
+/// between Sessions; <see cref="Ended"/> carries the same. <see cref="ServerNow"/> is
 /// the server's UTC time when the state was read, so a screen can correct its clock's offset from the server's.
 /// </summary>
 public sealed record CurrentState(
@@ -27,6 +29,7 @@ public sealed record CurrentState(
     SessionEnded? Ended,
     ParticipantState? Participant,
     SessionLeaderboard? Leaderboard,
+    NextWorkshop? NextWorkshop,
     DateTime ServerNow);
 
 [JsonConverter(typeof(JsonStringEnumConverter<LiveStep>))]
