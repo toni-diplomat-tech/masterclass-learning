@@ -116,6 +116,25 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task The_masterclass_names_the_workshop_whose_session_runs_until_it_ends()
+    {
+        var ready = await ReadySessionFixture.PrepareAsync(Engine, sqlServer.Connection, _time, participants: 0, easy: 1);
+        var beforeAny = await Engine.GetMasterclassAsync(ready.MasterclassId);
+
+        var session = (await Engine.StartSessionAsync(ready.MasterclassId, ready.WorkshopId, ready.Mix)).Session!;
+        var whileItRuns = await Engine.GetMasterclassAsync(ready.MasterclassId);
+        await Engine.RunOutQuestionTimeAsync(_time, session.Id);
+        await Engine.RevealQuestionAsync(session.Id);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await Engine.AdvanceSessionAsync(session.Id);
+        var afterItEnded = await Engine.GetMasterclassAsync(ready.MasterclassId);
+
+        Assert.Equal(
+            ((int?)null, (int?)ready.WorkshopId, (int?)null),
+            (beforeAny!.RunningWorkshopId, whileItRuns!.RunningWorkshopId, afterItEnded!.RunningWorkshopId));
+    }
+
+    [Fact]
     public async Task Each_listed_masterclass_has_only_its_own_workshops_with_a_session()
     {
         var ready = await ReadySessionFixture.PrepareAsync(Engine, sqlServer.Connection, _time, participants: 0, easy: 1);
