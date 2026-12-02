@@ -15,7 +15,9 @@ namespace MasterclassQuiz.Api.Live;
 /// Live tracking goes only to the Host control screens watching a Masterclass
 /// (<see cref="WatchTracking"/>): every change here, and every step of the backend timer, marks the
 /// Masterclass as changed, and an internal loop sends them its latest snapshot
-/// (<see cref="IMasterclassBroadcasts.TrackingUpdatedAsync"/>), at most every 250 ms.
+/// (<see cref="IMasterclassBroadcasts.TrackingUpdatedAsync"/>), at most every 250 ms. The snapshot says
+/// which Participants are Connected: an internal map of open connections (<see cref="ParticipantConnected"/>,
+/// <see cref="ConnectionClosed"/>), kept only in memory, with a 5 s grace before Offline.
 /// </summary>
 public sealed class LiveMasterclass
 {
@@ -24,6 +26,7 @@ public sealed class LiveMasterclass
     private readonly IHostApplicationLifetime _lifetime;
     private readonly ILogger<LiveMasterclass> _logger;
     private readonly TrackingLoop _tracking;
+    private readonly ConnectionMap _connections;
     private readonly SessionRunner _timer;
 
     public LiveMasterclass(
@@ -37,7 +40,8 @@ public sealed class LiveMasterclass
         _broadcasts = broadcasts;
         _lifetime = lifetime;
         _logger = logger;
-        _tracking = new TrackingLoop(engine, broadcasts, timeProvider, lifetime, logger);
+        _tracking = new TrackingLoop(engine, broadcasts, timeProvider, lifetime, logger, participantId => _connections!.IsConnected(participantId));
+        _connections = new ConnectionMap(timeProvider, _tracking.Changed);
         _timer = new SessionRunner(engine, broadcasts, timeProvider, lifetime, logger, _tracking.Changed);
     }
 
@@ -153,10 +157,25 @@ public sealed class LiveMasterclass
     public void WatchTracking(int masterclassId, string connectionId) => _tracking.Watch(masterclassId, connectionId);
 
     /// <summary>
-    /// A hub connection closed: whatever it watched, it watches no more. A Masterclass nobody watches any
-    /// more is not read or sent again.
+    /// The connection is a screen of the Participant (their phone, or their own Recap while the Masterclass
+    /// is Open; never a Host screen): they are Connected while it, or another of theirs, is open. Becoming
+    /// Connected marks Live tracking as changed. <paramref name="connectionClosed"/> is cancelled when the
+    /// connection closes: one that is already closed is not registered, and one whose close overtakes this
+    /// call does not stay registered.
     /// </summary>
-    public void ConnectionClosed(string connectionId) => _tracking.ConnectionClosed(connectionId);
+    public void ParticipantConnected(int masterclassId, int participantId, string connectionId, CancellationToken connectionClosed) =>
+        _connections.Connected(masterclassId, participantId, connectionId, connectionClosed);
+
+    /// <summary>
+    /// A hub connection closed: whatever it watched, it watches no more, and a Participant left without an
+    /// open connection turns Offline after a 5 s grace (so a reload never shows Offline), which marks Live
+    /// tracking as changed. A Masterclass nobody watches any more is not read or sent again.
+    /// </summary>
+    public void ConnectionClosed(string connectionId)
+    {
+        _tracking.ConnectionClosed(connectionId);
+        _connections.Closed(connectionId);
+    }
 
     // Sends a broadcast that goes with a change the engine has already made; a failure is only logged.
     private async Task BroadcastAsync(string message, int masterclassId, Func<Task> send)

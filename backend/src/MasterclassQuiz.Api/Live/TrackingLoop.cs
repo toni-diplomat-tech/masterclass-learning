@@ -13,14 +13,16 @@ namespace MasterclassQuiz.Api.Live;
 /// Once it has sent a Closed Masterclass's snapshot, the loop stops; a screen that starts watching later
 /// gets that final snapshot too. Internal to the <see cref="LiveMasterclass"/> module, beside
 /// <see cref="SessionRunner"/>; timing uses the module's <see cref="TimeProvider"/>. Watching is kept in
-/// memory per connection, which assumes a single backend instance (ADR 0001).
+/// memory per connection, which assumes a single backend instance (ADR 0001). Each Participant in a snapshot
+/// is Connected or Offline as <paramref name="isConnected"/> says when it is read.
 /// </summary>
 internal sealed class TrackingLoop(
     QuizEngine engine,
     IMasterclassBroadcasts broadcasts,
     TimeProvider timeProvider,
     IHostApplicationLifetime lifetime,
-    ILogger logger)
+    ILogger logger,
+    Func<int, bool> isConnected)
 {
     /// <summary>The shortest time between two snapshots of one Masterclass.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
@@ -157,10 +159,14 @@ internal sealed class TrackingLoop(
         watched.LastSentAt = timeProvider.GetUtcNow();
         try
         {
-            if (await engine.GetLiveTrackingAsync(masterclassId, stopping) is not { } snapshot)
+            if (await engine.GetLiveTrackingAsync(masterclassId, stopping) is not { } read)
             {
                 return Sent.Final; // no such Masterclass (any more): nothing to send
             }
+            var snapshot = read with
+            {
+                Participants = [.. read.Participants.Select(p => p with { Connected = isConnected(p.ParticipantId) })],
+            };
             await broadcasts.TrackingUpdatedAsync(snapshot, stopping);
             return snapshot.MasterclassStatus == MasterclassStatus.Closed ? Sent.Final : Sent.Snapshot;
         }

@@ -11,7 +11,8 @@ namespace MasterclassQuiz.Api.Live;
 /// broadcasts; reads that change nothing go straight to the Quiz engine. The hub owns only Host
 /// authorisation, the participant cookie, adding connections to the Masterclass's group
 /// (<see cref="MasterclassGroup"/>) or, for a Host control screen, its tracking group
-/// (<see cref="TrackingGroup"/>), and shaping replies. The message names below are the wire contract;
+/// (<see cref="TrackingGroup"/>), telling the module which connections are a Participant's screens (never a
+/// Host screen's) and when they close, and shaping replies. The message names below are the wire contract;
 /// <see cref="SignalRBroadcasts"/> sends them to the group.
 /// </summary>
 public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : Hub
@@ -70,6 +71,7 @@ public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : H
     [Authorize]
     public async Task<MasterclassOverview?> WatchMasterclass(int masterclassId)
     {
+        MarkAsHostScreen();
         var masterclass = await engine.GetMasterclassAsync(masterclassId, Context.ConnectionAborted);
         if (masterclass is not null)
         {
@@ -88,6 +90,7 @@ public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : H
     [Authorize]
     public async Task<bool> WatchTracking(int masterclassId)
     {
+        MarkAsHostScreen();
         if (await engine.GetMasterclassAsync(masterclassId, Context.ConnectionAborted) is null)
         {
             return false;
@@ -97,7 +100,10 @@ public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : H
         return true;
     }
 
-    /// <summary>A connection closed: the live Masterclass module forgets what it watched.</summary>
+    /// <summary>
+    /// A connection closed: the live Masterclass module forgets what it watched and, after a grace, the
+    /// Participant whose screen it was is Offline unless another of theirs is open.
+    /// </summary>
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         live.ConnectionClosed(Context.ConnectionId);
@@ -143,6 +149,14 @@ public sealed partial class QuizHub(QuizEngine engine, LiveMasterclass live) : H
         }
         return new AnswerReply(await live.SubmitAnswerAsync(token, questionId, option, Context.ConnectionAborted));
     }
+
+    // A Host screen calls WatchMasterclass or WatchTracking before GetCurrentState: from then on the
+    // connection never makes a Participant Connected, even when the browser also holds a participant cookie.
+    private void MarkAsHostScreen() => Context.Items[HostScreen] = true;
+
+    private bool IsHostScreen => Context.Items.ContainsKey(HostScreen);
+
+    private static readonly object HostScreen = new();
 
     // The caller's participant cookie (set when they joined); null without one.
     private string? ParticipantToken() =>

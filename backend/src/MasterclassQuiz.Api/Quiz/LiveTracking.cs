@@ -40,7 +40,9 @@ public enum TrackedQuestionState
 /// <summary>
 /// A Participant in live tracking: their place in join order (from 1), their Points over the Session's
 /// revealed Questions, one <see cref="Cells"/> entry per Question of the Session, and their Accuracy in it
-/// and in the Session that ran just before it (<see cref="PreviousAccuracy"/>).
+/// and in the Session that ran just before it (<see cref="PreviousAccuracy"/>). <see cref="Connected"/>:
+/// whether they have the app open on a device now (false: Offline); the live Masterclass module adds it, as
+/// it is kept only in memory.
 /// </summary>
 public sealed record TrackedParticipant(
     int ParticipantId,
@@ -49,7 +51,8 @@ public sealed record TrackedParticipant(
     int Points,
     IReadOnlyList<AnswerCell> Cells,
     Accuracy? Accuracy,
-    Accuracy? PreviousAccuracy);
+    Accuracy? PreviousAccuracy,
+    bool Connected = false);
 
 /// <summary>A Participant's Answer state for the Question at <see cref="Number"/> in the Session.</summary>
 public sealed record AnswerCell(int Number, AnswerState State);
