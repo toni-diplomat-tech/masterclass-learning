@@ -223,6 +223,8 @@ function createCore<View>(
     hub = connection;
     let stopped = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    /** Settles once the latest start of this connection has (succeeded or failed). */
+    let starting: Promise<unknown> = Promise.resolve();
     // Ignores whatever a stopped connection still reports.
     const current = () => !stopped && hub === connection;
 
@@ -279,13 +281,15 @@ function createCore<View>(
     });
 
     // Automatic reconnects don't cover the first start, so it is retried here.
-    const connectNow = (): Promise<void> =>
-      connection
-        .start()
+    const connectNow = (): Promise<void> => {
+      const attempt = connection.start();
+      starting = attempt.catch(() => {});
+      return attempt
         .then(() => (current() ? resync() : undefined))
         .catch(() => {
           if (current()) retry = setTimeout(() => void connectNow(), RETRY_MS);
         });
+    };
     void connectNow();
     watchDeadline();
 
@@ -297,7 +301,10 @@ function createCore<View>(
         hub = null;
         update(() => ({ connection: "connecting" }));
       }
-      void connection.stop();
+      // Not in the middle of its start: that would abort it, which SignalR logs as an error (React's Strict
+      // Mode stops every live screen right after its first start in development). A start that finishes
+      // after this stop changes nothing: it is no longer current.
+      void starting.then(() => connection.stop());
     };
   };
 

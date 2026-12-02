@@ -168,6 +168,11 @@ tbody th {
 
 [data-surface="projector"] {
   --u: min(1vw, 1.7778vh);
+
+  // A portrait window: the stage over the side column, so the unit takes more of the width and less height.
+  @include portrait {
+    --u: min(2.2vw, 1.1vh);
+  }
 }
 
 // ---- Console surface ------------------------------------------------------------------------------

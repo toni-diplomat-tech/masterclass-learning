@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
-import { parseThemeCookie, THEME_SCRIPT, themeCookie } from "./theme";
+import { describe, expect, it, vi } from "vitest";
+import { announceTheme, followTheme, parseThemeCookie, THEME_CHANNEL, THEME_SCRIPT, themeCookie, themeFromMessage, type Theme } from "./theme";
 
 describe("theme cookie", () => {
   it("is System without the cookie", () => {
@@ -44,5 +44,51 @@ describe("theme <head> script", () => {
     expect(run("a=1")).toBeNull();
     expect(run("mq_theme=neon")).toBeNull();
     expect(run("xmq_theme=dark")).toBeNull();
+  });
+});
+
+describe("theme channel", () => {
+  it("reads the theme a message names and ignores anything else", () => {
+    expect(themeFromMessage({ theme: "dark" })).toBe("dark");
+    expect(themeFromMessage({ theme: "light" })).toBe("light");
+    expect(themeFromMessage({ theme: "system" })).toBe("system");
+    expect(themeFromMessage({ theme: "neon" })).toBeNull();
+    expect(themeFromMessage("dark")).toBeNull();
+    expect(themeFromMessage(null)).toBeNull();
+    expect(themeFromMessage({})).toBeNull();
+  });
+
+  it("brings a chosen theme to a window that follows it", async () => {
+    const heard: Theme[] = [];
+    const stop = followTheme((theme) => heard.push(theme));
+    announceTheme("light");
+    announceTheme("system");
+    await vi.waitFor(() => expect(heard).toEqual(["light", "system"]));
+    stop();
+  });
+
+  it("brings nothing once the window stopped following", async () => {
+    const heard: Theme[] = [];
+    const stop = followTheme((theme) => heard.push(theme));
+    stop();
+    const witness: Theme[] = [];
+    const stopWitness = followTheme((theme) => witness.push(theme));
+    announceTheme("dark");
+    await vi.waitFor(() => expect(witness).toEqual(["dark"]));
+    stopWitness();
+    expect(heard).toEqual([]);
+  });
+
+  it("ignores a message that names no theme", async () => {
+    const heard: Theme[] = [];
+    const stop = followTheme((theme) => heard.push(theme));
+    const other = new BroadcastChannel(THEME_CHANNEL);
+    // A BroadcastChannel takes no target origin (the rule is for window.postMessage).
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin
+    other.postMessage({ theme: "neon" });
+    other.close();
+    announceTheme("dark");
+    await vi.waitFor(() => expect(heard).toEqual(["dark"]));
+    stop();
   });
 });

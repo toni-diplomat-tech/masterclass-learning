@@ -8,6 +8,7 @@ import { Meter } from "@/components/meter";
 import { OptionTile, OptionTiles } from "@/components/option-tile";
 import { useCountdown } from "@/lib/countdown";
 import { workshopLabel } from "@/lib/format";
+import { keepScreenAwake } from "@/lib/wake-lock";
 import {
   useLiveProjectorScreen,
   type NextWorkshop,
@@ -17,6 +18,7 @@ import {
   type SessionLeaderboard,
 } from "@/lib/live-masterclass";
 import { SideBoard } from "./boards";
+import { useFitStep } from "./use-fit-step";
 import { CornerCode, LoadingScreen, MasterclassTitle, ProjectorFrame } from "./frame";
 import styles from "./projector-screen.module.scss";
 
@@ -46,6 +48,9 @@ export function LiveProjectorScreen({ masterclass }: { masterclass: OpenMastercl
   useEffect(() => {
     if (refresh) router.refresh();
   }, [refresh, router]);
+
+  // The display must not sleep during a talk: a wake lock while Open and visible, released once Closed.
+  useEffect(() => (refresh ? undefined : keepScreenAwake({ navigator, document })), [refresh]);
 
   if (stage.kind === "loading") return <LoadingScreen />;
 
@@ -92,10 +97,12 @@ function Stage({
           </Invitation>
         </div>
       );
+    // The same box for a Question and its Question Reveal (the same component at the same place, with one
+    // key), so its text keeps its fit step and nothing on the stage moves at the reveal.
     case "question":
       return (
         <div className={styles.split}>
-          <RunningQuestion question={stage.question} />
+          <QuestionOnStage key={questionKey(stage.question)} question={stage.question} />
           <aside className={`${styles.side} ${styles.clock}`}>
             <QuestionCountdown question={stage.question} serverNow={serverNow} />
             <Answered answered={stage.answered} of={stage.of ?? stage.participants} />
@@ -105,7 +112,7 @@ function Stage({
     case "revealed":
       return (
         <div className={styles.split}>
-          <RevealedQuestion revealed={stage.revealed} />
+          <QuestionOnStage key={questionKey(stage.revealed)} question={stage.revealed} revealed={stage.revealed} />
           <aside className={styles.side}>
             <h2>Session leaderboard</h2>
             {stage.leaderboard && <SideBoard rows={stage.leaderboard.entries} />}
@@ -166,13 +173,15 @@ function Invitation({
         </p>
         {children}
       </div>
-      <div
-        data-testid="join-qr-code"
-        role="img"
-        aria-label={`QR code to join: ${masterclass.joinUrl}`}
-        className={styles.qr}
-        dangerouslySetInnerHTML={{ __html: masterclass.qrSvg }}
-      />
+      <div className={styles.qrPlace}>
+        <div
+          data-testid="join-qr-code"
+          role="img"
+          aria-label={`QR code to join: ${masterclass.joinUrl}`}
+          className={styles.qr}
+          dangerouslySetInnerHTML={{ __html: masterclass.qrSvg }}
+        />
+      </div>
     </section>
   );
 }
@@ -186,46 +195,40 @@ function NextUp({ label, workshop }: { label: string; workshop: NextWorkshop | n
   );
 }
 
+const questionKey = (question: QuestionStarted | QuestionRevealed) => `${question.sessionId}-${question.number}`;
+
 // The Question's text and options, in the same box running and revealed: the count's room is there from the
-// start, so nothing moves at the Question Reveal.
-function RunningQuestion({ question }: { question: QuestionStarted }) {
+// start, so nothing moves at the Question Reveal. Text and options shrink together to the largest fit step.
+function QuestionOnStage({ question, revealed }: { question: QuestionStarted | QuestionRevealed; revealed?: QuestionRevealed }) {
+  const box = useFitStep<HTMLElement>();
   return (
-    <section data-testid="question" className={styles.question}>
-      <h1 data-testid="question-text" className={styles.questionText}>
+    <section ref={box} data-testid={revealed ? "revealed" : "question"} className={styles.question}>
+      <h1 data-testid={revealed ? undefined : "question-text"} className={styles.questionText}>
         {question.text}
       </h1>
       <OptionTiles>
-        {question.options.map((option) => (
-          <OptionTile key={option.position} testId="option" position={option.position} state="idle" count={null}>
-            {option.text}
-          </OptionTile>
-        ))}
-      </OptionTiles>
-    </section>
-  );
-}
-
-function RevealedQuestion({ revealed }: { revealed: QuestionRevealed }) {
-  return (
-    <section data-testid="revealed" className={styles.question}>
-      <h1 className={styles.questionText}>{revealed.text}</h1>
-      <OptionTiles>
-        {revealed.options.map((option) => {
-          const correct = option.position === revealed.correctOption;
-          return (
-            <OptionTile
-              key={option.position}
-              testId="revealed-option"
-              correct={correct}
-              position={option.position}
-              state={correct ? "correct" : "wrong"}
-              count={option.answers}
-              of={revealed.answered}
-            >
-              {option.text}
-            </OptionTile>
-          );
-        })}
+        {revealed
+          ? revealed.options.map((option) => {
+              const correct = option.position === revealed.correctOption;
+              return (
+                <OptionTile
+                  key={option.position}
+                  testId="revealed-option"
+                  correct={correct}
+                  position={option.position}
+                  state={correct ? "correct" : "wrong"}
+                  count={option.answers}
+                  of={revealed.answered}
+                >
+                  {option.text}
+                </OptionTile>
+              );
+            })
+          : question.options.map((option) => (
+              <OptionTile key={option.position} testId="option" position={option.position} state="idle" count={null}>
+                {option.text}
+              </OptionTile>
+            ))}
       </OptionTiles>
     </section>
   );

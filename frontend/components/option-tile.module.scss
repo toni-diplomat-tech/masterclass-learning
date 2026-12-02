@@ -7,9 +7,10 @@
   gap: $space-3;
   text-align: left;
 
+  // Scaled by the Projector screen's fit step with its Question (1 on today's live screen).
   @include on-projector {
     gap: u(1.1);
-    font-size: u(2.6, $text: true);
+    font-size: u(2.6, $text: true, $fit: true);
   }
 }
 
@@ -104,6 +105,9 @@ button.tile {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+
+  // On the Projector screen, an option still too long at the smallest step: 3 lines and "…".
+  @include cut-to-fit;
 }
 
 .count {
@@ -167,11 +171,28 @@ button.tile {
   @include motion {
     animation: reveal $duration-slow $easing;
   }
+
+  // Forced colours drop the green: the correct option keeps a thicker, highlighted edge and badge, beside its ✓.
+  @media (forced-colors: active) {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+
+    .letter {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
 }
 
 .wrong {
   background: transparent;
   color: var(--color-wrong-text);
+
+  @media (forced-colors: active) {
+    color: GrayText;
+  }
 }
 
 .srOnly {
