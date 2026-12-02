@@ -6,6 +6,7 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { backendUrl } from "@/lib/backend";
 import { importCourse, type ImportOutcome } from "@/lib/courses";
 import { textField } from "@/lib/form-data";
+import { IMPORT_NO_CLEAR_ANSWER } from "@/lib/import-preview";
 import type { ActionState } from "@/lib/form-feedback";
 import { closeMasterclass, createMasterclass, deleteMasterclass, openMasterclass } from "@/lib/masterclasses";
 import { HOST_COOKIE, HOST_LOGIN_PATH } from "@/lib/host-cookie";
@@ -68,14 +69,18 @@ export async function logout(): Promise<void> {
   redirect(HOST_LOGIN_PATH);
 }
 
-/** What the import form says: what was imported, why the import file was rejected, or a failure. */
+/**
+ * What the import drawer says: what was imported, why the backend refused the Import file (nothing was
+ * changed), or no clear answer (the Course may or may not have changed, so the file stays chosen).
+ */
 export type ImportState = ActionState<ImportOutcome>;
 
 export async function importCourseFile(_previous: ImportState, formData: FormData): Promise<ImportState> {
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { kind: "failed", error: "Choose an import file to upload." };
+  if (!(file instanceof File)) return { kind: "refused", problems: ["Choose an Import file to upload."] };
+  if (file.size === 0) return { kind: "refused", problems: ["The Import file is empty."] };
 
-  return act(async () => importCourse(await file.text()), "The import failed. Try again.");
+  return act(async () => importCourse(await file.text()), IMPORT_NO_CLEAR_ANSWER);
 }
 
 /**

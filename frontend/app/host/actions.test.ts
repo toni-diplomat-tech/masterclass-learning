@@ -166,11 +166,15 @@ function importFile(): File {
   return new File(['{"course":"testing-fundamentals"}'], "testing-fundamentals.json", { type: "application/json" });
 }
 
+const NO_CLEAR_ANSWER =
+  "No clear answer from the server. The Course may or may not have changed. Import the same file again: doing it twice is safe.";
+
 describe("the Host importing a Course", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("says what was imported", async () => {
+  it("says what was imported, with the Course's id for See Course", async () => {
     const outcome = {
+      courseId: 1,
       courseSlug: "testing-fundamentals",
       courseTitle: "Testing Fundamentals",
       workshops: 3,
@@ -185,23 +189,59 @@ describe("the Host importing a Course", () => {
     expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "done", outcome });
   });
 
-  it("passes on why the import file was rejected", async () => {
-    answer(400, { title: "The import file was rejected.", status: 400, problems: ["Workshop 02 has no Lessons."] });
+  it("sends the file's text to the backend as it is", async () => {
+    const fetch = vi.fn(async () => Response.json({}, { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+
+    await importCourseFile(IDLE, form({ file: importFile() }));
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/host\/courses\/import$/),
+      expect.objectContaining({ method: "POST", body: '{"course":"testing-fundamentals"}' }),
+    );
+  });
+
+  it("refuses with every problem the backend found, in file order (nothing was changed, so the file is let go)", async () => {
+    answer(400, {
+      title: "The import file was rejected.",
+      status: 400,
+      problems: ["Workshop 02 has no Lessons.", "Question 'unit-tests-014' has 2 correct options; exactly one must be correct."],
+    });
 
     expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({
       kind: "refused",
-      problems: ["Workshop 02 has no Lessons."],
+      problems: ["Workshop 02 has no Lessons.", "Question 'unit-tests-014' has 2 correct options; exactly one must be correct."],
     });
   });
 
-  it("asks for a file when none was chosen", async () => {
-    expect(await importCourseFile(IDLE, form({}))).toEqual({ kind: "failed", error: "Choose an import file to upload." });
+  it("refuses an empty file, or none, without asking the backend", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await importCourseFile(IDLE, form({}))).toEqual({ kind: "refused", problems: ["Choose an Import file to upload."] });
+    expect(await importCourseFile(IDLE, form({ file: new File([], "testing-fundamentals.json") }))).toEqual({
+      kind: "refused",
+      problems: ["The Import file is empty."],
+    });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("asks the Host to try again when the backend fails", async () => {
+  it("fails without a clear answer when the backend fails (the Course may have changed, so the file is kept)", async () => {
     answer(500, { title: "Server error" });
 
-    expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "failed", error: "The import failed. Try again." });
+    expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "failed", error: NO_CLEAR_ANSWER });
+  });
+
+  it("fails without a clear answer when the backend times out or can't be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new DOMException("The operation timed out.", "TimeoutError"))));
+
+    expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "failed", error: NO_CLEAR_ANSWER });
+  });
+
+  it("fails rather than refuses when the backend answers 400 without problems", async () => {
+    answer(400, { title: "Bad request" });
+
+    expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "failed", error: NO_CLEAR_ANSWER });
   });
 });
 
