@@ -6,18 +6,19 @@ import { Tabs } from "@/components/tabs";
 import { CLOSE_MASTERCLASS, deleteMasterclassConfirmation } from "@/lib/host-confirmations";
 import { masterclassActions, masterclassTabs, type MasterclassTab } from "@/lib/masterclass-page";
 import type { MasterclassOverview } from "@/lib/masterclasses";
-import { OpenMasterclassAction } from "./open-masterclass-action";
+import { OpenMasterclass, OpenMasterclassButton, OpenMasterclassFeedback } from "./open-masterclass-action";
 import styles from "./masterclass-page.module.scss";
 
 /**
  * The header of a Masterclass's tabs (Overview and Results; Live is today's live screen until it moves in):
  * breadcrumbs, the name with its status, the Course, the tabs and the page actions. Open Masterclass on a
  * Draft, Close Masterclass on an Open one, Delete Masterclass last and set apart on a Draft or Closed one.
- * The drill-downs under Results wear a header of their own, so this is not a layout.
+ * A refused Open shows under the header. The drill-downs under Results wear a header of their own, so this
+ * is not a layout.
  */
 export function MasterclassHeader({ masterclass, current }: { masterclass: MasterclassOverview; current: MasterclassTab }) {
   const actions = masterclassActions(masterclass.status);
-  return (
+  const header = (
     <PageHeader
       breadcrumbs={[{ href: "/host", label: "Masterclasses" }]}
       title={masterclass.name}
@@ -27,7 +28,7 @@ export function MasterclassHeader({ masterclass, current }: { masterclass: Maste
       actions={actions.map((action) => {
         switch (action) {
           case "open":
-            return <OpenMasterclassAction key={action} masterclassId={masterclass.id} />;
+            return <OpenMasterclassButton key={action} />;
           case "close":
             return (
               <ConfirmAction
@@ -58,5 +59,12 @@ export function MasterclassHeader({ masterclass, current }: { masterclass: Maste
         }
       })}
     />
+  );
+  if (!actions.includes("open")) return header;
+  return (
+    <OpenMasterclass masterclassId={masterclass.id}>
+      {header}
+      <OpenMasterclassFeedback />
+    </OpenMasterclass>
   );
 }

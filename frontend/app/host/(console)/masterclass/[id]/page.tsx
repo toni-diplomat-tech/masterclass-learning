@@ -52,7 +52,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
         <StatTile label="Accuracy" value={MISSING} />
         <StatTile
           label="Join code"
-          value={masterclass.joinCode === null ? MISSING : <span className={styles.joinCode}>{masterclass.joinCode}</span>}
+          value={masterclass.status === "Open" ? <span className={styles.joinCode}>{masterclass.joinCode}</span> : MISSING}
           hint={joinCodeHint(masterclass)}
         />
       </StatTiles>
