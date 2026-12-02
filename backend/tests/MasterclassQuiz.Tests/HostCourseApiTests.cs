@@ -33,6 +33,38 @@ public sealed class HostCourseApiTests(SqlServerFixture sqlServer) : IDisposable
     }
 
     [Fact]
+    public async Task The_course_list_carries_the_lessons_of_each_workshop_in_order_without_retired_ones()
+    {
+        var client = await LoggedInClientAsync();
+        var file = ImportFiles.Example(ImportFiles.UniqueSlug());
+        await client.PostAsync("/api/host/courses/import", Upload(file.ToJsonString()));
+        file["workshops"]![0]!["lessons"]!.AsArray().RemoveAt(1);
+        var questions = file["questions"]!.AsArray();
+        questions.Remove(file.Question("unit-tests-002"));
+        questions.Remove(file.Question("unit-tests-003"));
+        questions.Remove(file.Question("test-doubles-001"));
+
+        var import = await client.PostAsync("/api/host/courses/import", Upload(file.ToJsonString()));
+        var courses = await client.GetFromJsonAsync<JsonArray>("/api/host/courses");
+
+        Assert.Equal(HttpStatusCode.OK, import.StatusCode);
+        var course = Assert.Single(courses!, c => (string?)c!["slug"] == (string)file["course"]!["slug"]!)!;
+        var lessons = course["workshops"]!.AsArray().Select(w => w!["lessons"]!.AsArray()).ToList();
+        var whyWeTest = Assert.Single(lessons[0])!;
+        Assert.Equal(
+            ("why-we-test", "Why we test", 1, "https://example.com/testing-fundamentals/01-unit-tests/01-why-we-test"),
+            ((string?)whyWeTest["slug"], (string?)whyWeTest["title"], (int)whyWeTest["number"]!, (string?)whyWeTest["url"]));
+        Assert.Equal((1, 0, 0), Counts(whyWeTest["questions"]!));
+        Assert.True((int)whyWeTest["id"]! > 0);
+        var stubsAndMocks = Assert.Single(lessons[1])!;
+        Assert.Equal((0, 0, 0), Counts(stubsAndMocks["questions"]!));
+        Assert.Equal((0, 0, 0), Counts(course["workshops"]![1]!["questions"]!));
+    }
+
+    private static (int Easy, int Medium, int Hard) Counts(JsonNode questions) =>
+        ((int)questions["easy"]!, (int)questions["medium"]!, (int)questions["hard"]!);
+
+    [Fact]
     public async Task An_invalid_import_file_is_answered_with_its_problems()
     {
         var client = await LoggedInClientAsync();

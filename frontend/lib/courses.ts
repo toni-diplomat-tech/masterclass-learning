@@ -5,7 +5,13 @@ import type { DifficultyCounts } from "./domain";
 
 export type WorkshopOverview = { id: number; slug: string; title: string; number: number; questions: DifficultyCounts };
 
-export type CourseOverview = { id: number; slug: string; title: string; workshops: WorkshopOverview[] };
+/** A current Lesson, with its current Question counts per Difficulty; `url` is where the Lesson is taught. */
+export type LessonOverview = { id: number; slug: string; title: string; number: number; url: string; questions: DifficultyCounts };
+
+/** A listed Workshop with its current Lessons in order. */
+export type WorkshopWithLessons = WorkshopOverview & { lessons: LessonOverview[] };
+
+export type CourseOverview = { id: number; slug: string; title: string; workshops: WorkshopWithLessons[] };
 
 export type ImportOutcome = {
   courseSlug: string;
@@ -22,7 +28,10 @@ export type ImportResult = { outcome: ImportOutcome } | { problems: string[] };
 
 const IMPORT_TIMEOUT_MS = 30000;
 
-/** Every Course with its Workshops and their Question counts per Difficulty (retired Questions excluded). */
+/**
+ * Every Course with its current Workshops and their current Lessons, in order, and their Question counts per
+ * Difficulty (retired Questions excluded).
+ */
 export async function listCourses(): Promise<CourseOverview[]> {
   const response = await hostFetch("/api/host/courses");
   if (!response.ok) throw new Error(`Listing Courses failed: HTTP ${response.status}`);
