@@ -1,0 +1,263 @@
+// The Live tab, the Host control screen: the run sheet beside the running Question and the tiles from `lg`;
+// below `lg` the tiles and a bottom bar fixed to the screen's foot.
+@use "design" as *;
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  // Room for the bottom bar, so it never covers the end of the page.
+  padding-bottom: 6rem;
+
+  @include up(lg) {
+    padding-bottom: 0;
+  }
+}
+
+.split {
+  @include up(lg) {
+    display: grid;
+    grid-template-columns: $console-run-sheet minmax(0, 1fr);
+    align-items: start;
+    gap: $space-5;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  min-width: 0;
+}
+
+// ---- The run sheet (from `lg`) ----
+
+.runSheet {
+  display: none;
+
+  @include up(lg) {
+    display: block;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+    background: var(--color-surface-1);
+  }
+}
+
+.runSheetTitle {
+  padding: $space-3 $space-3 $space-2;
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-medium;
+}
+
+.runSheetEmpty {
+  padding: 0 $space-3 $space-3;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "mark text action"
+    "unfold unfold unfold";
+  align-items: center;
+  column-gap: $space-3;
+  padding: $space-2 $space-3;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.rowText {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  overflow-wrap: anywhere;
+}
+
+.rowState {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.rowAction {
+  grid-area: action;
+}
+
+.rowUnfold {
+  grid-area: unfold;
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1px solid var(--color-hairline);
+}
+
+// ---- The Difficulty mix ----
+
+.mix {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.mixTitle {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+}
+
+.mixWorkshop {
+  color: var(--color-text-muted);
+  font-weight: $font-weight-regular;
+}
+
+.mixSteppers {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.mixProblem {
+  color: var(--color-danger-text);
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+}
+
+.mixNote {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.mixActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+// ---- The running Question (from `lg`) ----
+
+.strip {
+  display: none;
+
+  @include up(lg) {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+    padding: $space-3 $space-4;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+    background: var(--color-surface-1);
+  }
+}
+
+// The Question Reveal in place of the countdown: a ✓ on the green tint, as big as the console's Ring.
+.revealedMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: $radius-pill;
+  background: var(--color-correct-tint);
+  color: var(--color-correct-text);
+}
+
+.stripText {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.stripMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1 $space-2;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.stripQuestion {
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+}
+
+// ---- The bottom bar (below `lg`) ----
+
+// Fixed to the foot of the page's column: beside the rail from `md` (or the open sidebar, when toggled).
+.bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  padding-bottom: max(#{$space-3}, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-surface-1);
+
+  @include up(md) {
+    inset-inline-start: $console-rail;
+
+    [data-toggled] & {
+      inset-inline-start: $console-sidebar;
+    }
+  }
+
+  @include up(lg) {
+    display: none;
+  }
+}
+
+// The Difficulty mix above the bar: it scrolls rather than leave the screen.
+.barMix {
+  max-height: calc(100dvh - 10rem);
+  overflow-y: auto;
+  padding-bottom: $space-3;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.barText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.barLabel {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+
+  @include truncate;
+}
+
+.barTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

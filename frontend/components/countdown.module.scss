@@ -35,6 +35,11 @@
     height: auto;
     font-size: u(8, $text: true);
   }
+
+  // A 2.75rem Ring (2.3em) on the console.
+  @include on-console {
+    font-size: 1.1875rem;
+  }
 }
 
 .hurry {

@@ -17,6 +17,17 @@ export function masterclassHref(masterclass: { id: number; status: MasterclassSt
   return masterclass.status === "Open" ? `${base}/live` : base;
 }
 
+/** The Live tab's query parameter that opens it with the Next Workshop's Difficulty mix unfolded. */
+export const START_SESSION_PARAM = "start";
+
+/**
+ * Where Start Session on the Overview leads: Live, with the Next Workshop's Difficulty mix already unfolded
+ * (the mix form exists only there).
+ */
+export function startSessionHref(masterclassId: number): string {
+  return `/host/masterclass/${masterclassId}/live?${START_SESSION_PARAM}=1`;
+}
+
 /** Why a tab does not apply to a Masterclass with this status; nothing when it does. */
 const DISABLED: Record<MasterclassStatus, Partial<Record<MasterclassTab, string>>> = {
   Draft: {
@@ -28,9 +39,10 @@ const DISABLED: Record<MasterclassStatus, Partial<Record<MasterclassTab, string>
 };
 
 /**
- * The tabs of a Masterclass's page, with `current` the one shown: Overview, Live (today's live screen) and
+ * The tabs of a Masterclass's page, with `current` the one shown: Overview, Live (the Host control screen) and
  * Results. Tabs that do not apply stay, disabled with their reason: Live on a Draft or Closed Masterclass,
- * Results on a Draft. Live has the live dot while the Masterclass is Open.
+ * Results on a Draft. A disabled tab can still be current: Live's address works on a Draft ("Not open yet") and
+ * on a Closed Masterclass (its final view). Live has the live dot while the Masterclass is Open.
  */
 export function masterclassTabs(masterclass: { id: number; status: MasterclassStatus }, current: MasterclassTab): TabItem[] {
   const base = `/host/masterclass/${masterclass.id}`;

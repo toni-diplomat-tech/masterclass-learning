@@ -126,3 +126,12 @@
 .skeletonHeader {
   max-width: 24rem;
 }
+
+// A header action only from `lg` (the Live tab's Projector screen, which the phone's bottom bar holds below).
+.wideOnly {
+  display: none;
+
+  @include up(lg) {
+    display: contents;
+  }
+}

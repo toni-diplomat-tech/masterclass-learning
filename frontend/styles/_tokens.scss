@@ -19,7 +19,7 @@ $radius-md: 0.875rem;
 $radius-lg: 1.25rem;
 $radius-pill: 999px;
 
-// Type scale (rem). The projector scales with the viewport instead: see the `projector-*` sizes.
+// Type scale (rem). The Projector screen sizes everything in its unit instead: see `u()` in _mixins.scss.
 $font-size-2xs: 0.75rem; // console table headers, tile labels, Pills, legends
 $font-size-xs: 0.8125rem;
 $font-size-sm: 0.875rem;
@@ -32,12 +32,6 @@ $font-size-4xl: 3.5rem;
 
 // The phone's Question text, fluid between small and large phones.
 $phone-size-question: clamp(#{$font-size-lg}, 5.5vw, #{$font-size-xl});
-
-$projector-size-body: clamp(1.25rem, 1.6vw, 2rem);
-$projector-size-option: clamp(1.5rem, 2.2vw, 2.75rem);
-$projector-size-question: clamp(2rem, 3.4vw, 4.25rem);
-$projector-size-countdown: clamp(3rem, 6vw, 7.5rem);
-$projector-size-code: clamp(4rem, 9vw, 11rem);
 
 $font-weight-regular: 400;
 $font-weight-medium: 500;
@@ -61,15 +55,11 @@ $breakpoints: (
 // Content widths.
 $width-phone: 28rem;
 $width-text: 42rem;
-$width-projector: 96rem;
 
 // Widths of pieces inside a screen.
-$width-panel: 36rem; // the start-Session panel beside the QR code
 $width-field: 12rem; // a Field's least share of an inline form row
-$width-number-input: 5rem; // a small number field in a table (the Difficulty mix)
-$width-leaderboard: 56rem; // the projector's Session and Masterclass leaderboards
 
-// The Countdown's ring on a phone (the projector sizes it from `$projector-size-countdown`).
+// The Countdown's ring on a phone (the Projector screen sizes it in units).
 $countdown-size: 4.5rem;
 $countdown-ring: 3px;
 

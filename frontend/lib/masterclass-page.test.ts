@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { WorkshopOverview } from "./courses";
 import type { MasterclassStatus } from "./domain";
-import { masterclassActions, masterclassHref, masterclassTabs, overviewSteps, sessionCount, type MasterclassProgress } from "./masterclass-page";
+import {
+  masterclassActions,
+  masterclassHref,
+  masterclassTabs,
+  overviewSteps,
+  sessionCount,
+  startSessionHref,
+  type MasterclassProgress,
+} from "./masterclass-page";
 
 const tabsOf = (status: MasterclassStatus) =>
   masterclassTabs({ id: 7, status }, "overview").map(({ label, disabled, live }) => ({ label, disabled: disabled !== undefined, live: live ?? false }));
@@ -44,6 +52,18 @@ describe("which tabs a Masterclass page has", () => {
       ["/host/masterclass/7/live", false],
       ["/host/masterclass/7/results", true],
     ]);
+  });
+
+  it("marks Live on a Closed Masterclass as current as well as disabled while its final view is shown", () => {
+    const [, live] = masterclassTabs({ id: 7, status: "Closed" }, "live");
+
+    expect(live).toMatchObject({ current: true, disabled: expect.any(String) });
+  });
+});
+
+describe("Start Session on the Overview", () => {
+  it("leads to Live with the Difficulty mix unfolded", () => {
+    expect(startSessionHref(7)).toBe("/host/masterclass/7/live?start=1");
   });
 });
 

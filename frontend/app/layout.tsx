@@ -18,8 +18,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Each area brings its own chrome: the Participant screens a PhoneShell, today's Host live screen the AppHeader, the
-// Projector screen its own frame, the Host console a sidebar.
+// Each area brings its own chrome: the Participant screens a PhoneShell, the Projector screen its own frame, the
+// Host console a sidebar.
 // The theme script sets data-theme before first paint (no flash), so <html> may differ from the server's.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
