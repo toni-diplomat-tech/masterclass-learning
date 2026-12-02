@@ -84,8 +84,9 @@ function NextBar({ p, m }: { p: P; m: Masterclass }) {
 // Filled by ../host-control: what the Live tab shows, and its page actions.
 type LiveSlots = { live?: ReactNode; actions?: ReactNode };
 
-export function VariantA({ p, runSheet = false, live, actions }: { p: P; runSheet?: boolean } & LiveSlots) {
-  const [rail, setRail] = useState(false);
+export function VariantA({ p, runSheet = false, live, actions, courses }: { p: P; runSheet?: boolean; courses?: ReactNode } & LiveSlots) {
+  // "auto" (#85): a rail from md to lg, open from lg; the toggle overrides it until a reload. `courses` is filled by ../courses.
+  const [rail, setRail] = useState<"auto" | "true" | "false">("auto");
   const [sheet, setSheet] = useState(false);
   const { open } = p;
   return (
@@ -121,17 +122,17 @@ export function VariantA({ p, runSheet = false, live, actions }: { p: P; runShee
           <div className={s.hideRail}>
             <ThemeToggle />
           </div>
-          <Btn kind="ghost" icon="exit" title="Log out">
+          <Btn kind="ghost" icon="exit" title="Log out" onClick={() => window.location.assign("/prototype/login")}>
             <em>Log out</em>
           </Btn>
           <span className={s.desktopOnly}>
-            <Btn kind="ghost" icon="rail" title="Collapse sidebar" onClick={() => setRail(!rail)} />
+            <Btn kind="ghost" icon="rail" title="Collapse sidebar" onClick={() => setRail(rail === "true" || (rail === "auto" && window.innerWidth < 1024) ? "false" : "true")} />
           </span>
         </footer>
       </aside>
       <main className={s.main}>
         {p.current && <MasterclassA p={p} m={p.current} runSheet={runSheet} live={live} actions={actions} />}
-        {!p.current && p.page === "courses" && <Courses />}
+        {!p.current && p.page === "courses" && (courses ?? <Courses />)}
         {!p.current && p.page !== "courses" && <ListA p={p} />}
       </main>
       {p.creating && (

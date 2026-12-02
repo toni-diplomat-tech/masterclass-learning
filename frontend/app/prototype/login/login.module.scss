@@ -1,0 +1,80 @@
+// PROTOTYPE, throwaway.
+@use "design" as *;
+
+@mixin terminal-grid {
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--color-primary) 10%, transparent), transparent 50%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--color-border) 35%, transparent) 0 1px, transparent 1px 2.5rem),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--color-border) 35%, transparent) 0 1px, transparent 1px 2.5rem),
+    var(--color-bg);
+}
+
+.root.root main { max-width: none; }
+.root { min-height: 100dvh; a { text-underline-offset: 3px; } }
+
+.column { width: 100%; max-width: 22.5rem; display: flex; flex-direction: column; gap: $space-5; }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  label { font-weight: $font-weight-medium; }
+  input { min-height: $control-height; font-size: $font-size-base; }
+  input[aria-invalid] { border-color: var(--color-danger); }
+  button { min-height: $control-height !important; margin-top: $space-2; }
+}
+
+.join { color: var(--color-text-muted); }
+.theme { width: 100%; max-width: 22.5rem; }
+
+.bScreen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-5;
+  padding: $space-6 $space-4 8rem;
+}
+
+.bare, .card { display: flex; flex-direction: column; gap: $space-4; }
+.card { padding: $space-5; border: 1px solid var(--color-border); border-radius: $radius-sm; background: var(--color-surface-1); }
+.grid { @include terminal-grid; }
+
+.aScreen { flex: 1; display: flex; flex-direction: column; @include up(lg) { flex-direction: row; } }
+
+.aBrand {
+  @include terminal-grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: $space-5;
+  padding: $space-6;
+  @include up(lg) { flex: 1; }
+}
+
+.aPitch { color: var(--color-text) !important; font-size: $font-size-3xl; font-weight: 800; line-height: 1.1; @include up(lg) { font-size: $font-size-4xl; } }
+.aPanel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: $space-5; padding: $space-6 $space-4; }
+
+.cScreen {
+  flex: 1;
+  position: relative;
+  display: flex;
+  i { display: block; border-radius: $radius-sm; background: var(--color-surface-2); }
+  aside { display: none; width: 260px; padding: $space-4; border-right: 1px solid var(--color-border); i { height: 2rem; margin-bottom: $space-2; } @include up(md) { display: block; } }
+}
+
+.cGhost { flex: 1; padding: $space-5; i { height: 3rem; margin-bottom: $space-3; } }
+
+.cBar {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: min(26.25rem, 100%);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+  padding: $space-6 $space-5;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+}

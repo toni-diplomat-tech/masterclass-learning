@@ -252,6 +252,7 @@
     svg { flex: none; }
   }
   button:hover, button[aria-current] { background: var(--color-surface-2); }
+  button[aria-current] { box-shadow: inset 2px 0 0 var(--color-text); }
 }
 
 .main {
@@ -399,13 +400,14 @@
 
 .aShell[data-sheet="true"] .aSide { display: flex; position: fixed; inset: 0 auto 0 0; z-index: 40; }
 
-.aShell[data-rail="true"] .aSide {
-  @include up(md) {
-    width: 57px;
-    padding-inline: 8px;
-    em, h4, .hideRail, .liveDot { display: none; }
-  }
+@mixin rail {
+  width: 57px;
+  padding-inline: 8px;
+  em, h4, .hideRail, .liveDot { display: none; }
 }
+
+.aShell[data-rail="true"] .aSide { @include up(md) { @include rail; } }
+.aShell[data-rail="auto"] .aSide { @media (40rem <= width < 64rem) { @include rail; } }
 
 .hideRail { width: 100%; }
 .desktopOnly { display: none; @include up(md) { display: inline; } }

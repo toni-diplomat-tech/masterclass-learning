@@ -1,0 +1,372 @@
+// PROTOTYPE, throwaway. The --color-* values below are the new tokens #85 decided, local until they land.
+@use "design" as *;
+
+@mixin compact { @media (min-width: 40rem) and (pointer: fine) { @content; } }
+
+.root {
+  main { max-width: 90rem; }
+
+  --color-hairline: light-dark(#e4e3de, #26262b);
+  --color-danger: light-dark(#c8101a, #e0161e);
+  --color-danger-text: light-dark(#b00e17, #ff5c61);
+  --color-danger-tint: light-dark(#fbe6e6, #2c1416);
+  --color-warning: light-dark(#a86200, #f2b441);
+  --color-warning-text: light-dark(#7d4b00, #f5c25c);
+  --color-warning-tint: light-dark(#fbf0da, #2a2111);
+  --color-correct-tint: light-dark(#e1f3e7, #11281a);
+
+  main, [role="dialog"] {
+    button, summary { min-height: $control-height; @include compact { min-height: 2.25rem; } }
+    .protoPick { min-height: 0; }
+  }
+  summary { @include focus-ring; }
+}
+
+.hidden { @include visually-hidden; }
+
+// ---- Import flow ----
+
+.flow { display: flex; flex-direction: column; gap: $space-4; min-width: 0; }
+
+.wideFlow {
+  @extend .flow;
+  @include up(lg) { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: start; }
+}
+
+.fileField { display: flex; flex-direction: column; gap: 6px; label { font-weight: $font-weight-medium; } }
+
+.fileBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: 5rem;
+  padding: $space-3 $space-4;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: $radius-sm;
+  color: var(--color-text-muted);
+
+  span { display: flex; flex-direction: column; min-width: 0; }
+  b { color: var(--color-text); overflow-wrap: anywhere; }
+  svg { flex: none; }
+
+  // The real input covers the box, so a dropped file lands on it.
+  input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  input:disabled { cursor: default; }
+
+  &:hover:not(:has(input:disabled)) { background: var(--color-surface-2); }
+  &:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  &[data-chosen="true"] { border-style: solid; }
+  &[data-invalid="true"] { border-color: var(--color-danger); }
+}
+
+.fieldError { color: var(--color-danger-text) !important; overflow-wrap: anywhere; }
+
+.note {
+  display: flex;
+  gap: $space-2;
+  padding: $space-3;
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: $radius-sm;
+  background: var(--color-surface-2);
+  overflow-wrap: anywhere;
+
+  svg { flex: none; margin-top: 2px; }
+  > div { min-width: 0; }
+
+  &[data-tone="error"] { border-color: var(--color-danger); background: var(--color-danger-tint); svg { color: var(--color-danger-text); } }
+  &[data-tone="warning"] { border-color: var(--color-warning); background: var(--color-warning-tint); svg { color: var(--color-warning); } }
+  &[data-tone="success"] { border-color: var(--color-correct); background: var(--color-correct-tint); svg { color: var(--color-correct-text); } }
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+
+  table { border: 1px solid var(--color-border); border-radius: $radius-sm; border-collapse: separate; border-spacing: 0; }
+  th, td { padding: $space-2 $space-3; border-bottom: 1px solid var(--color-hairline); }
+  td, thead th { text-align: right; }
+  thead th { font-size: 12px; }
+  tbody th { font-weight: 400; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  td[data-changed="true"] { font-weight: 700; }
+}
+
+.previewTitle { display: flex; flex-direction: column; b { font-size: $font-size-base; } code { color: var(--color-text-muted); font-size: $font-size-xs; letter-spacing: 0; overflow-wrap: anywhere; } }
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: $space-3;
+  > :first-child { align-self: stretch; }
+
+  ol {
+    align-self: stretch;
+    padding: 0;
+    list-style: none;
+    counter-reset: problem;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+  }
+
+  li {
+    display: flex;
+    gap: $space-3;
+    padding: $space-2 $space-3;
+    overflow-wrap: anywhere;
+    counter-increment: problem;
+    &::before { content: counter(problem); flex: 0 0 1.25rem; color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+    & + li { border-top: 1px solid var(--color-hairline); }
+  }
+
+  ol[data-single="true"] li::before { content: none; }
+}
+
+.done { display: flex; flex-direction: column; gap: $space-4; }
+
+.changes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-2;
+  div { padding: $space-2 $space-3; border: 1px solid var(--color-border); border-radius: $radius-sm; }
+  dt { color: var(--color-text-muted); font-size: 12px; }
+  dd { font-size: $font-size-lg; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: $radius-pill;
+  @include motion { animation: spin 0.8s linear infinite; }
+}
+
+@keyframes spin { to { rotate: 360deg; } }
+
+.drawer {
+  outline: none;
+  padding: 0;
+  gap: 0;
+  > header { display: flex; justify-content: space-between; align-items: center; padding: $space-4 $space-5 $space-2; }
+  > div { padding: $space-3 $space-5; }
+  > footer { display: flex; gap: $space-2; padding: $space-3 $space-5; border-top: 1px solid var(--color-border); }
+}
+
+.drawerScroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+// ---- States ----
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-7 $space-4;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: $radius-sm;
+  text-align: center;
+  button { margin-top: $space-2; }
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  i { height: 2.75rem; border-radius: $radius-sm; background: var(--color-surface-2); }
+}
+
+// ---- A ----
+
+.grouped { tbody tr { cursor: default; } .groupRow th { font-weight: 600; } .groupRow { background: var(--color-surface-2); } }
+
+// ---- B ----
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  > span { padding: 2px 8px; border-radius: $radius-pill; background: var(--color-surface-2); }
+  > span[data-level="medium"] { background: var(--color-surface-3); }
+  > span[data-level="hard"] { background: var(--color-primary); color: var(--color-on-primary); }
+}
+
+.tileB {
+  padding: $space-3;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  summary { display: flex; flex-direction: column; gap: $space-2; cursor: pointer; }
+  ul { margin-top: $space-3; padding: 0; list-style: none; }
+}
+
+// ---- C ----
+
+.split { display: flex; flex-direction: column; gap: $space-5; @include up(lg) { flex-direction: row; align-items: start; } }
+
+.pickList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  @include up(lg) { flex: 0 0 17.5rem; }
+  button { display: flex; flex-direction: column; padding: $space-3; border: 1px solid var(--color-border); border-radius: $radius-sm; background: none; text-align: left; }
+  button[aria-current] { background: var(--color-surface-2); border-left: 2px solid var(--color-text); }
+}
+
+.splitBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: $space-4; }
+
+.matrix {
+  th small { display: block; font-weight: 400; }
+  td, thead th { text-align: center; }
+  td { position: relative; width: 5rem; height: 4rem; vertical-align: middle; }
+  svg { position: absolute; inset: 0; margin: auto; fill: var(--color-surface-3); }
+  td b { position: relative; }
+}
+
+.steps {
+  display: flex;
+  gap: $space-4;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  li[aria-current] { color: var(--color-text); font-weight: 600; border-bottom: 2px solid var(--color-primary); }
+}
+
+// ---- D ----
+
+.courseTable {
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--color-surface-1);
+  overflow: hidden;
+
+  th, td { padding: $space-3; border-bottom: 1px solid var(--color-hairline); }
+  td, thead th:not(:first-child) { text-align: right; white-space: nowrap; }
+  thead th { font-size: 12px; background: var(--color-surface-2); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  tbody th button { text-align: left; min-height: 0 !important; }
+
+  // The link covers its row, so the whole row opens the Course.
+  tbody tr { position: relative; }
+  tbody th button::after { content: ""; position: absolute; inset: 0; }
+  tbody tr:hover { background: var(--color-surface-2); }
+
+  // Phones: one strip per Course, every count with its name. Nothing scrolls sideways.
+  @media (width < 64rem) {
+    display: block;
+    thead { @include visually-hidden; }
+    tbody { display: block; }
+    tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); @include up(md) { grid-template-columns: repeat(7, minmax(0, 1fr)); } gap: $space-3 $space-2; padding: $space-4; }
+    tbody tr + tr { border-top: 1px solid var(--color-border); }
+    tbody th { grid-column: 1 / -1; }
+    tbody th, td { padding: 0; border: 0; }
+    td { text-align: left; font-weight: 600; }
+    td:last-child { display: none; @include up(md) { display: block; } }
+    td::before { content: attr(data-label); display: block; color: var(--color-text-muted); font-size: 12px; font-weight: 400; }
+  }
+}
+
+.gap { display: flex; align-items: center; gap: $space-1; margin-top: 2px; color: var(--color-warning-text); font-size: 12px; font-weight: 400; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-3;
+  div { display: flex; flex-direction: column; padding: $space-3; border: 1px solid var(--color-border); border-radius: $radius-sm; background: var(--color-surface-1); }
+  span { color: var(--color-text-muted); font-size: 12px; }
+  b { font-size: $font-size-lg; font-variant-numeric: tabular-nums; @include up(lg) { font-size: $font-size-xl; } }
+}
+
+.workshops {
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  background: var(--color-surface-1);
+  overflow: hidden;
+
+  details + details { border-top: 1px solid var(--color-border); }
+  summary { cursor: pointer; list-style: none; &:hover { background: var(--color-surface-2); } &:focus-visible { outline-offset: -3px; } }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary .workshopName > svg { rotate: 90deg; }
+  ul { padding: 0; list-style: none; background: var(--color-bg); border-top: 1px solid var(--color-hairline); }
+  li + li { border-top: 1px solid var(--color-hairline); }
+
+  summary, li, .levelHead {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: $space-2 $space-4;
+    padding: $space-3;
+    > :first-child { grid-column: 1 / -1; }
+    @include up(md) { grid-template-columns: minmax(0, 1fr) repeat(3, 4rem); > :first-child { grid-column: auto; } }
+    @include up(lg) { grid-template-columns: minmax(0, 1fr) repeat(3, 7rem); }
+  }
+
+  li { row-gap: 0; padding-block: $space-1 $space-2; padding-left: 2.125rem; }
+
+  li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    min-height: $control-height;
+    color: var(--color-text);
+    text-decoration: none;
+    &:hover { text-decoration: underline; }
+    svg { flex: none; color: var(--color-text-muted); }
+    @include compact { min-height: 1.75rem; }
+  }
+
+  .levelHead {
+    display: none;
+    padding-block: $space-2;
+    background: var(--color-surface-2);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: $font-weight-medium;
+    @include up(md) { display: grid; }
+  }
+}
+
+.workshopName { display: flex; align-items: center; gap: $space-2; min-width: 0; > svg { flex: none; color: var(--color-text-muted); } > span { display: flex; flex-direction: column; } }
+
+.level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 6px;
+  font-variant-numeric: tabular-nums;
+  em { color: var(--color-text-muted); font-size: 12px; @include up(md) { @include visually-hidden; } }
+  svg { grid-column: 1 / -1; }
+  &[data-zero="true"] b { color: var(--color-text-muted); font-weight: 400; }
+}
+
+.meter { width: 100%; height: 4px; border-radius: 2px; rect { fill: var(--color-surface-3); } rect + rect { fill: var(--color-text-muted); } }
+
+// ---- Prototype bits: not part of the design ----
+
+.protoPick { align-self: start; border: 1px dashed #7c3aed; border-radius: 4px; background: none; color: light-dark(#6d28d9, #c4b5fd); font-size: 12px; }
+
+.protoBar {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #5b21b6;
+  color: #fff;
+  button, select { min-height: 26px; padding: 0 8px; border: 0; border-radius: 99px; background: #7c3aed; color: #fff; font-size: 12px; }
+}

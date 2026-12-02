@@ -69,7 +69,7 @@ export function tabAvailable(m: Masterclass, tab: Tab): boolean {
   return tab === "overview" || m.status !== "Draft";
 }
 
-export function usePrototype() {
+export function usePrototype(home: "masterclasses" | "courses" = "masterclasses") {
   const params = useSearchParams();
   const [masterclasses, setMasterclasses] = useState(SEED);
   // Closed while its Live tab was up: the final snapshot stays on screen until the Host leaves it.
@@ -97,7 +97,7 @@ export function usePrototype() {
     open: masterclasses.find((m) => m.status === "Open") ?? null,
     current,
     tab,
-    page: params.get("page") === "courses" ? "courses" : "masterclasses",
+    page: (params.get("page") ?? home) === "courses" ? "courses" : "masterclasses",
     creating: params.get("new") === "1",
     variant: params.get("variant") ?? "D",
     accent: params.get("accent") ?? "red",
@@ -108,15 +108,15 @@ export function usePrototype() {
       setJustClosed(id);
       patch(id, { status: "Closed" });
     },
-    toList: () => go({ m: null, tab: null, page: null, new: null }),
-    toCourses: () => go({ m: null, tab: null, page: "courses", new: null }),
+    toList: () => go({ m: null, tab: null, page: "masterclasses", new: null, course: null, import: null }),
+    toCourses: () => go({ m: null, tab: null, page: "courses", new: null, course: null, import: null }),
     show(id: number, to?: Tab) {
       // D: from the list, an Open Masterclass lands on Live.
       const isOpen = masterclasses.some((m) => m.id === id && m.status === "Open");
       const landing: Tab = isOpen ? "live" : "overview";
       go({ m: String(id), tab: to ?? landing, page: null, new: null });
     },
-    startNew: () => go({ new: "1", m: null, page: null }),
+    startNew: () => go({ new: "1", m: null, page: "masterclasses" }),
     cancelNew: () => go({ new: null }),
     create(name: string, course: string) {
       const id = Math.max(0, ...masterclasses.map((m) => m.id)) + 1;

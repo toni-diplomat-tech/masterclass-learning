@@ -20,6 +20,12 @@ const PATHS = {
   pulse: "M3 12h4l3-8 4 16 3-8h4",
   bars: "M5 20V10M12 20V4M19 20v-7",
   minus: "M6 12h12",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4",
+  alert: "M12 4l9 16H3zM12 10v4M12 17v.5",
+  copy: "M8 8h12v12H8zM16 8V4H4v12h4",
+  close: "M6 6l12 12M18 6L6 18",
+  down: "M5 9l7 7 7-7",
   exit: "M10 4H4v16h6M15 8l4 4-4 4M19 12H9",
 };
 export type IconName = keyof typeof PATHS;
