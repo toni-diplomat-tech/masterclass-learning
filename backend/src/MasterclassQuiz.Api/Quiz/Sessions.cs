@@ -49,8 +49,9 @@ public sealed record QuestionOption(int Position, string Text);
 /// <summary>
 /// A revealed Question (the <c>QuestionRevealed</c> message): the Question as it ran, its correct option,
 /// how many Participants chose each option, how many answered and how many were Timed out.
-/// <see cref="LastQuestion"/>: no Question of the Session follows, so the Session ends after the pause.
-/// <see cref="ServerNow"/> is the server's UTC time when this was read, so a client can correct its clock.
+/// <see cref="PauseEndsAt"/> is when the reveal pause after it ends (UTC): then the next Question starts, or
+/// the Session ends. <see cref="LastQuestion"/>: no Question of the Session follows, so the Session ends
+/// after the pause. <see cref="ServerNow"/> is the server's UTC time when this was read, so a client can correct its clock.
 /// </summary>
 public sealed record QuestionRevealed(
     int MasterclassId,
@@ -67,6 +68,7 @@ public sealed record QuestionRevealed(
     int Answered,
     int TimedOut,
     DateTime RevealedAt,
+    DateTime PauseEndsAt,
     bool LastQuestion)
 {
     /// <summary>The server's UTC time when this was read, so a client can tell its clock's offset from the server's.</summary>

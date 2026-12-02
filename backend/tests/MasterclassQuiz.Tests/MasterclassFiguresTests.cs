@@ -6,7 +6,7 @@ namespace MasterclassQuiz.Tests;
 
 /// <summary>
 /// The figures of a Masterclass in its read: how many Workshops it has (the "7" of "5 / 7", dbo.MasterclassWorkshops)
-/// and its Accuracy over ended Sessions (dbo.Accuracy summed, then rounded).
+/// and its Accuracy over ended Sessions (dbo.Accuracy summed, then rounded), and the Difficulty mix of its latest Session.
 /// </summary>
 [Collection(nameof(SqlServerCollection))]
 public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
@@ -145,6 +145,28 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         Assert.Equal((2, new Accuracy(2, 3, 67)), (listed.Workshops, listed.Accuracy));
     }
 
+    [Fact]
+    public async Task The_read_has_no_last_mix_before_the_first_session_then_the_mix_asked_for_in_the_latest_session()
+    {
+        var (_, meeting) = await OpenMeetingAsync();
+        Assert.Null((await ReadAsync(meeting.MasterclassId)).LastMix);
+
+        // The Workshop has 3 Easy Questions only: the Medium one asked for is filled with an Easy one, but the
+        // mix asked for is what the Host set.
+        var first = await meeting.StartSessionAsync(new DifficultyCounts(2, 1, 0));
+        Assert.Equal(new DifficultyCounts(2, 1, 0), (await ReadAsync(meeting.MasterclassId)).LastMix);
+
+        await meeting.FinishSessionAsync(first, []);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var nextWorkshopId = (await ReadAsync(meeting.MasterclassId)).NextWorkshopId!.Value;
+        var second = await Engine.StartSessionAsync(meeting.MasterclassId, nextWorkshopId, new DifficultyCounts(1, 0, 0));
+        Assert.Empty(second.Problems);
+
+        var read = await ReadAsync(meeting.MasterclassId);
+        Assert.Equal(new DifficultyCounts(1, 0, 0), read.LastMix);
+        Assert.Equal(read.LastMix, (await Engine.ListMasterclassesAsync()).Single(m => m.Id == meeting.MasterclassId).LastMix);
+    }
+
     private static JsonObject IntegrationTests() => new()
     {
         ["slug"] = "integration-tests",
@@ -191,9 +213,9 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         public async Task RunSessionAsync(Dictionary<string, Func<string, int?>> answers) =>
             await FinishSessionAsync(await StartSessionAsync(), answers);
 
-        public async Task<StartedSession> StartSessionAsync()
+        public async Task<StartedSession> StartSessionAsync(DifficultyCounts? mix = null)
         {
-            var started = await Test.Engine.StartSessionAsync(MasterclassId, WorkshopId, new DifficultyCounts(3, 0, 0));
+            var started = await Test.Engine.StartSessionAsync(MasterclassId, WorkshopId, mix ?? new DifficultyCounts(3, 0, 0));
             Assert.Empty(started.Problems);
             return started.Session!;
         }

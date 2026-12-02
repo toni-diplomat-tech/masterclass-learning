@@ -19,7 +19,8 @@ public enum MasterclassStatus
 /// <see cref="RunningWorkshopId"/> is the Workshop whose Session is running; null between Sessions.
 /// <see cref="Workshops"/> is how many Workshops the Masterclass has: those with a Session in it plus the current
 /// ones, or once Closed the ones current when it closed (the "7" of "5 / 7"). <see cref="Accuracy"/> is over every
-/// Participant's Answers in its ended Sessions; null when there is none to count.
+/// Participant's Answers in its ended Sessions; null when there is none to count. <see cref="LastMix"/> is the
+/// Difficulty mix the Host asked for in its latest Session; null before its first Session.
 /// </summary>
 public sealed record MasterclassOverview(
     int Id,
@@ -36,7 +37,8 @@ public sealed record MasterclassOverview(
     IReadOnlyList<int> WorkshopIdsWithSession,
     int? RunningWorkshopId,
     int Workshops,
-    Accuracy? Accuracy);
+    Accuracy? Accuracy,
+    DifficultyCounts? LastMix);
 
 /// <summary>The created Masterclass, or every reason it wasn't created (then <see cref="Masterclass"/> is null).</summary>
 public sealed record MasterclassCreateResult(MasterclassOverview? Masterclass, IReadOnlyList<string> Problems)

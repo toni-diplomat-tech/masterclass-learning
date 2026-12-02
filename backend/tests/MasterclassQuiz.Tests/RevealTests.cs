@@ -55,6 +55,30 @@ public sealed class RevealTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task The_reveal_says_when_the_configured_reveal_pause_ends_also_when_read_again()
+    {
+        var engine = new QuizEngine(sqlServer.Connection, _time, settings: new QuizSettings
+        {
+            TimeLimitSeconds = new TimeLimitSeconds { Easy = 3 },
+            RevealPauseSeconds = 7.5,
+        });
+        var session = await RunningSessionFixture.StartAsync(engine, sqlServer.Connection, _time, participants: 1, easy: 2);
+        await engine.RunOutQuestionTimeAsync(_time, session.SessionId);
+
+        var revealed = await engine.RevealQuestionAsync(session.SessionId);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        var readAgain = await engine.GetCurrentStateAsync(session.MasterclassId, null);
+
+        Assert.NotNull(revealed);
+        Assert.Equal(revealed.RevealedAt.AddMilliseconds(7_500), revealed.PauseEndsAt);
+        Assert.Equal(DateTimeKind.Utc, revealed.PauseEndsAt.Kind);
+        Assert.Equal(revealed.PauseEndsAt, readAgain!.Revealed!.PauseEndsAt);
+        Assert.Null((await engine.AdvanceSessionAsync(session.SessionId)).Started);
+        _time.Advance(revealed.PauseEndsAt - _time.GetUtcNow().UtcDateTime);
+        Assert.NotNull((await engine.AdvanceSessionAsync(session.SessionId)).Started);
+    }
+
+    [Fact]
     public async Task A_re_import_while_a_question_runs_changes_neither_its_options_nor_its_correct_option()
     {
         var session = await RunningSessionFixture.StartAsync(Engine, sqlServer.Connection, _time, participants: 2, easy: 1);
