@@ -49,7 +49,7 @@ const WORKSHOP_COLUMNS: Column<WorkshopOverview>[] = [
 function Course({ course }: { course: CourseOverview }) {
   return (
     <article data-testid="course" className={styles.section}>
-      <h2 className={styles.sectionTitle}>{course.title}</h2>
+      <h2>{course.title}</h2>
       <DataTable
         rows={course.workshops}
         rowKey={(workshop) => workshop.id}

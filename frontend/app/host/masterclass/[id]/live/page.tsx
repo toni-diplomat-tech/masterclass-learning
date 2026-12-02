@@ -86,6 +86,7 @@ async function OpenProjector({ masterclass }: { masterclass: MasterclassOverview
             action={closeMasterclassAction.bind(null, masterclass.id)}
             confirmation={CLOSE_MASTERCLASS}
             label="Close Masterclass"
+            icon="power"
             pendingLabel="Closing…"
             triggerTestId="close-masterclass"
             feedbackTestIds={{ refused: "close-masterclass-problems" }}

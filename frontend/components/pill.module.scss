@@ -10,6 +10,42 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
+
+  // The console: sentence case, 12px medium, room for the mark.
+  @include on-console {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-medium;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+// The mark is the console's.
+.mark {
+  display: none;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: $radius-pill;
+
+  @include on-console {
+    display: block;
+  }
+}
+
+.dot {
+  background: currentColor;
+
+  // Forced colours drop the fill: keep it as a ring.
+  border: 1px solid currentColor;
+}
+
+.ring {
+  border: 1px dashed currentColor;
 }
 
 .neutral {
@@ -20,6 +56,11 @@
 .success {
   background: var(--color-correct);
   color: var(--color-on-correct);
+
+  @include on-console {
+    background: var(--color-correct-tint);
+    color: var(--color-correct-text);
+  }
 }
 
 // Closed: no fill, a grey outline and muted text, so it reads as done rather than waiting (Draft).

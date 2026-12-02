@@ -1,7 +1,10 @@
 import type { HTMLAttributes } from "react";
 import styles from "./card.module.scss";
 
-/** A raised surface. `glass` makes it frosted (sheets over content); `padded={false}` for tables. */
+/**
+ * A raised surface (on the console: 8px corners, a border, no shadow). `glass` makes it frosted (sheets over
+ * content; plain on the console); `padded={false}` for tables.
+ */
 export function Card({
   glass = false,
   padded = true,

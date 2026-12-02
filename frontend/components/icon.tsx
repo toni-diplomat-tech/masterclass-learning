@@ -1,0 +1,43 @@
+import styles from "./icon.module.scss";
+
+// Hand-drawn 24×24 strokes, one map for the whole app. Add a name only when a screen uses it.
+const PATHS = {
+  alert: "M10.3 4.2a2 2 0 0 1 3.4 0l7.5 13a2 2 0 0 1-1.7 3H4.5a2 2 0 0 1-1.7-3zM12 9.5v4M12 17h.01",
+  "arrow-right": "M5 12h14M13 6l6 6-6 6",
+  book: "M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5M9 8h7",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  error: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7.5v5.5M12 16.5h.01",
+  info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v5.5M12 7.5h.01",
+  monitor: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 20h8M12 16v4",
+  moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  power: "M12 3v9M7.5 5.6a8 8 0 1 0 9 0",
+  sun: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+export type IconSize = 16 | 20;
+
+/**
+ * A line icon in `currentColor`, always `aria-hidden`: the words beside it (or the control's `aria-label`)
+ * carry the meaning. `size` 16 (in text and controls) or 20 (on its own).
+ */
+export function Icon({ name, size = 16, className }: { name: IconName; size?: IconSize; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={[styles.icon, className].filter(Boolean).join(" ")}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

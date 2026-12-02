@@ -42,7 +42,7 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
         title={`Results · ${results.masterclassName}`}
       />
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Sessions</h2>
+        <h2>Sessions</h2>
         {results.sessions.length === 0 ? (
           <EmptyState testId="no-sessions">No Session has run yet.</EmptyState>
         ) : (
@@ -96,7 +96,7 @@ function RecapLink({ participant }: { participant: ParticipantResult }) {
 function Participants({ participants }: { participants: ParticipantResult[] }) {
   return (
     <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>Participants</h2>
+      <h2>Participants</h2>
       <DataTable
         rows={participants}
         rowKey={(participant) => participant.participantId}
