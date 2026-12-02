@@ -97,13 +97,6 @@
   @include mono;
 }
 
-.scoreLine {
-  font-size: $font-size-lg;
-  text-align: center;
-
-  @include mono;
-}
-
 .recap {
   display: flex;
   flex-direction: column;

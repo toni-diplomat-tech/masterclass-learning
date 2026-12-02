@@ -1,4 +1,4 @@
-// Shared by the phone and the projector: the live Question and its reveal.
+// The projector's live Question and its reveal (the phone has its own).
 @use "design" as *;
 
 .question {
@@ -33,9 +33,4 @@
 
 .footer {
   color: var(--color-text-muted);
-}
-
-// The phone's result on reveal, for screen readers: the tiles' colours show it.
-.srOnly {
-  @include visually-hidden;
 }

@@ -5,26 +5,13 @@ import { QuestionChips } from "./question-chips";
 import styles from "./quiz.module.scss";
 
 /**
- * A revealed Question on the projector: its chips on top, then its text, options and counts
- * (`RevealedQuestionOptions`). The phone pins its own meta row instead.
+ * A revealed Question on the projector: its chips on top, then its text and options with the correct one
+ * marked and how many chose each, how many answered or were Timed out, and what comes next. The phone has its own.
  */
 export function RevealedQuestion({ revealed }: { revealed: QuestionRevealed }) {
   return (
     <section data-testid="revealed" className={styles.question}>
       <QuestionChips question={revealed} />
-      <RevealedQuestionOptions revealed={revealed} />
-    </section>
-  );
-}
-
-/**
- * A revealed Question's text and options, on the projector or a phone (the surface its Page declares): the
- * correct option marked, the phone's own wrong pick (`chosen`) kept selected, how many chose each option, and
- * how many answered or were Timed out.
- */
-export function RevealedQuestionOptions({ revealed, chosen = null }: { revealed: QuestionRevealed; chosen?: number | null }) {
-  return (
-    <>
       <h2 className={styles.questionText}>{revealed.text}</h2>
       <OptionTiles>
         {revealed.options.map((option) => {
@@ -35,7 +22,7 @@ export function RevealedQuestionOptions({ revealed, chosen = null }: { revealed:
               testId="revealed-option"
               correct={correct}
               position={option.position}
-              state={correct ? "correct" : option.position === chosen ? "selected" : "wrong"}
+              state={correct ? "correct" : "wrong"}
               count={option.answers}
             >
               {option.text}
@@ -47,6 +34,6 @@ export function RevealedQuestionOptions({ revealed, chosen = null }: { revealed:
         {revealed.answered} answered · {revealed.timedOut} timed out
       </Hint>
       <Hint>{revealed.lastQuestion ? "That was the last Question." : "The next Question starts in a moment…"}</Hint>
-    </>
+    </section>
   );
 }

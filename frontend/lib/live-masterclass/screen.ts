@@ -94,7 +94,6 @@ function scoreOf(leaderboard: SessionLeaderboard | null, participantId: number |
   if (!leaderboard || !me) return null;
   return {
     points: me.points,
-    questionPoints: me.questionPoints,
     rank: me.rank,
     of: leaderboard.entries.length,
     final: sessionOver || leaderboard.ended,

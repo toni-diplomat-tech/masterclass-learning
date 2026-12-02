@@ -109,7 +109,7 @@ export type Connection = "connecting" | "live" | "reconnecting" | "lost";
  * A Participant's place on the shown Session leaderboard: the Session's points so far, those the latest
  * revealed Question earned, and their rank of everyone on it. `final` once the Session has ended.
  */
-export type Score = { points: number; questionPoints: number; rank: number; of: number; final: boolean };
+export type Score = { points: number; rank: number; of: number; final: boolean };
 
 /** What a phone shows. Copy is ready to render. */
 export type PhoneScreen =

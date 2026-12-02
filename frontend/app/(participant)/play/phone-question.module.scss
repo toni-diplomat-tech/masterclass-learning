@@ -1,0 +1,26 @@
+// The phone's running and revealed Question, under its pinned meta row (the projector has its own).
+@use "design" as *;
+
+.question {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.questionText {
+  // Scales with the phone's width, so a typical Question and its options fit without scrolling.
+  font-size: $phone-size-question;
+  font-weight: $font-weight-black;
+}
+
+.footer {
+  color: var(--color-text-muted);
+}
+
+// The result on reveal, for screen readers: the tiles' colours show it.
+.srOnly {
+  @include visually-hidden;
+}

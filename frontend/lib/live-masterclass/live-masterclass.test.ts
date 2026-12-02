@@ -509,7 +509,7 @@ describe("the phone's screen", () => {
       revealed: revealed(q, 1),
       chosen: 1,
       result: { text: "Correct", tone: "correct" },
-      score: { points: 30, questionPoints: 10, rank: 2, of: 2, final: false },
+      score: { points: 30, rank: 2, of: 2, final: false },
     });
   });
 
@@ -590,7 +590,7 @@ describe("the phone's screen", () => {
     expect(store.getSnapshot().screen).toEqual({
       kind: "waiting",
       sessionOver: true,
-      score: { points: 25, questionPoints: 5, rank: 2, of: 2, final: true },
+      score: { points: 25, rank: 2, of: 2, final: true },
       recapLink: true,
     });
   });
