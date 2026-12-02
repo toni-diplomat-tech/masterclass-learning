@@ -27,10 +27,11 @@ services:
     image: caddy:2
     environment:
       DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    # Only Cloudflare's proxy connects (the VPS firewall allows its ranges); it speaks TCP to the
+    # origin, so HTTP/3 (UDP 443) is not published.
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Certificates live here: keep the volume so a restart doesn't request new ones.

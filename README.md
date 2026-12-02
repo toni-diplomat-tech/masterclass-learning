@@ -42,7 +42,7 @@ dotnet test backend/MasterclassQuiz.slnx
 
 ## Deploy
 
-Production is one Hetzner VPS: a CX23 or another x86 plan, because SQL Server does not run on the Arm (CAX) plans. On the VPS, `docker-compose.prod.yml` is layered on `docker-compose.yml`. It adds Caddy (automatic HTTPS for the Host's domain, the only service with published ports), drops the local default passwords and restarts services after a reboot. SQL Server runs as Express with its memory capped at 2 GB (`MSSQL_MEMORY_LIMIT_MB`), and the server gets a 2 GB swap file (`deploy/setup-swap.sh`).
+Production is one Hetzner VPS: a CX23 or another x86 plan, because SQL Server does not run on the Arm (CAX) plans. On the VPS, `docker-compose.prod.yml` is layered on `docker-compose.yml`. It adds Caddy (automatic HTTPS for the Host's domain, the only service with published ports), drops the local default passwords and restarts services after a reboot. Visitors arrive through Cloudflare's proxy, and the VPS firewall lets only Cloudflare reach ports 80 and 443 (ADR 0005). SQL Server runs as Express with its memory capped at 2 GB (`MSSQL_MEMORY_LIMIT_MB`), and the server gets a 2 GB swap file (`deploy/setup-swap.sh`).
 
 The first deploy, and any redeploy, is one command run from the repo root in Git Bash:
 
