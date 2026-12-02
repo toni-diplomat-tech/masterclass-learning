@@ -1,115 +1,233 @@
-// The Host console shell: a sidebar from `lg` up, a top bar on phones and tablets.
+// The Host console shell: a sidebar, open from `lg` and an icon rail from `md` to `lg` (the toggle flips
+// either), and below `md` a top bar whose menu button opens the same sidebar in a Drawer.
+@use "sass:map";
 @use "design" as *;
+
+$md: map.get($breakpoints, md);
+$lg: map.get($breakpoints, lg);
 
 .shell {
   flex: 1;
   display: flex;
   flex-direction: column;
 
-  @include up(lg) {
+  @include up(md) {
     flex-direction: row;
   }
 }
 
-.sidebar {
+// ---- Phones: the top bar ----
+
+.topBar {
   position: sticky;
   top: 0;
   z-index: 10;
-  display: grid;
-  grid-template:
-    "brand footer" auto
-    "nav nav" auto / 1fr auto;
+  display: flex;
   align-items: center;
-  gap: $space-2 $space-3;
-  padding: $space-2 $space-4;
-  padding-top: max(#{$space-2}, env(safe-area-inset-top));
+  gap: $space-2;
+  padding: $space-1 $space-3 $space-1 $space-1;
+  padding-top: max(#{$space-1}, env(safe-area-inset-top));
   border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-1);
 
-  @include frosted;
+  @include up(md) {
+    display: none;
+  }
+}
 
-  @include up(lg) {
-    flex: 0 0 $width-sidebar;
+// ---- From `md`: the sidebar ----
+
+.sidebar {
+  display: none;
+
+  @include up(md) {
+    position: sticky;
+    top: 0;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+    width: $console-sidebar;
     height: 100vh;
     height: 100dvh;
-    grid-template:
-      "brand" auto
-      "nav" 1fr
-      "footer" auto / 1fr;
-    align-items: start;
-    gap: $space-6;
-    padding: $space-5 $space-4;
-    border-bottom: 0;
-    border-right: 1px solid var(--color-border);
+    padding: $space-4 $space-3;
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-border);
     background: var(--color-surface-1);
-    backdrop-filter: none;
   }
+}
+
+// The phone menu's content, inside the Drawer: the sidebar, always open.
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+  min-height: 100%;
+  padding: $space-4 $space-3;
+  padding-bottom: max(#{$space-4}, env(safe-area-inset-bottom));
 }
 
 .brand {
-  grid-area: brand;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: $space-2;
+  min-height: $console-row-height;
+  padding-inline: $space-3;
+}
+
+// The full Wordmark; the mark alone shows only in the rail.
+.mark {
+  display: none;
 }
 
 .nav {
-  grid-area: nav;
+  flex: 1;
   display: flex;
-  gap: $space-1;
-  overflow-x: auto;
-
-  @include up(lg) {
-    flex-direction: column;
-  }
+  flex-direction: column;
+  gap: $space-4;
 }
 
-.navLink {
-  display: inline-flex;
-  align-items: center;
-  gap: $space-2;
-  padding: $space-2 $space-3;
-  border-radius: $radius-md;
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groupLabel {
+  margin-bottom: $space-1;
+  padding-inline: $space-3;
   color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-medium;
+}
+
+// A row: the sections, "Open now", Log out and the rail toggle. 44px for touch, 34px for a mouse.
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  min-height: $control-height;
+  padding: 0 $space-3;
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
+  text-align: start;
   text-decoration: none;
-  white-space: nowrap;
+  cursor: pointer;
 
   @include focus-ring;
+
+  @include compact {
+    min-height: $console-row-height;
+  }
 
   &:hover {
     background: var(--color-surface-2);
     color: var(--color-text);
   }
 
+  // Neutral, not red. The fill alone is too faint against the sidebar, so a 2px start border in `text` also
+  // carries the state; only the current row has a border, so in forced colours (where fills vanish and every
+  // border shows) it is the one row with an edge.
   &[aria-current="page"] {
+    padding-inline-start: calc(#{$space-3} - 2px);
+    border-inline-start: 2px solid var(--color-text);
     background: var(--color-surface-2);
-    color: var(--color-primary-text);
-  }
-
-  @include motion {
-    transition:
-      background $duration-fast $easing,
-      color $duration-fast $easing;
+    color: var(--color-text);
+    font-weight: $font-weight-semibold;
   }
 }
 
-.footer {
-  grid-area: footer;
-  display: flex;
-  align-items: center;
-  gap: $space-2;
-
-  @include up(lg) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-.content {
+.label {
   flex: 1;
   min-width: 0;
+
+  @include truncate;
+}
+
+.srOnly {
+  @include visually-hidden;
+}
+
+.foot {
   display: flex;
   flex-direction: column;
+  gap: $space-1;
+  padding-top: $space-3;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.theme {
+  padding-bottom: $space-2;
+}
+
+// ---- The icon rail ----
+
+// The rail keeps every row's icon and hides its words from sight only, so each link keeps its name for
+// screen readers; its `title` names it on hover. The theme toggle waits for the open sidebar.
+@mixin rail {
+  width: $console-rail;
+  padding-inline: $space-2;
+
+  .brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .wordmark,
+  .groupLabel,
+  .theme {
+    display: none;
+  }
+
+  .mark {
+    display: inline-flex;
+  }
+
+  .navLink {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .label {
+    @include visually-hidden;
+  }
+}
+
+@media (min-width: $md) and (max-width: calc(#{$lg} - 0.02px)) {
+  .shell:not([data-toggled]) .sidebar {
+    @include rail;
+  }
+}
+
+@include up(lg) {
+  .shell[data-toggled] .sidebar {
+    @include rail;
+  }
+}
+
+// ---- The page ----
+
+.main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: $width-console;
+  margin-inline: auto;
+  padding: $space-5 $space-4 max(#{$space-7}, env(safe-area-inset-bottom));
+
+  @include up(md) {
+    padding: $space-6 $space-5 $space-8;
+  }
+
+  @include up(lg) {
+    padding-inline: $space-6;
+  }
 }

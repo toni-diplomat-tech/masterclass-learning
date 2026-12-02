@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOST_COOKIE } from "@/lib/host-cookie";
 import { IDLE } from "@/lib/form-feedback";
 import {
@@ -6,6 +6,7 @@ import {
   createMasterclassAction,
   deleteMasterclassAction,
   importCourseFile,
+  login,
   openMasterclassAction,
 } from "./actions";
 
@@ -13,17 +14,34 @@ import {
 // session cookie comes from a mocked next/headers, and Next's refresh and redirect are stand-ins (there
 // is no request outside Next).
 
+// The request a Server Action runs in: whether it carries the Host cookie, and the page proxy.ts passed on.
+const request = vi.hoisted(() => ({ hostCookie: true, page: null as string | null, cookieSet: null as string | null }));
+
 vi.mock("next/headers", () => ({
-  cookies: async () => ({ get: (name: string) => (name === HOST_COOKIE ? { value: "session" } : undefined) }),
-  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: (name: string) => (name === HOST_COOKIE && request.hostCookie ? { value: "session" } : undefined),
+    set: (name: string, value: string) => {
+      request.cookieSet = `${name}=${value}`;
+    },
+  }),
+  headers: async () => new Headers(request.page === null ? {} : { "x-mq-host-page": request.page }),
 }));
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect to ${path}`);
   },
-  unstable_rethrow: () => undefined,
+  // As in Next: a redirect is not the action's failure, it goes on up.
+  unstable_rethrow: (error: unknown) => {
+    if (error instanceof Error && error.message.startsWith("redirect to ")) throw error;
+  },
 }));
+
+beforeEach(() => {
+  request.hostCookie = true;
+  request.page = null;
+  request.cookieSet = null;
+});
 
 const DRAFT = 12;
 
@@ -184,5 +202,87 @@ describe("the Host importing a Course", () => {
     answer(500, { title: "Server error" });
 
     expect(await importCourseFile(IDLE, form({ file: importFile() }))).toEqual({ kind: "failed", error: "The import failed. Try again." });
+  });
+});
+
+function backendLogsIn() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(null, { status: 200, headers: { "set-cookie": "mq_host=fresh; path=/; httponly" } })),
+  );
+}
+
+describe("the Host logging in", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says a wrong password as the password's own error", async () => {
+    answer(401, { title: "Wrong password." });
+
+    expect(await login(IDLE, form({ password: "guess", next: "/host/courses" }))).toEqual({ kind: "wrong-password" });
+  });
+
+  it("asks the Host to try again when the server can't be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("fetch failed"))));
+
+    expect(await login(IDLE, form({ password: "hostpass" }))).toEqual({
+      kind: "failed",
+      error: "The server can't be reached. Try again.",
+    });
+  });
+
+  it("goes back to the page in next, with the new Host cookie", async () => {
+    backendLogsIn();
+
+    await expect(login(IDLE, form({ password: "hostpass", next: "/host/courses?sort=title" }))).rejects.toThrow(
+      "redirect to /host/courses?sort=title",
+    );
+    expect(request.cookieSet).toBe("mq_host=fresh");
+  });
+
+  it("goes to /host without next", async () => {
+    backendLogsIn();
+
+    await expect(login(IDLE, form({ password: "hostpass" }))).rejects.toThrow(/^redirect to \/host$/);
+  });
+
+  it.each(["https://evil.test/host", "//evil.test", "/host/../play", "/host/login"])("goes to /host for next %s", async (next) => {
+    backendLogsIn();
+
+    await expect(login(IDLE, form({ password: "hostpass", next }))).rejects.toThrow(/^redirect to \/host$/);
+  });
+});
+
+describe("a Host form sent after the login has ended", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("goes to the login page with the page it came from and ended, without the Host cookie", async () => {
+    request.hostCookie = false;
+    request.page = "/host/courses?sort=title";
+    const backend = vi.fn();
+    vi.stubGlobal("fetch", backend);
+
+    await expect(createMasterclassAction(IDLE, form({ courseId: "1", name: "QA team 2026" }))).rejects.toThrow(
+      "redirect to /host/login?next=%2Fhost%2Fcourses%3Fsort%3Dtitle&ended=1",
+    );
+    expect(backend).not.toHaveBeenCalled();
+  });
+
+  it("does the same when the backend refuses the Host cookie", async () => {
+    request.page = "/host/masterclass/12";
+    answer(401, { title: "Unauthorized" });
+
+    await expect(openMasterclassAction(DRAFT)).rejects.toThrow("redirect to /host/login?next=%2Fhost%2Fmasterclass%2F12&ended=1");
+  });
+
+  it("says only that the login ended when it came from /host or no page", async () => {
+    request.hostCookie = false;
+    request.page = "/host";
+
+    await expect(createMasterclassAction(IDLE, form({ courseId: "1", name: "QA team 2026" }))).rejects.toThrow(
+      /^redirect to \/host\/login\?ended=1$/,
+    );
+
+    request.page = null;
+    await expect(deleteMasterclassAction(DRAFT)).rejects.toThrow(/^redirect to \/host\/login\?ended=1$/);
   });
 });

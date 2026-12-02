@@ -61,11 +61,9 @@ $breakpoints: (
 // Content widths.
 $width-phone: 28rem;
 $width-text: 42rem;
-$width-page: 64rem;
 $width-projector: 96rem;
 
 // Widths of pieces inside a screen.
-$width-sidebar: 15rem; // the Host console sidebar from `lg` up
 $width-panel: 36rem; // the start-Session panel beside the QR code
 $width-field: 12rem; // a Field's least share of an inline form row
 $width-number-input: 5rem; // a small number field in a table (the Difficulty mix)

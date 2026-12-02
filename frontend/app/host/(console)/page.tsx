@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { ConfirmAction } from "@/components/confirm-action";
 import { DataTable, type Column } from "@/components/data-table";
-import { Page, PageHeader, Stack } from "@/components/page";
+import { PageHeader, Stack } from "@/components/page";
 import { MasterclassStatus } from "@/components/pill";
 import { EmptyState, Hint } from "@/components/text";
 import { listCourses } from "@/lib/courses";
@@ -16,14 +16,12 @@ import styles from "@/app/host/host.module.scss";
 
 export default function MasterclassesPage() {
   return (
-    <Page width="wide">
-      <Stack gap="lg">
-        <PageHeader title="Masterclasses" />
-        <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
-          <MasterclassesSection />
-        </Suspense>
-      </Stack>
-    </Page>
+    <Stack gap="lg">
+      <PageHeader title="Masterclasses" />
+      <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
+        <MasterclassesSection />
+      </Suspense>
+    </Stack>
   );
 }
 
