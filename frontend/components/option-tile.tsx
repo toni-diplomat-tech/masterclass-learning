@@ -16,6 +16,7 @@ export function OptionTiles({ children }: { children: ReactNode }) {
 /**
  * One answer option: its letter, its text and, once revealed, how many chose it (`count`). With
  * `onChoose` it is a button (the phone). `state` colours it: selected (red), correct (green) or wrong (muted).
+ * `lockedIn` puts a lock in place of the letter: the phone's Answer on this option counts.
  */
 export function OptionTile({
   position,
@@ -25,6 +26,7 @@ export function OptionTile({
   count,
   testId,
   correct,
+  lockedIn = false,
   children,
 }: {
   position: number;
@@ -34,18 +36,20 @@ export function OptionTile({
   count?: number;
   testId: string;
   correct?: boolean;
+  lockedIn?: boolean;
   children: ReactNode;
 }) {
   const className = `${styles.tile} ${styles[state]}`;
   const content = (
     <>
       <span className={styles.letter} aria-hidden="true">
-        {state === "correct" ? "✓" : optionLetter(position)}
+        {lockedIn ? <LockIcon /> : state === "correct" ? "✓" : optionLetter(position)}
       </span>
       <span className={styles.text}>
         <span className={styles.srOnly}>{optionLetter(position)}. </span>
         {children}
         {state === "correct" && <span className={styles.srOnly}> (correct)</span>}
+        {lockedIn && <span className={styles.srOnly}> (Answer locked)</span>}
       </span>
       {count !== undefined && (
         <span className={styles.count} data-testid="option-answers">
@@ -65,5 +69,25 @@ export function OptionTile({
         <div className={className}>{content}</div>
       )}
     </li>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg
+      data-testid="answer-locked"
+      width="1.1em"
+      height="1.1em"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
   );
 }

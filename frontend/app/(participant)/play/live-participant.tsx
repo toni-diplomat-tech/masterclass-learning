@@ -14,7 +14,7 @@ import { RankCard } from "./rank-card";
 import { RecapLink } from "./recap-link";
 
 /**
- * The phone follows the server: Waiting → Question → Answer locked → Revealed → … → Session over.
+ * The phone follows the server: Waiting → Question → Answer locked (a lock on its tile) → Revealed → … → Session over.
  * There is nowhere else to go. The hub knows the Participant by their HTTP-only cookie (same origin).
  * A running or revealed Question pins its meta row (progress, Workshop, Difficulty; the countdown while running,
  * the Participant's Points in the Session once revealed) above it.
@@ -91,7 +91,7 @@ function viewOf(
         ),
       };
     case "question": {
-      const { question, answerStatus } = screen;
+      const { question, refusal } = screen;
       return {
         pinned: <RunningQuestionMeta question={question} serverNow={serverNow} />,
         body: (
@@ -99,17 +99,9 @@ function viewOf(
             question={question}
             chosen={screen.chosen}
             locked={!screen.canAnswer}
+            answerLocked={screen.answerLocked}
             onChoose={(position) => void onChoose(question.questionId, position)}
-            footer={
-              answerStatus && (
-                <p
-                  data-testid={answerStatus.locked ? "answer-locked" : "answer-status"}
-                  className={answerStatus.locked ? styles.locked : undefined}
-                >
-                  {answerStatus.text}
-                </p>
-              )
-            }
+            footer={refusal && <p data-testid="answer-status">{refusal}</p>}
           />
         ),
       };
