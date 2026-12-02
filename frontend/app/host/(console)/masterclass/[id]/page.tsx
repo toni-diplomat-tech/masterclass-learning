@@ -8,11 +8,11 @@ import { Icon, type IconName } from "@/components/icon";
 import { Stack } from "@/components/page";
 import { StatTile, StatTiles } from "@/components/stat-tiles";
 import { EmptyState, Hint } from "@/components/text";
-import { listCourses, type WorkshopOverview } from "@/lib/courses";
+import { listCourses } from "@/lib/courses";
 import { formatPercent, MISSING, workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
 import { OVERVIEW_STEP_LABELS, overviewSteps, sessionCount, type OverviewStep } from "@/lib/masterclass-page";
-import { getMasterclass, type MasterclassOverview } from "@/lib/masterclasses";
+import { getMasterclass, type MasterclassOverview, type MasterclassWorkshop } from "@/lib/masterclasses";
 import { MasterclassHeader } from "./masterclass-header";
 import { MasterclassPageSkeleton } from "./masterclass-page-skeleton";
 import styles from "./masterclass-page.module.scss";
@@ -20,7 +20,8 @@ import styles from "./masterclass-page.module.scss";
 export const metadata: Metadata = { title: "Masterclass · Masterclass Quiz", robots: { index: false, follow: false } };
 
 // A Masterclass's page, on its Overview tab: the figures, the Next Workshop with Start Session (which goes to
-// Live, where the Difficulty mix is set), and where each Workshop stands.
+// Live, where the Difficulty mix is set), and where each Workshop of the Masterclass stands, with the group's
+// Accuracy in each ended Session.
 export default function MasterclassOverviewPage({ params }: PageProps<"/host/masterclass/[id]">) {
   return (
     <Suspense fallback={<MasterclassPageSkeleton />}>
@@ -35,9 +36,12 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
   await requireHost();
   const [masterclass, courses] = await Promise.all([getMasterclass(id), listCourses()]);
   if (!masterclass) notFound();
-  const workshops = courses.find((course) => course.id === masterclass.courseId)?.workshops ?? [];
+  // The Next Workshop is a current one of the Course, which knows its Question counts.
+  const nextQuestions = courses
+    .find((course) => course.id === masterclass.courseId)
+    ?.workshops.find((workshop) => workshop.id === masterclass.nextWorkshopId)?.questions;
   const sessions = sessionCount(masterclass);
-  const steps = overviewSteps(workshops, masterclass);
+  const steps = overviewSteps(masterclass);
 
   return (
     <Stack gap="lg">
@@ -56,7 +60,7 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
           hint={joinCodeHint(masterclass)}
         />
       </StatTiles>
-      <NextWorkshop masterclass={masterclass} steps={steps} />
+      <NextWorkshop masterclass={masterclass} steps={steps} questions={nextQuestions && nextQuestions.easy + nextQuestions.medium + nextQuestions.hard} />
       <section aria-labelledby="workshops" className={styles.section}>
         <h2 id="workshops">Workshops</h2>
         {steps.length === 0 ? (
@@ -70,7 +74,15 @@ async function Overview({ params }: { params: Promise<{ id: string }> }) {
                 <li key={workshop.id} className={styles.workshop}>
                   <StepMark step={step} number={workshop.number} />
                   <span className={styles.workshopTitle}>{workshopLabel(workshop.number, workshop.title)}</span>
-                  <span className={styles.workshopState}>{OVERVIEW_STEP_LABELS[step]}</span>
+                  <span className={styles.workshopState}>
+                    {OVERVIEW_STEP_LABELS[step]}
+                    {step === "done" && (
+                      <>
+                        {" · "}
+                        <span className={styles.workshopAccuracy}>{formatPercent(workshop.accuracy?.percent ?? null)}</span> Accuracy
+                      </>
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -107,7 +119,15 @@ function StepMark({ step, number }: { step: OverviewStep; number: number }) {
 
 // The Next Workshop (or the running one) and how to go on: Start Session leads to Live, where the Difficulty
 // mix is set. A Draft has to open first; a Closed Masterclass has none.
-function NextWorkshop({ masterclass, steps }: { masterclass: MasterclassOverview; steps: { workshop: WorkshopOverview; step: OverviewStep }[] }) {
+function NextWorkshop({
+  masterclass,
+  steps,
+  questions,
+}: {
+  masterclass: MasterclassOverview;
+  steps: { workshop: MasterclassWorkshop; step: OverviewStep }[];
+  questions: number | undefined;
+}) {
   if (masterclass.status === "Closed" || steps.length === 0) return null;
   const live = `/host/masterclass/${masterclass.id}/live`;
   const running = steps.find(({ step }) => step === "running")?.workshop;
@@ -133,9 +153,12 @@ function NextWorkshop({ masterclass, steps }: { masterclass: MasterclassOverview
       </Card>
     );
   }
-  const questions = next.questions.easy + next.questions.medium + next.questions.hard;
   return (
-    <NextCard label="Next Workshop" workshop={next} hint={`${questions} ${questions === 1 ? "Question" : "Questions"}`}>
+    <NextCard
+      label="Next Workshop"
+      workshop={next}
+      hint={questions === undefined ? undefined : `${questions} ${questions === 1 ? "Question" : "Questions"}`}
+    >
       {masterclass.status === "Open" ? (
         <Link href={live} className={buttonClass()}>
           <Icon name="play" />
@@ -148,7 +171,7 @@ function NextWorkshop({ masterclass, steps }: { masterclass: MasterclassOverview
   );
 }
 
-function NextCard({ label, workshop, hint, children }: { label: string; workshop: WorkshopOverview; hint?: string; children: React.ReactNode }) {
+function NextCard({ label, workshop, hint, children }: { label: string; workshop: MasterclassWorkshop; hint?: string; children: React.ReactNode }) {
   return (
     <Card className={styles.next} aria-label={label}>
       <div className={styles.nextText}>

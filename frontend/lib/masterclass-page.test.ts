@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WorkshopOverview } from "./courses";
 import type { MasterclassStatus } from "./domain";
+import type { MasterclassWorkshop } from "./masterclasses";
 import { masterclassActions, masterclassHref, masterclassTabs, overviewSteps, sessionCount, type MasterclassProgress } from "./masterclass-page";
 
 const tabsOf = (status: MasterclassStatus) =>
@@ -61,13 +61,14 @@ describe("which page actions a Masterclass offers", () => {
   });
 });
 
-const questions = { easy: 2, medium: 1, hard: 1 };
-const unitTests: WorkshopOverview = { id: 11, slug: "unit-tests", title: "Unit tests", number: 1, questions };
-const testDoubles: WorkshopOverview = { id: 12, slug: "test-doubles", title: "Test doubles", number: 2, questions };
-const integration: WorkshopOverview = { id: 13, slug: "integration-tests", title: "Integration tests", number: 3, questions };
-const course = [unitTests, testDoubles, integration];
+const unitTests: MasterclassWorkshop = { id: 11, title: "Unit tests", number: 1, accuracy: { correct: 2, total: 3, percent: 67 } };
+const testDoubles: MasterclassWorkshop = { id: 12, title: "Test doubles", number: 2, accuracy: null };
+const integration: MasterclassWorkshop = { id: 13, title: "Integration tests", number: 3, accuracy: null };
+// The backend's list, in no particular order.
+const workshops = [testDoubles, integration, unitTests];
 
-const stepsOf = (masterclass: MasterclassProgress) => overviewSteps(course, masterclass).map(({ workshop, step }) => [workshop.title, step]);
+const stepsOf = (masterclass: Omit<MasterclassProgress, "workshops">) =>
+  overviewSteps({ ...masterclass, workshops }).map(({ workshop, step }) => [workshop.title, step]);
 
 describe("where each Workshop stands on the Overview", () => {
   it("shows ended, next and locked Workshops between Sessions", () => {
@@ -95,6 +96,23 @@ describe("where each Workshop stands on the Overview", () => {
       ["Integration tests", "missed"],
     ]);
   });
+
+  it("lists the Workshops of the Masterclass, not the Course's current ones", () => {
+    // A Workshop retired after its Session stays; one imported after the close never joins.
+    const retired: MasterclassWorkshop = { id: 9, title: "Retired after its Session", number: 1, accuracy: null };
+    const steps = overviewSteps({
+      status: "Closed",
+      workshops: [testDoubles, retired],
+      nextWorkshopId: null,
+      workshopIdsWithSession: [retired.id],
+      runningWorkshopId: null,
+    });
+
+    expect(steps.map(({ workshop, step }) => [workshop.title, step])).toEqual([
+      ["Retired after its Session", "done"],
+      ["Test doubles", "missed"],
+    ]);
+  });
 });
 
 describe("where a Masterclass opens from the list", () => {
@@ -109,10 +127,10 @@ describe("where a Masterclass opens from the list", () => {
 
 describe("the Sessions held of the Workshops of a Masterclass", () => {
   it("counts the Sessions held of the Workshops the backend counted", () => {
-    expect(sessionCount({ workshopIdsWithSession: [unitTests.id], workshops: 3 })).toEqual({ held: 1, of: 3 });
+    expect(sessionCount({ workshopIdsWithSession: [unitTests.id], workshops })).toEqual({ held: 1, of: 3 });
   });
 
   it("is 0 / 0 for a Course without Workshops", () => {
-    expect(sessionCount({ workshopIdsWithSession: [], workshops: 0 })).toEqual({ held: 0, of: 0 });
+    expect(sessionCount({ workshopIdsWithSession: [], workshops: [] })).toEqual({ held: 0, of: 0 });
   });
 });

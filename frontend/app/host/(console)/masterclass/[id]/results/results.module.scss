@@ -1,0 +1,259 @@
+// The Results tab: the heatmap's columns and the Sessions rows.
+@use "design" as *;
+
+.hidden {
+  @include visually-hidden;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $space-2 $space-4;
+}
+
+.sectionTitle {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.asOf {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.refresh {
+  min-height: $control-height;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  text-decoration: underline;
+  cursor: pointer;
+
+  @include focus-ring;
+
+  @include compact {
+    min-height: 0;
+  }
+}
+
+// ---- The heatmap ----
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  line-height: 1.25;
+}
+
+.rank {
+  flex: none;
+  min-width: 1.25rem;
+  color: var(--color-text-muted);
+  font-weight: $font-weight-regular;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// Overall, set apart from the Workshops by a line.
+.overall {
+  min-width: 4rem;
+  border-right: 1px solid var(--color-border);
+}
+
+// The Workshops: equally wide, so a long title doesn't make a bigger block of colour.
+.workshop {
+  width: 11%;
+  min-width: 4.75rem;
+
+  @include up(lg) {
+    min-width: 5.25rem;
+  }
+}
+
+.workshopHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: $font-weight-medium;
+  line-height: 1.25;
+}
+
+.workshopNumber {
+  color: var(--color-text);
+  font-weight: $font-weight-semibold;
+}
+
+.workshopTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.workshopNote {
+  font-weight: $font-weight-regular;
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  color: var(--color-text);
+  font-weight: $font-weight-regular;
+  text-decoration: underline;
+}
+
+.runningDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: $radius-pill;
+  background: var(--color-correct);
+
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+// Points, set apart from the Workshops by a line.
+.points {
+  border-left: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.recap {
+  width: 3.25rem;
+}
+
+.recapLink {
+  display: inline-grid;
+  place-items: center;
+  width: $control-height;
+  height: $control-height;
+  border-radius: $radius-xs;
+  color: var(--color-text-muted);
+  vertical-align: middle;
+
+  &:hover {
+    background: var(--color-surface-3);
+    color: var(--color-text);
+  }
+
+  @include compact {
+    width: $console-cell;
+    height: $console-cell;
+  }
+}
+
+// ---- Sessions rows ----
+
+.sessions {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  background: var(--color-surface-1);
+  list-style: none;
+}
+
+// Stacked below `lg`: the title and Accuracy, the bar with its counts, then the facts. One line from `lg`.
+.sessionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title accuracy"
+    "bar bar"
+    "attended perfect";
+  align-items: center;
+  gap: $space-2 $space-4;
+  padding: $space-3 $space-4;
+
+  & + & {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  @include up(lg) {
+    grid-template-columns: minmax(12rem, 1.4fr) 3.5rem minmax(14rem, 2fr) 7rem 8rem;
+    grid-template-areas: "title accuracy bar attended perfect";
+    padding-block: $space-2;
+  }
+}
+
+.sessionTitle {
+  grid-area: title;
+  font-weight: $font-weight-medium;
+  overflow-wrap: anywhere;
+}
+
+.sessionAccuracy {
+  grid-area: accuracy;
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sessionBar,
+.nobody {
+  grid-area: bar;
+}
+
+// From `lg` the counts sit beside the bar, so the row stays one line.
+.sessionBar {
+  @include up(lg) {
+    flex-direction: row;
+    align-items: center;
+    gap: $space-3;
+
+    > svg {
+      flex: 1;
+      min-width: 0;
+    }
+
+    > span {
+      flex: none;
+      flex-wrap: nowrap;
+    }
+  }
+}
+
+.nobody {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.sessionFact {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  white-space: nowrap;
+
+  b {
+    color: var(--color-text);
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @include up(lg) {
+    text-align: right;
+  }
+}
+
+.attended {
+  grid-area: attended;
+}
+
+.perfect {
+  grid-area: perfect;
+  text-align: right;
+}

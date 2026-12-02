@@ -126,3 +126,10 @@
 .skeletonHeader {
   max-width: 24rem;
 }
+
+// The group's Accuracy in an ended Session, beside its state.
+.workshopAccuracy {
+  color: var(--color-text);
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+}
