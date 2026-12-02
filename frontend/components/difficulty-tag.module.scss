@@ -1,0 +1,23 @@
+// The Difficulty tag: Easy quiet, Medium a step up, Hard red.
+@use "design" as *;
+
+.tag {
+  padding: 0 $space-2;
+  border-radius: $radius-pill;
+  font-weight: $font-weight-bold;
+
+  &[data-difficulty="Easy"] {
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+  }
+
+  &[data-difficulty="Medium"] {
+    background: var(--color-surface-3);
+    color: var(--color-text);
+  }
+
+  &[data-difficulty="Hard"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}

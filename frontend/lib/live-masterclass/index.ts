@@ -22,6 +22,7 @@ export type {
   ProjectorCommands,
   ProjectorScreen,
   ProjectorView,
+  QuestionPlace,
   QuestionRevealed,
   QuestionStarted,
   RecapView,

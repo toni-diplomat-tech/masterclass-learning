@@ -1,0 +1,41 @@
+// The phone's meta row above a Question: layout only (the progress bar and Difficulty tag are primitives).
+@use "design" as *;
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.workshop {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+
+  @include truncate;
+}
+
+.subline {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.step {
+  @include mono;
+}

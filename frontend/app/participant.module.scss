@@ -34,17 +34,11 @@
   font-weight: $font-weight-medium;
 }
 
-.identity {
+// The theme toggle, low-key under the join form: the one place a Participant can choose it.
+.theme {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: $space-1;
-  text-align: center;
-}
-
-.nickname {
-  font-size: $font-size-3xl;
-  overflow-wrap: anywhere;
+  justify-content: center;
+  padding-top: $space-5;
 }
 
 .waiting {

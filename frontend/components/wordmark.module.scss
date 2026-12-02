@@ -29,6 +29,15 @@
 
 .prompt {
   margin-right: 0.35em;
+
+  .mark & {
+    margin-right: 0;
+  }
+}
+
+// The logo mark alone (`>▌`): a little larger, so it still reads as the brand without the words.
+.mark {
+  font-size: $font-size-base;
 }
 
 // The terminal cursor: a red block that blinks (steady under reduced motion).

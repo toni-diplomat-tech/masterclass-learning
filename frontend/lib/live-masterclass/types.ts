@@ -46,6 +46,9 @@ export type QuestionRevealed = {
   lastQuestion: boolean;
 };
 
+/** Where a running or revealed Question sits, for its meta chips or meta row: Workshop, n of N, Difficulty. */
+export type QuestionPlace = Pick<QuestionStarted, "workshopTitle" | "number" | "questionCount" | "difficulty">;
+
 /** The Session is over (after the pause following its last reveal). */
 export type SessionEnded = { masterclassId: number; sessionId: number; endedAt: string };
 

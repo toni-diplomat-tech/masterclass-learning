@@ -13,7 +13,7 @@ export default function HostLoginPage() {
   return (
     <main className={styles.screen}>
       <section className={styles.hero} aria-label="Masterclass Quiz">
-        <Wordmark large />
+        <Wordmark variant="large" />
         <div className={styles.pitch}>
           <p className={styles.kicker}>Host console</p>
           <p className={styles.headline}>

@@ -56,6 +56,13 @@
   }
 }
 
+// One line, cut off with "…" when too long. The element (or a flex parent's child) needs `min-width: 0`.
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @mixin visually-hidden {
   position: absolute;
   width: 1px;

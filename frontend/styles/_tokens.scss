@@ -27,6 +27,9 @@ $font-size-2xl: 2rem;
 $font-size-3xl: 2.5rem;
 $font-size-4xl: 3.5rem;
 
+// The phone's Question text, fluid between small and large phones.
+$phone-size-question: clamp(#{$font-size-lg}, 5.5vw, #{$font-size-xl});
+
 $projector-size-body: clamp(1.25rem, 1.6vw, 2rem);
 $projector-size-option: clamp(1.5rem, 2.2vw, 2.75rem);
 $projector-size-question: clamp(2rem, 3.4vw, 4.25rem);
@@ -67,6 +70,10 @@ $width-leaderboard: 56rem; // the projector's Session and Masterclass leaderboar
 // The Countdown's ring on a phone (the projector sizes it from `$projector-size-countdown`).
 $countdown-size: 4.5rem;
 $countdown-ring: 3px;
+
+// The phone's segmented progress bar (a segment per Question in the Session).
+$progress-height: $space-1;
+$progress-gap: 0.1875rem; // 3px: a hairline between segments, so 20 of them still read as a bar
 
 // The smallest comfortable thumb target.
 $tap-target: 3rem;
