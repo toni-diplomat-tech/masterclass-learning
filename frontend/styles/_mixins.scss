@@ -8,6 +8,17 @@
   }
 }
 
+// A size on the projector surface, in its one unit `--u` (1% of the width of the largest 16:9 box that fits
+// the window, declared on `[data-surface="projector"]` in globals.scss): `padding: u(1.5)`. Pass
+// `$text: true` for a font size, which never goes under 12px (`$font-size-2xs`), however small the window.
+@function u($n, $text: false) {
+  @if $text {
+    @return max(#{$font-size-2xs}, calc(var(--u) * #{$n}));
+  }
+
+  @return calc(var(--u) * #{$n});
+}
+
 // A rule for the projector surface, next to its base rule: `.tile { … @include on-projector { … } }`.
 // The projector is the surface its Page declares (`data-surface="projector"`), not a wide screen, so this
 // is not a width query. Use it inside a selector; it adds the surface as an ancestor.

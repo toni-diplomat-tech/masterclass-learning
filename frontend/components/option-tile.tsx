@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Meter } from "./meter";
 import styles from "./option-tile.module.scss";
 
 export type OptionTileState = "idle" | "selected" | "correct" | "wrong";
@@ -8,7 +9,7 @@ export function optionLetter(position: number): string {
   return String.fromCharCode(64 + position);
 }
 
-/** The grid of answer option tiles: one column on a phone, two on the projector surface. */
+/** The list of answer option tiles: one column, on the phone and on the projector surface alike. */
 export function OptionTiles({ children }: { children: ReactNode }) {
   return <ol className={styles.tiles}>{children}</ol>;
 }
@@ -17,6 +18,8 @@ export function OptionTiles({ children }: { children: ReactNode }) {
  * One answer option: its letter, its text and, once revealed, how many chose it (`count`). With
  * `onChoose` it is a button (the phone). `state` colours it: selected (red), correct (green) or wrong (muted).
  * `lockedIn` puts a lock in place of the letter: the phone's Answer on this option counts.
+ * On the projector: `count` null keeps the count's room empty while the Question runs, so nothing moves at
+ * its Question Reveal; `of` (how many answered) adds a thin bar of the option's share along the bottom edge.
  */
 export function OptionTile({
   position,
@@ -24,6 +27,7 @@ export function OptionTile({
   disabled = false,
   onChoose,
   count,
+  of,
   testId,
   correct,
   lockedIn = false,
@@ -33,7 +37,8 @@ export function OptionTile({
   state?: OptionTileState;
   disabled?: boolean;
   onChoose?: () => void;
-  count?: number;
+  count?: number | null;
+  of?: number;
   testId: string;
   correct?: boolean;
   lockedIn?: boolean;
@@ -51,10 +56,14 @@ export function OptionTile({
         {state === "correct" && <span className={styles.srOnly}> (correct)</span>}
         {lockedIn && <span className={styles.srOnly}> (Answer locked)</span>}
       </span>
-      {count !== undefined && (
+      {count === null && <span className={styles.count} aria-hidden="true" />}
+      {count !== undefined && count !== null && (
         <span className={styles.count} data-testid="option-answers">
           {count}
         </span>
+      )}
+      {count !== undefined && count !== null && of !== undefined && (
+        <Meter value={count} max={of} tone={state === "correct" ? "correct" : "neutral"} className={styles.share} />
       )}
     </>
   );

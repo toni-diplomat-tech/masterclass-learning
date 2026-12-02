@@ -4,6 +4,7 @@ import type {
   AnswerOutcome,
   AnswerResult,
   LeaderboardEntry,
+  NextWorkshop,
   QuestionRevealed,
   QuestionStarted,
   SessionEnded,
@@ -58,6 +59,8 @@ export type CurrentState = {
   ended: SessionEnded | null;
   participant: { participantId: number; nickname: string; answer: OwnAnswer | null; standing: LeaderboardEntry | null } | null;
   leaderboard: SessionLeaderboard | null;
+  /** The Next Workshop now (null once every Workshop has had its Session): the Projector screen's "First up". */
+  nextWorkshop: NextWorkshop | null;
   serverNow: string;
 };
 

@@ -49,8 +49,8 @@
   color: var(--color-text-muted);
   font-size: $font-size-sm;
 
-  // Small next to the projector's text, not 14px across the room.
+  // Small next to the projector's text, not 14px across the room, and never under 12px.
   @include on-projector {
-    font-size: math.div($font-size-sm, $font-size-base) * 1em;
+    font-size: max(#{$font-size-2xs}, #{math.div($font-size-sm, $font-size-base) * 1em});
   }
 }

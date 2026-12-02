@@ -1,5 +1,17 @@
+import { workshopLabel } from "@/lib/format";
 import { resultOf, type Answer } from "./merge";
-import type { AnswerResult, LiveSession, MyResult, PhoneScreen, ProjectorScreen, RecapView, Score, SessionLeaderboard } from "./types";
+import type {
+  AnswerResult,
+  LiveSession,
+  MyResult,
+  NextWorkshop,
+  PhoneScreen,
+  ProjectorScreen,
+  ProjectorStage,
+  RecapView,
+  Score,
+  SessionLeaderboard,
+} from "./types";
 
 // What each screen shows for where the Session stands: the one place that turns the Session's step, this
 // phone's Answer and the leaderboard into a screen with its copy.
@@ -69,6 +81,59 @@ export function projectorScreen({ session, leaderboard }: Shown, participants: n
       return { kind: "revealed", revealed: session.revealed, leaderboard, participants };
   }
 }
+
+/**
+ * The Projector screen's stage: `loading` until the first connect has caught up, then where the Session
+ * stands. Before any Session, `nextWorkshop` is the Workshop that comes first; after one, its SessionEnded says.
+ */
+export function projectorStage(
+  { session, leaderboard }: Shown,
+  caughtUp: boolean,
+  participants: number,
+  nextWorkshop: NextWorkshop | null,
+): ProjectorStage {
+  if (!caughtUp) return { kind: "loading" };
+  switch (session.step) {
+    case "waiting":
+      return { kind: "beforeFirstSession", participants, nextWorkshop };
+    case "ended":
+      return { kind: "betweenSessions", leaderboard, nextWorkshop: session.ended.nextWorkshop, participants };
+    case "question":
+      return {
+        kind: "question",
+        question: session.question,
+        answered: session.count?.answered ?? 0,
+        of: session.count?.participants ?? null,
+        participants,
+      };
+    case "revealed":
+      return { kind: "revealed", revealed: session.revealed, leaderboard, participants };
+  }
+}
+
+/**
+ * What the Projector screen's one hidden polite status says: once per change of state, so never a count,
+ * a Participant or the countdown.
+ */
+export function projectorAnnouncement(stage: ProjectorStage): string {
+  switch (stage.kind) {
+    case "loading":
+      return "";
+    case "beforeFirstSession":
+      return stage.nextWorkshop ? `Join now. First up: ${label(stage.nextWorkshop)}` : "Join now.";
+    case "question":
+      return `Question ${stage.question.number} of ${stage.question.questionCount}`;
+    case "revealed": {
+      const { correctOption, options } = stage.revealed;
+      const correct = options.find((option) => option.position === correctOption);
+      return `Correct: ${String.fromCharCode(64 + correctOption)}${correct ? `, ${correct.text}` : ""}`;
+    }
+    case "betweenSessions":
+      return stage.nextWorkshop ? `Session over. Next Workshop: ${label(stage.nextWorkshop)}` : "Session over.";
+  }
+}
+
+const label = (workshop: NextWorkshop) => workshopLabel(workshop.number, workshop.title);
 
 /** The projector's page renders again once closed, and once per Session started (keyed by the running Session). */
 export function projectorRefresh(session: LiveSession, closed: boolean): string | null {

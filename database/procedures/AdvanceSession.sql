@@ -7,7 +7,8 @@
 --
 -- Returns one row: Advanced = N'Started' (dbo.GetStartedQuestion reads the new Question), N'Ended',
 -- or NULL when it did nothing; the Session's MasterclassId; its EndedAt (set once it has ended); and
--- MasterclassClosed, 1 when this call closed the Masterclass.
+-- MasterclassClosed, 1 when this call closed the Masterclass; when it advanced, also the Next Workshop
+-- (dbo.NextWorkshop: NextWorkshopId, NextWorkshopNumber, NextWorkshopTitle; NULL when none is left).
 CREATE OR ALTER PROCEDURE dbo.AdvanceSession
     @SessionId     int,
     @RevealPauseMs int,
@@ -66,7 +67,12 @@ BEGIN
             SET @MasterclassClosed = 1;
     END
 
+    DECLARE @NextWorkshopId int, @NextWorkshopNumber int, @NextWorkshopTitle nvarchar(200);
+    SELECT @NextWorkshopId = Id, @NextWorkshopNumber = Number, @NextWorkshopTitle = Title
+    FROM dbo.NextWorkshop(@MasterclassId);
+
     COMMIT;
     SELECT @Advanced AS Advanced, @MasterclassId AS MasterclassId, @EndedAt AS EndedAt,
-        @MasterclassClosed AS MasterclassClosed;
+        @MasterclassClosed AS MasterclassClosed, @NextWorkshopId AS NextWorkshopId,
+        @NextWorkshopNumber AS NextWorkshopNumber, @NextWorkshopTitle AS NextWorkshopTitle;
 END

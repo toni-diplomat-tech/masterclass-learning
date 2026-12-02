@@ -59,6 +59,7 @@ public sealed partial class QuizEngine
         AnswerCount? count = null;
         QuestionRevealed? revealed = null;
         SessionEnded? ended = null;
+        var nextWorkshop = NextWorkshopOf(row.NextWorkshopId, row.NextWorkshopNumber, row.NextWorkshopTitle);
         switch (step)
         {
             case LiveStep.Question:
@@ -77,7 +78,7 @@ public sealed partial class QuizEngine
                 }
                 break;
             case LiveStep.Ended:
-                ended = new SessionEnded(row.MasterclassId, row.SessionId!.Value, Utc(row.EndedAt!.Value));
+                ended = new SessionEnded(row.MasterclassId, row.SessionId!.Value, Utc(row.EndedAt!.Value), nextWorkshop);
                 break;
         }
 
@@ -93,7 +94,7 @@ public sealed partial class QuizEngine
                     : null,
                 leaderboard?.Entries.SingleOrDefault(entry => entry.ParticipantId == participantId))
             : null;
-        return new CurrentState(row.MasterclassId, (MasterclassStatus)row.MasterclassStatus, step, question, count, revealed, ended, participant, leaderboard, UtcNow);
+        return new CurrentState(row.MasterclassId, (MasterclassStatus)row.MasterclassStatus, step, question, count, revealed, ended, participant, leaderboard, nextWorkshop, UtcNow);
     }
 
     private sealed class CurrentStateRow
@@ -111,5 +112,8 @@ public sealed partial class QuizEngine
         public bool CanAnswer { get; init; }
         public int? OptionPosition { get; init; }
         public byte? Outcome { get; init; }
+        public int? NextWorkshopId { get; init; }
+        public int? NextWorkshopNumber { get; init; }
+        public string? NextWorkshopTitle { get; init; }
     }
 }

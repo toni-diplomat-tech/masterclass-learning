@@ -59,7 +59,7 @@ public sealed class SessionAdvanceTests(SqlServerFixture sqlServer)
         var again = await Engine.AdvanceSessionAsync(session.SessionId);
 
         Assert.True(revealed!.LastQuestion);
-        Assert.Equal(new SessionAdvance(null, new SessionEnded(session.MasterclassId, session.SessionId, _time.GetUtcNow().UtcDateTime), MasterclassClosed: false), advanced);
+        Assert.Equal(new SessionAdvance(null, new SessionEnded(session.MasterclassId, session.SessionId, _time.GetUtcNow().UtcDateTime, advanced.Ended?.NextWorkshop), MasterclassClosed: false), advanced);
         Assert.Equal(new SessionAdvance(null, null, MasterclassClosed: false), again);
     }
 
