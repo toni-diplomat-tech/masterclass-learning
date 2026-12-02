@@ -20,7 +20,19 @@
   gap: $space-2 $space-4;
 }
 
-// The projector's: read from across the room.
+// The Projector screen's, in the bottom strip kept free for it: read from across the room, covering nothing.
+.pill {
+  display: inline-block;
+  padding: u(0.35) u(2);
+  border: max(1px, #{u(0.08)}) solid var(--color-warning);
+  border-radius: $radius-pill;
+  background: var(--color-warning-tint);
+  color: var(--color-warning-text);
+  font-size: u(1.6, $text: true);
+  font-weight: $font-weight-bold;
+}
+
+// Today's Host live screen's: read from across the room.
 .banner {
   width: 100%;
   font-size: $projector-size-body;
