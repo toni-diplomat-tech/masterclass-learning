@@ -127,6 +127,40 @@ public sealed class CourseImportTests(SqlServerFixture sqlServer)
     }
 
     [Fact]
+    public async Task Courses_are_listed_with_the_current_lessons_of_each_workshop_in_order_and_their_question_counts()
+    {
+        var file = ImportFiles.Example(ImportFiles.UniqueSlug());
+        await ImportAsync(file);
+        var unitTestLessons = file["workshops"]![0]!["lessons"]!.AsArray();
+        unitTestLessons.RemoveAt(0);
+        unitTestLessons.Add(new JsonObject
+        {
+            ["slug"] = "naming-tests",
+            ["title"] = "Naming tests",
+            ["number"] = 3,
+            ["url"] = "https://example.com/testing-fundamentals/01-unit-tests/03-naming-tests",
+        });
+        var questions = file["questions"]!.AsArray();
+        questions.Remove(file.Question("unit-tests-001"));
+        questions.Remove(file.Question("unit-tests-002"));
+        await ImportAsync(file);
+
+        var course = Assert.Single(await _engine.ListCoursesAsync(), c => c.Slug == Slug(file));
+
+        var unitTests = course.Workshops[0];
+        Assert.Equal(new DifficultyCounts(0, 0, 1), unitTests.Questions);
+        Assert.Equal(
+            [
+                ("naming-tests", "Naming tests", 3, "https://example.com/testing-fundamentals/01-unit-tests/03-naming-tests", new DifficultyCounts(0, 0, 0)),
+                ("writing-your-first-test", "Writing your first test", 5, "https://example.com/testing-fundamentals/01-unit-tests/05-writing-your-first-test", new DifficultyCounts(0, 0, 1)),
+            ],
+            unitTests.Lessons.Select(l => (l.Slug, l.Title, l.Number, l.Url, l.Questions)));
+        Assert.Equal(
+            [("stubs-and-mocks", new DifficultyCounts(1, 0, 0))],
+            course.Workshops[1].Lessons.Select(l => (l.Slug, l.Questions)));
+    }
+
+    [Fact]
     public async Task Workshops_and_lessons_removed_from_the_file_drop_out_of_the_course_and_come_back_when_restored()
     {
         var file = ImportFiles.Example(ImportFiles.UniqueSlug());
