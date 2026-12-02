@@ -877,34 +877,35 @@ describe("the projector's commands", () => {
   });
 });
 
-describe("the Projector screen", () => {
-  const UNIT_TESTS: NextWorkshop = { id: 3, number: 1, title: "Unit tests" };
-  const TEST_DOUBLES: NextWorkshop = { id: 4, number: 2, title: "Test doubles" };
-  const ended = (sessionId: number, nextWorkshop: NextWorkshop | null) => ({
-    masterclassId: MASTERCLASS,
-    sessionId,
-    endedAt: "2026-01-15T09:05:00Z",
-    nextWorkshop,
+const UNIT_TESTS: NextWorkshop = { id: 3, number: 1, title: "Unit tests" };
+const TEST_DOUBLES: NextWorkshop = { id: 4, number: 2, title: "Test doubles" };
+
+const ended = (sessionId: number, nextWorkshop: NextWorkshop | null) => ({
+  masterclassId: MASTERCLASS,
+  sessionId,
+  endedAt: "2026-01-15T09:05:00Z",
+  nextWorkshop,
+});
+
+function projectorScreen(server: FakeServer, initialParticipants = 0): ProjectorScreenStore {
+  const store = createLiveProjectorScreen(MASTERCLASS, initialParticipants, server.connect);
+  stops.push(store.start());
+  return store;
+}
+
+/** Each announcement the store makes, in order, as a screen reader would hear the polite status. */
+function announcements(store: ProjectorScreenStore) {
+  const heard: string[] = [];
+  let last = store.getSnapshot().announcement;
+  store.subscribe(() => {
+    const { announcement } = store.getSnapshot();
+    if (announcement !== last && announcement !== "") heard.push(announcement);
+    last = announcement;
   });
+  return heard;
+}
 
-  function projectorScreen(server: FakeServer, initialParticipants = 0): ProjectorScreenStore {
-    const store = createLiveProjectorScreen(MASTERCLASS, initialParticipants, server.connect);
-    stops.push(store.start());
-    return store;
-  }
-
-  /** Each announcement the store makes, in order, as a screen reader would hear the polite status. */
-  function announcements(store: ProjectorScreenStore) {
-    const heard: string[] = [];
-    let last = store.getSnapshot().announcement;
-    store.subscribe(() => {
-      const { announcement } = store.getSnapshot();
-      if (announcement !== last && announcement !== "") heard.push(announcement);
-      last = announcement;
-    });
-    return heard;
-  }
-
+describe("the Projector screen", () => {
   it("is loading until it has caught up, then shows the Join invitation with the first Workshop", async () => {
     const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
     server.handle("WatchMasterclass", () => ({ participants: 6 }));
@@ -931,7 +932,7 @@ describe("the Projector screen", () => {
 
   it("has no commands", () => {
     const store = projectorScreen(serverWith());
-    expect(Object.keys(store).sort()).toEqual(["getSnapshot", "start", "subscribe"]);
+    expect(Object.keys(store).toSorted()).toEqual(["getSnapshot", "start", "subscribe"]);
   });
 
   it("follows a Question, its Question Reveal and the Session's end, with the Next Workshop from SessionEnded", async () => {
@@ -1033,7 +1034,7 @@ describe("the Projector screen", () => {
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(store.getSnapshot()).toMatchObject({ stage: { kind: "betweenSessions", nextWorkshop: TEST_DOUBLES }, connection: "live" });
-    expect([...seen].sort()).toEqual(["live", "reconnecting"]);
+    expect([...seen].toSorted()).toEqual(["live", "reconnecting"]);
   });
 
   it("announces each change of state once, never a count", async () => {

@@ -85,11 +85,11 @@ export function createLiveProjector(masterclassId: number, initialParticipants: 
  * Its page renders again only once the Masterclass is closed.
  */
 export function createLiveProjectorScreen(masterclassId: number, initialParticipants: number, connect: ConnectToHub): ProjectorScreenStore {
-  const core = createCore("projectorScreen", masterclassId, initialParticipants, connect, (state, serverNow) => {
+  const core = createCore("projectorScreen", masterclassId, initialParticipants, connect, (state, serverNow): ProjectorScreenView => {
     const stage = projectorStage(shownOf(state), state.caughtUp, state.participants, state.nextWorkshop);
     return {
       stage,
-      // Never lost: a closed connection is started again, so it reads as reconnecting.
+      // Never lost: a closed connection is started again, as reconnecting.
       connection: state.connection === "lost" ? "reconnecting" : state.connection,
       refresh: state.closed ? "closed" : null,
       serverNow,
