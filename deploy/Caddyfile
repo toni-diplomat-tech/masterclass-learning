@@ -1,4 +1,6 @@
-# Caddy gets and renews the HTTPS certificate for $DOMAIN automatically.
+# Caddy gets and renews the HTTPS certificate for $DOMAIN automatically. Visitors arrive through
+# Cloudflare's proxy (SSL mode Full (strict), ADR 0005), which checks this certificate; Let's Encrypt
+# validates it over HTTP on port 80, which Cloudflare passes through.
 # The SignalR hub (/hubs/*) goes straight to the backend (WebSockets pass through as is); everything
 # else goes to the frontend, which reaches the backend over the compose network.
 {$DOMAIN} {

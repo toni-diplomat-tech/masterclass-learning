@@ -221,22 +221,37 @@ step "Open (or create) a project, then add a server."
 step "Location: any. Image: Ubuntu 24.04."
 step "Type: shared vCPU, x86 (Intel/AMD), CX23 (2 vCPU, 4 GB RAM). Not a CAX (Arm) plan."
 step "SSH keys: add your public key, so you can log in as root without a password."
-step "Optional firewall: allow inbound TCP 22, 80, 443 and UDP 443 only."
 step "Create the server, then copy its public IPv4 address."
+say ""
+say "Firewall: visitors reach the server only through Cloudflare's proxy, so only Cloudflare may"
+say "connect on 80/443. Without this, anyone who finds the IP can bypass Cloudflare."
+step "Firewalls → Create Firewall, apply it to the server, with these inbound rules only:"
+step "  TCP 22 from any IPv4 and IPv6 (SSH)."
+step "  TCP 80 and TCP 443 from Cloudflare's ranges, listed here:"
+if cf_ranges=$(curl -fsS --max-time 10 https://www.cloudflare.com/ips-v4 && echo && curl -fsS --max-time 10 https://www.cloudflare.com/ips-v6); then
+  printf '%s\n' "$cf_ranges" | grep -v '^$' | sed 's/^/      /'
+else
+  warn "Couldn't fetch them; copy them from https://www.cloudflare.com/ips/"
+fi
+note "Cloudflare rarely changes these; if it does, update the firewall from that page."
 ask SERVER_IP "Server IPv4 address:"
 write_env SERVER_IP "$SERVER_IP"
 note "SERVER_IP and DEPLOY_BRANCH are only for this wizard; docker compose ignores them."
 pause
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
-stage "DNS: point the domain at the VPS"
+stage "Cloudflare: proxy the domain to the VPS"
 ask DOMAIN "Domain the quiz will live at (e.g. quiz.example.com):"
 write_env DOMAIN "$DOMAIN"
-step "At your domain's DNS provider, add an A record: $DOMAIN → $SERVER_IP (a low TTL such as 300 helps)."
-step "Remove any other A/AAAA records for $DOMAIN (or add an AAAA to the server's IPv6)."
-note "Caddy can only get the HTTPS certificate once $DOMAIN resolves to the server."
-until nslookup "$DOMAIN" 2>/dev/null | grep -qF "$SERVER_IP"; do
-  warn "$DOMAIN doesn't resolve to $SERVER_IP yet."
+open_url "https://dash.cloudflare.com/"
+step "Open the domain, then DNS → Records."
+step "Add an A record: name $DOMAIN, IPv4 $SERVER_IP, Proxy status Proxied (orange cloud)."
+step "Remove any other A/AAAA records for $DOMAIN."
+step "SSL/TLS → Overview → Configure: set the encryption mode to Full (strict)."
+note "Not Flexible: Caddy redirects HTTP to HTTPS, so Flexible loops forever."
+note "Leave Always Use HTTPS off; Caddy already redirects, and port 80 must reach it for the certificate."
+until curl -sI --max-time 10 "http://$DOMAIN" 2>/dev/null | grep -qi '^server: cloudflare'; do
+  warn "$DOMAIN isn't answered by Cloudflare yet (no record, or the proxy is off)."
   if confirm "Skip the check and continue anyway?"; then break; fi
   pause "Press Enter to check again"
 done
@@ -319,7 +334,9 @@ pause
 stage "Check it in the browser"
 open_url "https://$DOMAIN/health"
 step "Expect a padlock (valid certificate), Backend: ok and Database: ok."
-note "No certificate yet? Check DNS and that ports 80/443 are open, then read Caddy's log:"
+note "Cloudflare error 521/522: the app is down or the firewall blocks Cloudflare."
+note "Error 525/526: Caddy has no certificate yet (it needs a minute after the first start)."
+note "Still failing? Read Caddy's log:"
 note "  ssh root@$SERVER_IP 'cd $APP_DIR && docker compose logs caddy'"
 pause
 
