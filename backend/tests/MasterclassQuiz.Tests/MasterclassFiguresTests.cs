@@ -5,8 +5,9 @@ using Microsoft.Extensions.Time.Testing;
 namespace MasterclassQuiz.Tests;
 
 /// <summary>
-/// The figures of a Masterclass in its read: how many Workshops it has (the "7" of "5 / 7", dbo.MasterclassWorkshops)
-/// and its Accuracy over ended Sessions (dbo.Accuracy summed, then rounded), and the Difficulty mix of its latest Session.
+/// The figures of a Masterclass in its read: its Workshops (dbo.MasterclassWorkshops; their count is the "7" of
+/// "5 / 7"), each with the Accuracy of its ended Session, and its Accuracy over ended Sessions (dbo.Accuracy summed,
+/// then rounded), and the Difficulty mix of its latest Session.
 /// </summary>
 [Collection(nameof(SqlServerCollection))]
 public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
@@ -29,7 +30,7 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
 
         var read = await ReadAsync(draft.Id);
 
-        Assert.Equal((0, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((0, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
     }
 
     [Fact]
@@ -45,7 +46,7 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
 
         // 3 of 3 and 0 of 2 make 3 of 5, 60%; an average of the two percentages would say 50%.
         var read = await ReadAsync(meeting.MasterclassId);
-        Assert.Equal((1, 2, new Accuracy(3, 5, 60)), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((1, 2, new Accuracy(3, 5, 60)), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
 
         var read = await ReadAsync(meeting.MasterclassId);
 
-        Assert.Equal((1, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((1, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
     }
 
     [Fact]
@@ -73,7 +74,7 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         Assert.Empty((await Engine.CloseMasterclassAsync(meeting.MasterclassId)).Problems);
 
         var read = await ReadAsync(meeting.MasterclassId);
-        Assert.Equal((1, 2, new Accuracy(2, 3, 67)), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((1, 2, new Accuracy(2, 3, 67)), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
     }
 
     [Fact]
@@ -87,7 +88,10 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
 
         var read = await ReadAsync(meeting.MasterclassId);
-        Assert.Equal((1, 2, new Accuracy(3, 3, 100)), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((1, 2, new Accuracy(3, 3, 100)), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
+        Assert.Equal(
+            [("Unit tests", new Accuracy(3, 3, 100)), ("Test doubles", (Accuracy?)null)],
+            read.Workshops.Select(w => (w.Title, w.Accuracy)));
     }
 
     [Fact]
@@ -98,7 +102,7 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         file.RetireWorkshop("test-doubles");
         Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
 
-        Assert.Equal(1, (await ReadAsync(meeting.MasterclassId)).Workshops);
+        Assert.Equal("Unit tests", Assert.Single((await ReadAsync(meeting.MasterclassId)).Workshops).Title);
     }
 
     [Fact]
@@ -115,8 +119,9 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
 
         var read = await ReadAsync(closed.MasterclassId);
-        Assert.Equal((1, 2), (read.WorkshopIdsWithSession.Count, read.Workshops));
-        Assert.Equal(3, (await ReadAsync(open)).Workshops);
+        Assert.Equal((1, 2), (read.WorkshopIdsWithSession.Count, read.Workshops.Count));
+        Assert.Equal(["Unit tests", "Test doubles"], read.Workshops.Select(w => w.Title));
+        Assert.Equal(["Unit tests", "Test doubles", "Integration tests"], (await ReadAsync(open)).Workshops.Select(w => w.Title));
     }
 
     [Fact]
@@ -130,7 +135,27 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
         Assert.Empty((await Engine.ImportCourseAsync(file.ToJsonString())).Problems);
 
         var read = await ReadAsync(meeting.MasterclassId);
-        Assert.Equal((0, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops, read.Accuracy));
+        Assert.Equal((0, 2, (Accuracy?)null), (read.WorkshopIdsWithSession.Count, read.Workshops.Count, read.Accuracy));
+        Assert.Equal(["Unit tests", "Test doubles"], read.Workshops.Select(w => w.Title));
+    }
+
+    [Fact]
+    public async Task Each_workshop_has_the_accuracy_of_its_ended_session_in_course_order()
+    {
+        var (file, meeting) = await OpenMeetingAsync();
+        var participant = await meeting.JoinAsync();
+        await meeting.RunSessionAsync(new() { [participant] = id => id == "easy-1" ? 2 : 1 });
+        await Engine.ReimportWithWorkshopLastAsync(file, SessionFiles.WorkshopSlug);
+        var running = await Engine.StartSessionAsync(
+            meeting.MasterclassId, await Engine.WorkshopIdAsync(meeting.MasterclassId, "test-doubles"), new DifficultyCounts(1, 0, 0));
+        Assert.Empty(running.Problems);
+
+        var read = await ReadAsync(meeting.MasterclassId);
+
+        // The running Session has no Accuracy yet; the ended one keeps its Workshop's place in Course order now.
+        Assert.Equal(
+            [("Test doubles", (Accuracy?)null), ("Unit tests", new Accuracy(2, 3, 67))],
+            read.Workshops.Select(w => (w.Title, w.Accuracy)));
     }
 
     [Fact]
@@ -142,7 +167,10 @@ public sealed class MasterclassFiguresTests(SqlServerFixture sqlServer)
 
         var listed = (await Engine.ListMasterclassesAsync()).Single(m => m.Id == meeting.MasterclassId);
 
-        Assert.Equal((2, new Accuracy(2, 3, 67)), (listed.Workshops, listed.Accuracy));
+        Assert.Equal((2, new Accuracy(2, 3, 67)), (listed.Workshops.Count, listed.Accuracy));
+        Assert.Equal(
+            (await ReadAsync(meeting.MasterclassId)).Workshops.Select(w => (w.Id, w.Number, w.Title, w.Accuracy)),
+            listed.Workshops.Select(w => (w.Id, w.Number, w.Title, w.Accuracy)));
     }
 
     [Fact]

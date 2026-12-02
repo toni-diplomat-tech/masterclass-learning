@@ -36,8 +36,11 @@ async function Live({ params, searchParams }: { params: Promise<{ id: string }>;
   await requireHost();
   const [masterclass, courses] = await Promise.all([getMasterclass(id), listCourses()]);
   if (!masterclass) notFound();
-  const workshops = courses.find((course) => course.id === masterclass.courseId)?.workshops ?? [];
-  const steps = overviewSteps(workshops, masterclass);
+  const steps = overviewSteps(masterclass);
+  // The Next Workshop's Questions per Difficulty, for its Difficulty mix (the Course has them).
+  const nextQuestions =
+    courses.find((course) => course.id === masterclass.courseId)?.workshops.find((workshop) => workshop.id === masterclass.nextWorkshopId)
+      ?.questions ?? null;
   const header = <MasterclassHeader masterclass={masterclass} current="live" />;
 
   if (masterclass.status === "Draft") {
@@ -94,7 +97,13 @@ async function Live({ params, searchParams }: { params: Promise<{ id: string }>;
     <HostControl masterclassId={masterclass.id} initialParticipants={masterclass.participants}>
       <Stack gap="lg">
         {header}
-        <HostControlScreen masterclassId={masterclass.id} steps={steps} lastMix={masterclass.lastMix} startOpen={startOpen} />
+        <HostControlScreen
+          masterclassId={masterclass.id}
+          steps={steps}
+          nextQuestions={nextQuestions}
+          lastMix={masterclass.lastMix}
+          startOpen={startOpen}
+        />
       </Stack>
     </HostControl>
   );

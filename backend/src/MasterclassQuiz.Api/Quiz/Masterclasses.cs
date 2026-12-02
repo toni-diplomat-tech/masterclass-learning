@@ -17,10 +17,11 @@ public enum MasterclassStatus
 /// current Workshop of the Course has had its Session. <see cref="WorkshopIdsWithSession"/> are the Workshops
 /// that have had their Session in it (a started Session counts), whatever their place in Course order now.
 /// <see cref="RunningWorkshopId"/> is the Workshop whose Session is running; null between Sessions.
-/// <see cref="Workshops"/> is how many Workshops the Masterclass has: those with a Session in it plus the current
-/// ones, or once Closed the ones current when it closed (the "7" of "5 / 7"). <see cref="Accuracy"/> is over every
-/// Participant's Answers in its ended Sessions; null when there is none to count. <see cref="LastMix"/> is the
-/// Difficulty mix the Host asked for in its latest Session; null before its first Session.
+/// <see cref="Workshops"/> are the Workshops of the Masterclass in Course order: those with a Session in it plus the
+/// current ones, or once Closed the ones current when it closed (their count is the "7" of "5 / 7"), each with the
+/// group Accuracy of its ended Session. <see cref="Accuracy"/> is over every Participant's Answers in its ended
+/// Sessions; null when there is none to count. <see cref="LastMix"/> is the Difficulty mix the Host asked for in its
+/// latest Session; null before its first Session.
 /// </summary>
 public sealed record MasterclassOverview(
     int Id,
@@ -36,9 +37,15 @@ public sealed record MasterclassOverview(
     int? NextWorkshopId,
     IReadOnlyList<int> WorkshopIdsWithSession,
     int? RunningWorkshopId,
-    int Workshops,
+    IReadOnlyList<MasterclassWorkshop> Workshops,
     Accuracy? Accuracy,
     DifficultyCounts? LastMix);
+
+/// <summary>
+/// A Workshop of a Masterclass (dbo.MasterclassWorkshops), with the group <see cref="Accuracy"/> of its Session once
+/// that has ended; null before then, or when nobody attended it ("–", never 0%).
+/// </summary>
+public sealed record MasterclassWorkshop(int Id, int Number, string Title, Accuracy? Accuracy);
 
 /// <summary>The created Masterclass, or every reason it wasn't created (then <see cref="Masterclass"/> is null).</summary>
 public sealed record MasterclassCreateResult(MasterclassOverview? Masterclass, IReadOnlyList<string> Problems)

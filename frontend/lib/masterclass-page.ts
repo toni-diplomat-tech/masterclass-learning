@@ -1,6 +1,6 @@
 import type { TabItem } from "@/components/tabs";
-import type { WorkshopOverview } from "./courses";
 import type { MasterclassStatus } from "./domain";
+import type { MasterclassWorkshop } from "./masterclasses";
 import { workshopProgress } from "./workshop-progress";
 
 // Runtime-neutral, so the browser and server share it: what a Masterclass page shows for its status.
@@ -96,21 +96,20 @@ export const OVERVIEW_STEP_LABELS: Record<OverviewStep, string> = {
 /** What the Overview reads of a Masterclass to place its Workshops. */
 export type MasterclassProgress = {
   status: MasterclassStatus;
+  workshops: MasterclassWorkshop[];
   nextWorkshopId: number | null;
   workshopIdsWithSession: number[];
   runningWorkshopId: number | null;
 };
 
 /**
- * The Course's Workshops in Course order, each with its step on the Overview: as `workshopProgress()`, but the
- * Workshop whose Session runs is `running`, and once the Masterclass is Closed the Workshops without a Session
- * are `missed` (no Next Workshop any more).
+ * The Workshops of the Masterclass (the backend's list: those with a Session plus the current ones, or once
+ * Closed the ones current when it closed) in Course order, each with its step on the Overview: as
+ * `workshopProgress()`, but the Workshop whose Session runs is `running`, and once the Masterclass is Closed the
+ * Workshops without a Session are `missed` (no Next Workshop any more).
  */
-export function overviewSteps(
-  workshops: WorkshopOverview[],
-  masterclass: MasterclassProgress,
-): { workshop: WorkshopOverview; step: OverviewStep }[] {
-  return workshopProgress(workshops, masterclass.nextWorkshopId, masterclass.workshopIdsWithSession).map(({ workshop, step }) => {
+export function overviewSteps(masterclass: MasterclassProgress): { workshop: MasterclassWorkshop; step: OverviewStep }[] {
+  return workshopProgress(masterclass.workshops, masterclass.nextWorkshopId, masterclass.workshopIdsWithSession).map(({ workshop, step }) => {
     if (workshop.id === masterclass.runningWorkshopId) return { workshop, step: "running" };
     if (masterclass.status === "Closed" && step !== "done") return { workshop, step: "missed" };
     return { workshop, step };
@@ -121,6 +120,6 @@ export function overviewSteps(
  * Sessions held (a running one counts) of the Workshops of the Masterclass, as the Masterclasses list's
  * segments and the Overview's Sessions tile show them ("5 / 7"). Which Workshops count is the backend's rule.
  */
-export function sessionCount(masterclass: { workshopIdsWithSession: number[]; workshops: number }): { held: number; of: number } {
-  return { held: masterclass.workshopIdsWithSession.length, of: masterclass.workshops };
+export function sessionCount(masterclass: { workshopIdsWithSession: number[]; workshops: readonly unknown[] }): { held: number; of: number } {
+  return { held: masterclass.workshopIdsWithSession.length, of: masterclass.workshops.length };
 }

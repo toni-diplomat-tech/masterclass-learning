@@ -11,7 +11,6 @@ import { Icon } from "@/components/icon";
 import { Notice } from "@/components/notice";
 import { StatTile, StatTiles } from "@/components/stat-tiles";
 import { useCountdown } from "@/lib/countdown";
-import type { WorkshopOverview } from "@/lib/courses";
 import type { DifficultyCounts } from "@/lib/domain";
 import { workshopLabel } from "@/lib/format";
 import type { ActionState } from "@/lib/form-feedback";
@@ -28,7 +27,7 @@ import type { OverviewStep } from "@/lib/masterclass-page";
 import { useWide } from "@/lib/use-wide";
 import { ProjectorScreenLink } from "../projector-screen-link";
 import { MixForm } from "./mix-form";
-import { RunSheet } from "./run-sheet";
+import { RunSheet, type RunSheetWorkshop } from "./run-sheet";
 import styles from "./live.module.scss";
 
 type HostControlState = HostControlView & HostControlCommands;
@@ -87,11 +86,14 @@ export function LiveCloseMasterclass({ action }: { action: (previous: ActionStat
 export function HostControlScreen({
   masterclassId,
   steps,
+  nextQuestions,
   lastMix,
   startOpen,
 }: {
   masterclassId: number;
-  steps: { workshop: WorkshopOverview; step: OverviewStep }[];
+  steps: { workshop: RunSheetWorkshop; step: OverviewStep }[];
+  /** The Next Workshop's Questions per Difficulty (null: none known). */
+  nextQuestions: DifficultyCounts | null;
   lastMix: DifficultyCounts | null;
   startOpen: boolean;
 }) {
@@ -101,7 +103,8 @@ export function HostControlScreen({
   const wide = useWide();
   const pathname = usePathname();
   const [mixOpen, setMixOpen] = useState(startOpen);
-  const next = steps.find(({ step }) => step === "next")?.workshop ?? null;
+  const nextStep = steps.find(({ step }) => step === "next")?.workshop;
+  const next = nextStep ? { ...nextStep, questions: nextQuestions ?? { easy: 0, medium: 0, hard: 0 } } : null;
   const isLive = connection === "live";
   const sessionRuns = running(stage);
   const showMix = mixOpen && next !== null && !sessionRuns;
@@ -281,7 +284,7 @@ function AnsweredTile({ stage }: { stage: HostControlStage }) {
 }
 
 /** The bottom bar's words: the running Question, or the Next Workshop. */
-function BarText({ stage, next }: { stage: HostControlStage; next: WorkshopOverview | null }) {
+function BarText({ stage, next }: { stage: HostControlStage; next: RunSheetWorkshop | null }) {
   let label: string;
   let title: string;
   if (stage.kind === "question") {

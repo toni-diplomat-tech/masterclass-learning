@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 
 const neverChanges = () => () => {};
 
@@ -11,5 +11,11 @@ const neverChanges = () => () => {};
  */
 export function LocalDate({ iso }: { iso: string }) {
   const text = useSyncExternalStore(neverChanges, () => formatDate(iso), () => "");
+  return <time dateTime={iso}>{text}</time>;
+}
+
+/** A UTC time as a time of day in the Host's browser ("14:32"), in its own locale and time zone, as LocalDate. */
+export function LocalTime({ iso }: { iso: string }) {
+  const text = useSyncExternalStore(neverChanges, () => formatTime(iso), () => "");
   return <time dateTime={iso}>{text}</time>;
 }

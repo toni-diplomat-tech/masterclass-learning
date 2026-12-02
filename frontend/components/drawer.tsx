@@ -61,7 +61,12 @@ export function Drawer({
         if (!busy) onClose();
       }}
       onClose={() => {
-        // The browser may close it on its own (a second Esc); keep the parent's state in step.
+        // The browser may close it on its own (an Esc it won't let us cancel, as without a user activation
+        // since the last one); while busy show it again, else keep the parent's state in step.
+        if (open && busy) {
+          dialog.current?.showModal();
+          return;
+        }
         if (open) onClose();
         if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
       }}

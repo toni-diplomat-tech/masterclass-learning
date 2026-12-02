@@ -4,7 +4,6 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { FormFeedback } from "@/components/form-feedback";
 import { Stepper } from "@/components/stepper";
-import type { WorkshopOverview } from "@/lib/courses";
 import { mixProblem, startingMix } from "@/lib/difficulty-mix";
 import type { DifficultyCounts } from "@/lib/domain";
 import { workshopLabel } from "@/lib/format";
@@ -34,7 +33,7 @@ export function MixForm({
   onStart,
   onCancel,
 }: {
-  workshop: WorkshopOverview;
+  workshop: { id: number; number: number; title: string; questions: DifficultyCounts };
   lastMix: DifficultyCounts | null;
   live: boolean;
   /** Starts the Session; resolves to every reason it was refused (empty: it started). */

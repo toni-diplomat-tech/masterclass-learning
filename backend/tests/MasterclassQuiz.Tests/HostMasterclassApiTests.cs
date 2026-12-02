@@ -31,7 +31,7 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
     }
 
     [Fact]
-    public async Task The_list_gives_each_masterclass_its_number_of_workshops_and_its_accuracy()
+    public async Task The_list_gives_each_masterclass_its_workshops_and_its_accuracy()
     {
         var client = await HostClient.LoggedInAsync(_app);
         var draftId = await HostClient.CreateMasterclassAsync(client);
@@ -46,10 +46,14 @@ public sealed class HostMasterclassApiTests(SqlServerFixture sqlServer) : IDispo
         var list = (await client.GetFromJsonAsync<JsonArray>("/api/host/masterclasses"))!;
 
         var draft = list.Single(m => (int)m!["id"]! == draftId)!;
-        Assert.Equal((2, null), ((int)draft["workshops"]!, draft["accuracy"]));
+        Assert.Equal((2, null), (draft["workshops"]!.AsArray().Count, draft["accuracy"]));
         var ran = list.Single(m => (int)m!["id"]! == session.MasterclassId)!;
-        Assert.Equal(2, (int)ran["workshops"]!);
         Assert.Equal((1, 1, 100), ((int)ran["accuracy"]!["correct"]!, (int)ran["accuracy"]!["total"]!, (int)ran["accuracy"]!["percent"]!));
+        // Each Workshop of the Masterclass, with the Accuracy of its ended Session.
+        var workshops = ran["workshops"]!.AsArray();
+        Assert.Equal([1, 2], workshops.Select(w => (int)w!["number"]!));
+        Assert.Equal(100, (int)workshops[0]!["accuracy"]!["percent"]!);
+        Assert.Null(workshops[1]!["accuracy"]);
     }
 
     [Fact]

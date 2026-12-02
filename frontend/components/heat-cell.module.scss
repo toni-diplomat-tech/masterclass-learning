@@ -1,0 +1,106 @@
+// The Accuracy heatmap: five steps of blue, the number always printed on top.
+@use "design" as *;
+
+// Each step's fill, and (for a cell) its text: `heat-n` and `on-heat-n`, the heatmap's own tokens.
+@mixin steps($text: true) {
+  @for $step from 1 through 5 {
+    &[data-step="#{$step}"] {
+      background: var(--color-heat-#{$step});
+
+      @if $text {
+        color: var(--color-on-heat-#{$step});
+      }
+    }
+  }
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: $console-cell;
+  padding: 2px $space-1;
+  border: 1px solid transparent; // Shows in forced colours, where the fills vanish.
+  border-radius: $radius-xs;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+
+  @include steps;
+
+  // Without a shade ("–") there is no box to see.
+  &:not([data-step]) {
+    border-color: transparent;
+
+    @media (forced-colors: active) {
+      border-color: Canvas;
+    }
+  }
+}
+
+// The star sits right of the centred number, so the numbers in a column still line up.
+.figure {
+  position: relative;
+}
+
+.star {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 2px);
+  display: inline-flex;
+  transform: translateY(-50%);
+}
+
+.starIcon {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  fill: currentColor;
+
+  @media (forced-colors: active) {
+    fill: CanvasText;
+  }
+}
+
+.partOf {
+  font-size: $font-size-2xs;
+  white-space: nowrap;
+}
+
+.hidden {
+  @include visually-hidden;
+}
+
+// ---- The key ----
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2 $space-4;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  list-style: none;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+}
+
+.swatch {
+  width: 1.375rem;
+  height: 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+
+  @include steps(false);
+}
+
+.legendMark {
+  color: var(--color-text);
+  font-weight: $font-weight-medium;
+}

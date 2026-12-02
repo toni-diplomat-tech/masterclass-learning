@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import type { WorkshopOverview } from "@/lib/courses";
 import { workshopLabel } from "@/lib/format";
 import { OVERVIEW_STEP_LABELS, type OverviewStep } from "@/lib/masterclass-page";
 import { StepMark } from "../step-mark";
 import styles from "./live.module.scss";
+
+/** A Workshop of the Masterclass, as the run sheet lists it. */
+export type RunSheetWorkshop = { id: number; number: number; title: string };
 
 /**
  * The Live tab's run sheet: the Course's Workshops in order, each with its step mark and its state in words
@@ -16,7 +18,7 @@ export function RunSheet({
   nextAction,
   nextUnfold,
 }: {
-  steps: { workshop: WorkshopOverview; step: OverviewStep }[];
+  steps: { workshop: RunSheetWorkshop; step: OverviewStep }[];
   runningState?: string;
   nextAction?: ReactNode;
   nextUnfold?: ReactNode;
