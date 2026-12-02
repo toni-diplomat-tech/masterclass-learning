@@ -24,7 +24,8 @@ public sealed class HostResultsApiTests(SqlServerFixture sqlServer) : IDisposabl
         var results = await host.GetFromJsonAsync<JsonObject>($"/api/host/masterclasses/{id}/results");
 
         Assert.Equal((id, "Open"), ((int)results!["masterclassId"]!, (string?)results["masterclassStatus"]));
-        Assert.Empty(results["sessions"]!.AsArray());
+        Assert.All(results["workshops"]!.AsArray(), workshop => Assert.Equal("NotRun", (string?)workshop!["state"]));
+        Assert.NotNull((string?)results["asOf"]);
         var participant = Assert.Single(results["participants"]!.AsArray())!;
         Assert.Equal(
             ((string?)joined!["nickname"], 0, recapToken),
