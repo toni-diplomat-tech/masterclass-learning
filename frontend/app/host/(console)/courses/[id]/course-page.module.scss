@@ -1,0 +1,231 @@
+// A Course's page: its Workshops as native <details> rows that unfold into their Lessons.
+@use "design" as *;
+
+// Workshop rows, Lesson rows and the column heads share one grid: the name, then Easy, Medium and Hard. On
+// phones the name takes the whole first line and the three counts sit under it with their names.
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: $space-2 $space-4;
+  padding: $space-3 $space-4;
+
+  > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  @include up(md) {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 4rem);
+
+    > :first-child {
+      grid-column: auto;
+    }
+  }
+
+  @include up(lg) {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 7rem);
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+}
+
+.workshops {
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  background: var(--color-surface-1);
+  overflow: hidden;
+}
+
+.columnHeads {
+  display: none;
+  padding-block: $space-2;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-medium;
+
+  @include up(md) {
+    display: grid;
+  }
+}
+
+.workshop + .workshop {
+  border-top: 1px solid var(--color-border);
+}
+
+.summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--color-surface-2);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+}
+
+.name {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.chevron {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-text-muted);
+
+  @include motion {
+    transition: rotate $duration-fast $easing;
+  }
+
+  .workshop[open] & {
+    rotate: 90deg;
+  }
+}
+
+.nameText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  color: var(--color-warning-text);
+  font-size: $font-size-2xs;
+
+  svg {
+    flex: none;
+  }
+}
+
+// A count: its name beside it on phones (the column heads name it from `md`), zeros muted, and on a Workshop
+// row a neutral Meter under it.
+.level {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: $space-1 $space-2;
+  font-variant-numeric: tabular-nums;
+
+  &[data-zero] .levelValue {
+    color: var(--color-text-muted);
+    font-weight: $font-weight-regular;
+  }
+}
+
+.levelLabel {
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+
+  @include up(md) {
+    @include visually-hidden;
+  }
+}
+
+.levelValue {
+  font-weight: $font-weight-semibold;
+}
+
+.levelMeter {
+  grid-column: 1 / -1;
+  height: $space-1;
+}
+
+// The Lessons of an open Workshop, indented under its title (past the chevron).
+.lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-hairline);
+  background: var(--color-bg);
+}
+
+.lesson {
+  row-gap: 0;
+  padding-block: 0 $space-2;
+  padding-left: calc(#{$space-4} + 1rem + #{$space-2});
+
+  & + & {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  @include up(md) {
+    padding-block: 0;
+  }
+}
+
+.lessonLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  justify-self: start;
+  min-height: $control-height;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @include focus-ring;
+
+  @include compact {
+    min-height: $console-control-height;
+  }
+}
+
+.external {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.noLessons {
+  padding: $space-3 $space-4 $space-3 calc(#{$space-4} + 1rem + #{$space-2});
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-text-muted);
+}
+
+.srOnly {
+  @include visually-hidden;
+}
+
+.skeletonHeader {
+  max-width: 24rem;
+}

@@ -1,0 +1,165 @@
+// The Courses list: a dense table from `lg`; below it a strip per Course, every figure with its name, so
+// nothing scrolls sideways.
+@use "sass:map";
+@use "design" as *;
+
+$lg: map.get($breakpoints, lg);
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.srOnly {
+  @include visually-hidden;
+}
+
+.card {
+  overflow: hidden;
+}
+
+.table {
+  // The row header holds the one link; it is stretched over its row, so the whole row opens the Course.
+  .row {
+    position: relative;
+
+    &:hover {
+      background: var(--color-surface-2);
+    }
+
+    &:has(.rowLink:focus-visible) {
+      outline: 3px solid var(--color-focus);
+      outline-offset: -3px;
+    }
+  }
+
+  // From `lg`: the table, its outer cells lined up with a card's padding, the figures right-aligned.
+  @include up(lg) {
+    th:first-child {
+      padding-left: $space-4;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: $space-4;
+    }
+
+    th,
+    td {
+      padding-block: $space-3;
+    }
+
+    thead th:not(:first-child),
+    .figure {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .course {
+      min-width: 12rem;
+    }
+  }
+
+  // Below `lg`: a strip per Course, its title on top, then the figures with their names, three to a row on
+  // phones (without Masterclasses) and all seven in one row from `md`.
+  @media (width < $lg) {
+    display: block;
+
+    thead {
+      @include visually-hidden;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: $space-3 $space-2;
+      padding: $space-4;
+
+      @include up(md) {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
+
+    .row + .row {
+      border-top: 1px solid var(--color-hairline);
+    }
+
+    .course,
+    .figure {
+      padding: 0;
+      border: 0;
+    }
+
+    .course {
+      grid-column: 1 / -1;
+    }
+
+    .figure {
+      font-weight: $font-weight-semibold;
+
+      &::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--color-text-muted);
+        font-size: $font-size-2xs;
+        font-weight: $font-weight-regular;
+      }
+
+      &:last-child {
+        display: none;
+
+        @include up(md) {
+          display: block;
+        }
+      }
+    }
+  }
+}
+
+.course {
+  overflow-wrap: anywhere;
+}
+
+.rowLink {
+  color: var(--color-text);
+  font-weight: $font-weight-semibold;
+  text-decoration: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.figure {
+  font-variant-numeric: tabular-nums;
+}
+
+// A Course with a Workshop without Questions: a warning under its title.
+.warning {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  margin-top: $space-1;
+  color: var(--color-warning-text);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-regular;
+
+  svg {
+    flex: none;
+  }
+}
