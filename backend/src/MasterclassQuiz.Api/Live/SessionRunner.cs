@@ -11,14 +11,16 @@ namespace MasterclassQuiz.Api.Live;
 /// or early wake-up does no harm. <see cref="Wake"/> makes it
 /// look again now (when the module resumes a Session). Internal to the
 /// <see cref="LiveMasterclass"/> module, which follows and wakes Sessions; its broadcasts leave through
-/// the module's broadcast port. It shares the Quiz engine's <see cref="TimeProvider"/>.
+/// the module's broadcast port. It shares the Quiz engine's <see cref="TimeProvider"/>. Each step it takes
+/// is reported to <paramref name="changed"/> with the Masterclass's id, so Live tracking follows.
 /// </summary>
 internal sealed class SessionRunner(
     QuizEngine engine,
     IMasterclassBroadcasts broadcasts,
     TimeProvider timeProvider,
     IHostApplicationLifetime lifetime,
-    ILogger logger)
+    ILogger logger,
+    Action<int> changed)
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan IdleDelay = TimeSpan.FromMilliseconds(50);
@@ -100,6 +102,7 @@ internal sealed class SessionRunner(
             var revealed = await engine.RevealQuestionAsync(sessionId, stopping);
             if (revealed is not null)
             {
+                changed(revealed.MasterclassId);
                 await broadcasts.QuestionRevealedAsync(revealed, stopping);
                 await SendLeaderboardAsync(sessionId, stopping);
             }
@@ -107,6 +110,10 @@ internal sealed class SessionRunner(
         }
 
         var advance = await engine.AdvanceSessionAsync(sessionId, stopping);
+        if ((advance.Started?.MasterclassId ?? advance.Ended?.MasterclassId) is { } masterclassId)
+        {
+            changed(masterclassId);
+        }
         if (advance.Started is { } started)
         {
             await broadcasts.QuestionStartedAsync(started, stopping);

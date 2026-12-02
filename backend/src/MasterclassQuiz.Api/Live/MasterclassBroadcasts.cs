@@ -6,7 +6,8 @@ namespace MasterclassQuiz.Api.Live;
 /// <summary>
 /// The broadcast port: the one way broadcasts leave the <see cref="LiveMasterclass"/> module. One method per
 /// broadcast, each addressed to the Masterclass its payload belongs to. In production the
-/// <see cref="SignalRBroadcasts"/> adapter sends them to the Masterclass's group; tests record them.
+/// <see cref="SignalRBroadcasts"/> adapter sends them to the Masterclass's group, and Live tracking to its
+/// tracking group only; tests record them.
 /// </summary>
 public interface IMasterclassBroadcasts
 {
@@ -30,11 +31,18 @@ public interface IMasterclassBroadcasts
 
     /// <summary><see cref="QuizHub.MasterclassClosed"/>: the Host closed the Masterclass, or its last Workshop's Session ended.</summary>
     Task MasterclassClosedAsync(int masterclassId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// <see cref="QuizHub.TrackingUpdated"/>: the Masterclass's Live tracking as it now stands, for the Host
+    /// control screens watching it and nobody else.
+    /// </summary>
+    Task TrackingUpdatedAsync(LiveTracking tracking, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
 /// The broadcast port's production adapter: sends each broadcast to the Masterclass's SignalR group
-/// (<see cref="QuizHub.MasterclassGroup"/>) under the hub's message names.
+/// (<see cref="QuizHub.MasterclassGroup"/>) under the hub's message names, except Live tracking, which goes
+/// to the Masterclass's tracking group (<see cref="QuizHub.TrackingGroup"/>) only.
 /// </summary>
 public sealed class SignalRBroadcasts(IHubContext<QuizHub> hub) : IMasterclassBroadcasts
 {
@@ -58,6 +66,9 @@ public sealed class SignalRBroadcasts(IHubContext<QuizHub> hub) : IMasterclassBr
 
     public Task MasterclassClosedAsync(int masterclassId, CancellationToken cancellationToken = default) =>
         Send(masterclassId, QuizHub.MasterclassClosed, new MasterclassClosedMessage(masterclassId), cancellationToken);
+
+    public Task TrackingUpdatedAsync(LiveTracking tracking, CancellationToken cancellationToken = default) =>
+        hub.Clients.Group(QuizHub.TrackingGroup(tracking.MasterclassId)).SendAsync(QuizHub.TrackingUpdated, tracking, cancellationToken);
 
     private Task Send(int masterclassId, string message, object payload, CancellationToken cancellationToken) =>
         hub.Clients.Group(QuizHub.MasterclassGroup(masterclassId)).SendAsync(message, payload, cancellationToken);
