@@ -4,19 +4,22 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import styles from "@/app/host/host.module.scss";
 import { DataTable, type Column } from "@/components/data-table";
-import { PageHeader, Stack } from "@/components/page";
-import { MasterclassStatus } from "@/components/pill";
+import { Stack } from "@/components/page";
 import { EmptyState } from "@/components/text";
 import { formatPercent, workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
+import { getMasterclass } from "@/lib/masterclasses";
 import { getMasterclassResults, type ParticipantResult, type QuestionResult, type SessionResults } from "@/lib/results";
+import { MasterclassHeader } from "../masterclass-header";
+import { MasterclassPageSkeleton } from "../masterclass-page-skeleton";
 
 export const metadata: Metadata = { title: "Results · Masterclass Quiz", robots: { index: false, follow: false } };
 
-// Host-only: per-Session and per-Question results, and every Participant's Recap by Nickname.
+// Host-only, the Masterclass page's Results tab: per-Session and per-Question results, and every
+// Participant's Recap by Nickname. A Draft has none yet (the tab is disabled), so it says so.
 export default function ResultsPage({ params }: PageProps<"/host/masterclass/[id]/results">) {
   return (
-    <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
+    <Suspense fallback={<MasterclassPageSkeleton />}>
       <Results params={params} />
     </Suspense>
   );
@@ -26,19 +29,12 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   await requireHost();
-  const results = await getMasterclassResults(id);
-  if (!results) notFound();
+  const [masterclass, results] = await Promise.all([getMasterclass(id), getMasterclassResults(id)]);
+  if (!masterclass || !results) notFound();
 
   return (
     <Stack gap="lg">
-      <PageHeader
-        eyebrow={
-          <span className={styles.eyebrowRow}>
-            {results.courseTitle} <MasterclassStatus status={results.masterclassStatus} />
-          </span>
-        }
-        title={`Results · ${results.masterclassName}`}
-      />
+      <MasterclassHeader masterclass={masterclass} current="results" />
       <section className={styles.section}>
         <h2>Sessions</h2>
         {results.sessions.length === 0 ? (

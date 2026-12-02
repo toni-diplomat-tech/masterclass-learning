@@ -1,0 +1,61 @@
+// Grey placeholders while a page loads, shaped like what comes.
+@use "design" as *;
+
+.skeleton {
+  display: grid;
+  gap: $space-3;
+}
+
+.block {
+  display: block;
+  border-radius: $radius-xs;
+  background: var(--color-surface-2);
+
+  @include motion {
+    animation: pulse calc(#{$duration-pulse} * 1.5) ease-in-out infinite alternate;
+  }
+
+  // Fills vanish in forced colours: outline the blocks instead.
+  @media (forced-colors: active) {
+    border: 1px solid GrayText;
+  }
+}
+
+.text .block {
+  height: 1rem;
+
+  &:last-child {
+    width: 60%;
+  }
+}
+
+.tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @include up(md) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .block {
+    height: 4.5rem;
+    border-radius: $radius-sm;
+  }
+}
+
+.table .block {
+  height: $console-control-height;
+}
+
+.srOnly {
+  @include visually-hidden;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.5;
+  }
+}

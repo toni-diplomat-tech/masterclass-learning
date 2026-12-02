@@ -7,6 +7,9 @@ import { hostFetch } from "./host-session";
  * Times are UTC ISO strings; joinCode is null until the Masterclass opens. nextWorkshopId is the Next
  * Workshop, the only one whose Session can start; null once every current Workshop has had its Session.
  * workshopIdsWithSession are the Workshops that have had their Session in it (a started one counts).
+ * runningWorkshopId is the Workshop whose Session runs now; null between Sessions. workshops is how many
+ * Workshops the Masterclass has (the "7" of "5 / 7"; the backend owns which ones count), and accuracy is over
+ * every Participant's Answers in its ended Sessions, null with none to count.
  */
 export type MasterclassOverview = {
   id: number;
@@ -21,7 +24,13 @@ export type MasterclassOverview = {
   closedAt: string | null;
   nextWorkshopId: number | null;
   workshopIdsWithSession: number[];
+  runningWorkshopId: number | null;
+  workshops: number;
+  accuracy: Accuracy | null;
 };
+
+/** Correct Answers out of all Answers to revealed Questions, and that share as a whole percent. */
+export type Accuracy = { correct: number; total: number; percent: number };
 
 export type CreateResult = { masterclass: MasterclassOverview } | { problems: string[] };
 

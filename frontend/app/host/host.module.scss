@@ -7,14 +7,6 @@
   gap: $space-4;
 }
 
-// The Course title beside the Masterclass status pill, above the Results title.
-.eyebrowRow {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: $space-2;
-}
-
 // Inline forms: fields side by side where there is room, stacked on a phone.
 .inlineForm {
   display: flex;
@@ -32,11 +24,4 @@
 // A Field's share of the row.
 .field {
   flex: 1 1 $width-field;
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-1 $space-3;
-  white-space: nowrap;
 }

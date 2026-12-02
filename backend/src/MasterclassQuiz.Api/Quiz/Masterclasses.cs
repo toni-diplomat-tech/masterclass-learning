@@ -16,6 +16,10 @@ public enum MasterclassStatus
 /// <see cref="NextWorkshopId"/> is the Next Workshop, the only one whose Session can start; null once every
 /// current Workshop of the Course has had its Session. <see cref="WorkshopIdsWithSession"/> are the Workshops
 /// that have had their Session in it (a started Session counts), whatever their place in Course order now.
+/// <see cref="RunningWorkshopId"/> is the Workshop whose Session is running; null between Sessions.
+/// <see cref="Workshops"/> is how many Workshops the Masterclass has: those with a Session in it plus the current
+/// ones, or once Closed the ones current when it closed (the "7" of "5 / 7"). <see cref="Accuracy"/> is over every
+/// Participant's Answers in its ended Sessions; null when there is none to count.
 /// </summary>
 public sealed record MasterclassOverview(
     int Id,
@@ -29,7 +33,10 @@ public sealed record MasterclassOverview(
     DateTime? OpenedAt,
     DateTime? ClosedAt,
     int? NextWorkshopId,
-    IReadOnlyList<int> WorkshopIdsWithSession);
+    IReadOnlyList<int> WorkshopIdsWithSession,
+    int? RunningWorkshopId,
+    int Workshops,
+    Accuracy? Accuracy);
 
 /// <summary>The created Masterclass, or every reason it wasn't created (then <see cref="Masterclass"/> is null).</summary>
 public sealed record MasterclassCreateResult(MasterclassOverview? Masterclass, IReadOnlyList<string> Problems)

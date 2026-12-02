@@ -44,7 +44,11 @@ public sealed record DifficultyCounts(int Easy, int Medium, int Hard)
 /// <summary>A Course as the Host's back office lists it.</summary>
 public sealed record CourseOverview(int Id, string Slug, string Title, IReadOnlyList<WorkshopOverview> Workshops);
 
-public sealed record WorkshopOverview(int Id, string Slug, string Title, int Number, DifficultyCounts Questions);
+public sealed record WorkshopOverview(
+    int Id, string Slug, string Title, int Number, DifficultyCounts Questions, IReadOnlyList<LessonOverview> Lessons);
+
+/// <summary>A current Lesson of a listed Workshop, with its current Question counts per Difficulty.</summary>
+public sealed record LessonOverview(int Id, string Slug, string Title, int Number, string Url, DifficultyCounts Questions);
 
 /// <summary>A Course's current structure in order, with every Question of its Lessons, retired ones flagged.</summary>
 public sealed record CourseDetail(int Id, string Slug, string Title, IReadOnlyList<WorkshopDetail> Workshops);

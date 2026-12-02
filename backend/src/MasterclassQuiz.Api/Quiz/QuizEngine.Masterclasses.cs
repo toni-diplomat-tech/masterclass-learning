@@ -96,11 +96,17 @@ public sealed partial class QuizEngine
         public DateTime? OpenedAt { get; init; }
         public DateTime? ClosedAt { get; init; }
         public int? NextWorkshopId { get; init; }
+        public int? RunningWorkshopId { get; init; }
+        public int Workshops { get; init; }
+        public int? AccuracyCorrect { get; init; }
+        public int? AccuracyTotal { get; init; }
+        public int? AccuracyPercent { get; init; }
 
         public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession) => new(
             Id, Name, CourseId, CourseTitle, (MasterclassStatus)Status, JoinCode, Participants,
             Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null,
-            NextWorkshopId, workshopIdsWithSession);
+            NextWorkshopId, workshopIdsWithSession, RunningWorkshopId, Workshops,
+            AccuracyTotal is > 0 ? new Accuracy(AccuracyCorrect ?? 0, AccuracyTotal.Value, AccuracyPercent ?? 0) : null);
     }
 
     private sealed record MasterclassWorkshopRow(int MasterclassId, int WorkshopId);

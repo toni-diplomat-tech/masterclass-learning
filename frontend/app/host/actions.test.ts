@@ -91,19 +91,19 @@ describe("the Host closing a Masterclass", () => {
 describe("the Host deleting a Masterclass", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("deletes a Draft or Closed Masterclass", async () => {
+  it("deletes a Draft or Closed Masterclass, then shows the Masterclasses page", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
 
-    expect(await deleteMasterclassAction(DRAFT)).toEqual({ kind: "done" });
+    await expect(deleteMasterclassAction(DRAFT)).rejects.toThrow("redirect to /host");
   });
 
   it("treats a Masterclass that is already gone as deleted", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
 
-    expect(await deleteMasterclassAction(DRAFT)).toEqual({ kind: "done" });
+    await expect(deleteMasterclassAction(DRAFT)).rejects.toThrow("redirect to /host");
   });
 
-  it("tells the Host to close an Open Masterclass first", async () => {
+  it("stays with the problems when the backend refuses, without leaving the page", async () => {
     answer(409, {
       title: "The Masterclass was not deleted.",
       status: 409,
@@ -132,22 +132,22 @@ function form(fields: Record<string, string | File>): FormData {
 describe("the Host creating a Masterclass", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("names the new Draft", async () => {
+  it("opens the new Draft's Overview", async () => {
     answer(201, { id: DRAFT, name: "QA team 2026", status: "Draft", joinCode: null });
 
-    expect(await createMasterclassAction(IDLE, form({ courseId: "1", name: "QA team 2026" }))).toEqual({
-      kind: "done",
-      outcome: "QA team 2026",
-    });
+    await expect(createMasterclassAction(IDLE, form({ courseId: "1", name: "QA team 2026" }))).rejects.toThrow(
+      /^redirect to \/host\/masterclass\/12$/,
+    );
   });
 
-  it("keeps the typed Name when the backend refuses it", async () => {
+  it("keeps the typed Name and the chosen Course when the backend refuses it", async () => {
     answer(400, { title: "The Masterclass was not created.", status: 400, problems: ["A Masterclass needs a Name."] });
 
-    expect(await createMasterclassAction(IDLE, form({ courseId: "1", name: "  " }))).toEqual({
+    expect(await createMasterclassAction(IDLE, form({ courseId: "3", name: "  " }))).toEqual({
       kind: "refused",
       problems: ["A Masterclass needs a Name."],
       name: "  ",
+      courseId: 3,
     });
   });
 
@@ -158,6 +158,7 @@ describe("the Host creating a Masterclass", () => {
       kind: "failed",
       error: "Creating the Masterclass failed. Try again.",
       name: "QA team 2026",
+      courseId: 1,
     });
   });
 });
