@@ -93,6 +93,66 @@ public sealed class TrackingHubTests(SqlServerFixture sqlServer) : IDisposable
         Assert.False(await controlScreen.InvokeAsync<bool>("WatchTracking", -1));
     }
 
+    [Fact]
+    public async Task A_participant_screen_that_connects_and_closes_reaches_the_module()
+    {
+        var (host, hostCookie) = await LoggedInHostAsync();
+        var (id, joinCode) = await HostClient.OpenMasterclassAsync(host, sqlServer.Connection);
+        var phoneCookie = await JoinAsync(joinCode);
+        await using var controlScreen = Connect(hostCookie);
+        var onControlScreen = Listen(controlScreen);
+        await controlScreen.StartAsync();
+        Assert.True(await controlScreen.InvokeAsync<bool>("WatchTracking", id));
+        Assert.False(ConnectedIn(await NextAsync(onControlScreen, "TrackingUpdated")).Single());
+
+        await using var phone = Connect(phoneCookie);
+        await phone.StartAsync();
+        Assert.NotNull(await phone.InvokeAsync<JsonObject?>("GetCurrentState", id));
+        await NextSnapshotAsync(onControlScreen, connected => connected.Single());
+
+        await phone.StopAsync();
+        await NextSnapshotAsync(onControlScreen, connected => !connected.Single()); // after the 5 s grace
+    }
+
+    [Fact]
+    public async Task A_host_screen_never_makes_the_browsers_participant_connected_but_play_does()
+    {
+        var (host, hostCookie) = await LoggedInHostAsync();
+        var (id, joinCode) = await HostClient.OpenMasterclassAsync(host, sqlServer.Connection);
+        var bothCookies = $"{hostCookie}; {await JoinAsync(joinCode)}";
+
+        await using var controlScreen = Connect(bothCookies);
+        var onControlScreen = Listen(controlScreen);
+        await controlScreen.StartAsync();
+        Assert.True(await controlScreen.InvokeAsync<bool>("WatchTracking", id));
+        Assert.NotNull((await controlScreen.InvokeAsync<JsonObject?>("GetCurrentState", id))!["participant"]);
+        await using var projector = Connect(bothCookies);
+        await projector.StartAsync();
+        await projector.InvokeAsync<JsonObject>("WatchMasterclass", id);
+        Assert.NotNull((await projector.InvokeAsync<JsonObject?>("GetCurrentState", id))!["participant"]);
+
+        // Someone else joins: the snapshot with them still shows the Host's browser Offline.
+        await JoinAsync(joinCode);
+        await NextSnapshotAsync(onControlScreen, connected => connected.SequenceEqual([false, false]));
+
+        await using var play = Connect(bothCookies);
+        await play.StartAsync();
+        Assert.NotNull(await play.InvokeAsync<JsonObject?>("GetCurrentState", id));
+        await NextSnapshotAsync(onControlScreen, connected => connected.SequenceEqual([true, false]));
+    }
+
+    // Each Participant's Connected in a snapshot, in join order.
+    private static List<bool> ConnectedIn(JsonObject snapshot) =>
+        snapshot["participants"]!.AsArray().Select(p => (bool)p!["connected"]!).ToList();
+
+    // Waits for a snapshot whose Connected values match; earlier ones may still be on their way.
+    private static async Task NextSnapshotAsync(ChannelReader<(string Name, JsonObject Message)> messages, Func<List<bool>, bool> matches)
+    {
+        while (!matches(ConnectedIn(await NextAsync(messages, "TrackingUpdated"))))
+        {
+        }
+    }
+
     private static async Task<JsonObject> NextAsync(ChannelReader<(string Name, JsonObject Message)> messages, string name)
     {
         while (true)
