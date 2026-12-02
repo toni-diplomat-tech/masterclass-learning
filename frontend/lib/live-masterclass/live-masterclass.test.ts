@@ -239,7 +239,7 @@ describe("connecting", () => {
     await settle();
 
     expect(store.getSnapshot()).toEqual({
-      screen: { kind: "question", question: q, chosen: null, canAnswer: true, answerStatus: null },
+      screen: { kind: "question", question: q, chosen: null, canAnswer: true, answerLocked: false, refusal: null },
       connection: "live",
       refresh: null,
       serverNow: expect.any(Function),
@@ -436,7 +436,7 @@ describe("reconnecting", () => {
     const store = phone(server);
     await settle();
 
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: 2, canAnswer: false, answerStatus: { text: "Answer locked", locked: true } });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: 2, canAnswer: false, answerLocked: true, refusal: null });
 
     server.drop();
     current = state({
@@ -466,7 +466,8 @@ describe("reconnecting", () => {
     expect(store.getSnapshot().screen).toMatchObject({
       chosen: null,
       canAnswer: false,
-      answerStatus: { text: "You joined during this Question. The next one is yours.", locked: false },
+      answerLocked: false,
+      refusal: "You joined during this Question. The next one is yours.",
     });
 
     server.broadcast("QuestionRevealed", revealed(q));
@@ -489,18 +490,19 @@ describe("the phone's screen", () => {
     server.handle("SubmitAnswer", () => ({ result: "Accepted" }));
     const store = phone(server);
     await settle();
-    expect(store.getSnapshot().screen).toEqual({ kind: "question", question: q, chosen: null, canAnswer: true, answerStatus: null });
+    expect(store.getSnapshot().screen).toEqual({ kind: "question", question: q, chosen: null, canAnswer: true, answerLocked: false, refusal: null });
 
     const answering = store.answer(q.questionId, 1);
     expect(store.getSnapshot().screen).toMatchObject({
       chosen: 1,
       canAnswer: false,
-      answerStatus: { text: "Sending your Answer…", locked: false },
+      answerLocked: false,
+      refusal: null,
     });
     await answering;
 
     expect(server.calls.at(-1)).toEqual({ method: "SubmitAnswer", args: [q.questionId, 1] });
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: 1, canAnswer: false, answerStatus: { text: "Answer locked", locked: true } });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: 1, canAnswer: false, answerLocked: true, refusal: null });
 
     server.broadcast("QuestionRevealed", revealed(q, 1));
     server.broadcast("LeaderboardUpdated", { ...leaderboard(1), entries: [rival, mine(30, 10)] });
@@ -520,13 +522,13 @@ describe("the phone's screen", () => {
   ] as const)("says why an Answer was refused (%s)", async (result, text) => {
     const { store } = await phoneThatAnswered(result);
 
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: 2, canAnswer: false, answerStatus: { text, locked: false } });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: 2, canAnswer: false, answerLocked: false, refusal: text });
   });
 
   it("locks in an earlier Answer the server already had", async () => {
     const { store } = await phoneThatAnswered("AlreadyAnswered");
 
-    expect(store.getSnapshot().screen).toMatchObject({ answerStatus: { text: "Answer locked", locked: true } });
+    expect(store.getSnapshot().screen).toMatchObject({ answerLocked: true, refusal: null });
   });
 
   it.each([
@@ -576,7 +578,7 @@ describe("the phone's screen", () => {
 
     await store.answer(q.questionId, 1);
 
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: null, canAnswer: true, answerStatus: null });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: null, canAnswer: true, answerLocked: false, refusal: null });
   });
 
   it("shows Session over with the final rank and the Recap link", async () => {
@@ -744,7 +746,7 @@ describe("the phone's clock", () => {
 
     await vi.advanceTimersByTimeAsync(1);
     expect(canAnswer(store)).toBe(false);
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", chosen: null, answerStatus: null });
+    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", chosen: null, answerLocked: false, refusal: null });
   });
 
   it.each([
@@ -788,13 +790,13 @@ describe("the phone while not live", () => {
     server.drop();
     await store.answer(q.questionId, 1);
     expect(server.calls.some((call) => call.method === "SubmitAnswer")).toBe(false);
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: null, canAnswer: false, answerStatus: null });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: null, canAnswer: false, answerLocked: false, refusal: null });
 
     server.reconnect();
     await settle();
     await store.answer(q.questionId, 1);
     server.close();
-    expect(store.getSnapshot().screen).toMatchObject({ chosen: 1, canAnswer: false, answerStatus: { text: "Answer locked", locked: true } });
+    expect(store.getSnapshot().screen).toMatchObject({ chosen: 1, canAnswer: false, answerLocked: true, refusal: null });
   });
 });
 

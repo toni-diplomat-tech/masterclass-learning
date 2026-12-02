@@ -6,18 +6,21 @@ import styles from "./phone-question.module.scss";
 /**
  * A running Question on the phone, under its pinned meta row: its text and options. The options are buttons
  * until `locked`: the live Masterclass module alone decides that (an Answer given, joined too late, or time up
- * on the server's clock). `chosen` marks the option picked; `footer` (the Answer's status) goes under them.
+ * on the server's clock). `chosen` marks the option picked, with a lock once `answerLocked` (the server has
+ * the Answer); `footer` (why an Answer was refused) goes under them.
  */
 export function PhoneQuestion({
   question,
   chosen,
   locked,
+  answerLocked,
   onChoose,
   footer,
 }: {
   question: QuestionStarted;
   chosen: number | null;
   locked: boolean;
+  answerLocked: boolean;
   onChoose: (position: number) => void;
   footer?: ReactNode;
 }) {
@@ -34,6 +37,7 @@ export function PhoneQuestion({
             position={option.position}
             state={chosen === option.position ? "selected" : "idle"}
             disabled={locked}
+            lockedIn={answerLocked && chosen === option.position}
             onChoose={() => onChoose(option.position)}
           >
             {option.text}

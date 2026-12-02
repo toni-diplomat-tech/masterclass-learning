@@ -38,7 +38,8 @@ export function phoneScreen({ session, leaderboard, live, timeUp }: Shown, answe
         question: session.question,
         chosen: answer?.option ?? null,
         canAnswer: live && !timeUp && answer === null,
-        answerStatus: answer && answerStatus(answer),
+        answerLocked: answer?.status === "locked",
+        refusal: answer && refusalOf(answer),
       };
     case "revealed": {
       const result = resultOf(session.revealed, answer);
@@ -82,10 +83,10 @@ export function recapFollowUp(session: LiveSession, closed: boolean): RecapView[
   return session.step === "question" || session.step === "revealed" ? "play" : null;
 }
 
-function answerStatus({ status, result }: Answer): { text: string; locked: boolean } {
-  if (status === "sending") return { text: "Sending your Answer…", locked: false };
-  if (status === "locked") return { text: "Answer locked", locked: true };
-  return { text: (result && REFUSALS[result]) ?? "Your Answer was not accepted.", locked: false };
+/** Why the server refused this Answer; null while it is sending or once it counts. */
+function refusalOf({ status, result }: Answer): string | null {
+  if (status !== "refused") return null;
+  return (result && REFUSALS[result]) ?? "Your Answer was not accepted.";
 }
 
 /** The Participant's Score on the leaderboard; final once the Session ended (or its final leaderboard came). */

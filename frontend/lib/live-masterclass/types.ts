@@ -116,10 +116,10 @@ export type PhoneScreen =
   /** Between Sessions; after one (`sessionOver`) with the final `score` and, if `recapLink`, the Recap link. */
   | { kind: "waiting"; sessionOver: boolean; score: Score | null; recapLink: boolean }
   /**
-   * A running Question: the option `chosen` (null: none), whether a tile can still be tapped, and how the
-   * Answer stands (`locked` once the server has one that counts).
+   * A running Question: the option `chosen` (null: none), whether a tile can still be tapped, whether the
+   * Answer is locked (the server has one that counts) and, if the server refused it, why (`refusal`).
    */
-  | { kind: "question"; question: QuestionStarted; chosen: number | null; canAnswer: boolean; answerStatus: { text: string; locked: boolean } | null }
+  | { kind: "question"; question: QuestionStarted; chosen: number | null; canAnswer: boolean; answerLocked: boolean; refusal: string | null }
   /**
    * A Question Reveal with the option this phone `chosen` (null: no Answer with an outcome), its result
    * (`note`: no outcome of its own) and score.
