@@ -23,7 +23,7 @@ export function PhoneShell({
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
-        <Wordmark mark />
+        <Wordmark variant="mark" />
         {nickname !== undefined && (
           <p data-testid="nickname" className={styles.nickname}>
             {nickname}
