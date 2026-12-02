@@ -292,7 +292,7 @@ function BarText({ stage, next }: { stage: HostControlStage; next: WorkshopOverv
     label = `Question ${stage.revealed.number} of ${stage.revealed.questionCount} · Revealed`;
     title = stage.revealed.text;
   } else if (next) {
-    label = stage.kind === "betweenSessions" && stage.sessionOver ? "Session over · Next Workshop" : "Next Workshop";
+    label = "Next Workshop";
     title = workshopLabel(next.number, next.title);
   } else {
     label = stage.kind === "betweenSessions" && stage.sessionOver ? "Session over" : "No Workshop left";
