@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { LiveQuestionOptions, useCountdown } from "@/app/live-question";
-import { RevealedQuestion } from "@/app/revealed-question";
+import { RevealedQuestionOptions } from "@/app/revealed-question";
 import { ConnectionStatus } from "@/components/connection-status";
 import { Eyebrow, Stack } from "@/components/page";
 import { PhoneShell } from "@/components/phone-shell";
@@ -41,96 +41,100 @@ export function LiveParticipant({
     if (refresh) router.refresh();
   }, [refresh, router]);
 
+  const { pinned, body } = viewOf(screen, { masterclassName, recapToken, serverNow, onChoose: answer });
+
   return (
-    <PhoneShell nickname={nickname} pinned={pinnedFor(screen, serverNow)}>
+    <PhoneShell nickname={nickname} pinned={pinned}>
       <Stack gap="lg">
-        <Screen screen={screen} masterclassName={masterclassName} recapToken={recapToken} onChoose={answer} />
+        {body}
         <ConnectionStatus connection={connection} variant="quiet" />
       </Stack>
     </PhoneShell>
   );
 }
 
-/** What stays in view above a Question: its meta row with the countdown (time is up once it is revealed). */
-function pinnedFor(screen: PhoneScreen, serverNow: () => number): ReactNode {
-  switch (screen.kind) {
-    case "question":
-      return <RunningQuestionMeta question={screen.question} serverNow={serverNow} />;
-    case "revealed":
-      return <QuestionMeta question={screen.revealed} countdown={{ phase: "timeUp", seconds: 0 }} />;
-    default:
-      return undefined;
-  }
-}
-
-function RunningQuestionMeta({ question, serverNow }: { question: QuestionStarted; serverNow: () => number }) {
-  return <QuestionMeta question={question} countdown={useCountdown(question, serverNow)} />;
-}
-
-function Screen({
-  screen,
-  masterclassName,
-  recapToken,
-  onChoose,
-}: {
-  screen: PhoneScreen;
+type ViewContext = {
   masterclassName: string;
   recapToken: string | null;
+  serverNow: () => number;
   onChoose: (questionId: number, position: number) => Promise<void>;
-}) {
+};
+
+/**
+ * Each screen as what stays in view above it (`pinned`: a Question's meta row with its countdown; time is
+ * up once it is revealed) and the `body` that scrolls under it.
+ */
+function viewOf(
+  screen: PhoneScreen,
+  { masterclassName, recapToken, serverNow, onChoose }: ViewContext,
+): { pinned?: ReactNode; body: ReactNode } {
   switch (screen.kind) {
     case "waiting":
-      return (
-        <>
-          <section data-testid={screen.sessionOver ? "session-over" : undefined} className={styles.waiting}>
-            <Eyebrow>{masterclassName}</Eyebrow>
-            {screen.sessionOver && <h2>Session over</h2>}
-            <span className={styles.dots} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <p data-testid="waiting">Waiting for the Host to start the next Session…</p>
-          </section>
-          {screen.score && <MyScore score={screen.score} />}
-          {screen.recapLink && <RecapLink recapToken={recapToken} />}
-        </>
-      );
+      return {
+        body: (
+          <>
+            <section data-testid={screen.sessionOver ? "session-over" : undefined} className={styles.waiting}>
+              <Eyebrow>{masterclassName}</Eyebrow>
+              {screen.sessionOver && <h2>Session over</h2>}
+              <span className={styles.dots} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <p data-testid="waiting">Waiting for the Host to start the next Session…</p>
+            </section>
+            {screen.score && <MyScore score={screen.score} />}
+            {screen.recapLink && <RecapLink recapToken={recapToken} />}
+          </>
+        ),
+      };
     case "question": {
       const { question, answerStatus } = screen;
-      return (
-        <section data-testid="question" className={quiz.question}>
-          <LiveQuestionOptions
-            question={question}
-            chosen={screen.chosen}
-            locked={!screen.canAnswer}
-            onChoose={(position) => void onChoose(question.questionId, position)}
-            footer={
-              answerStatus && (
-                <p
-                  data-testid={answerStatus.locked ? "answer-locked" : "answer-status"}
-                  className={answerStatus.locked ? styles.locked : undefined}
-                >
-                  {answerStatus.text}
-                </p>
-              )
-            }
-          />
-        </section>
-      );
+      return {
+        pinned: <RunningQuestionMeta question={question} serverNow={serverNow} />,
+        body: (
+          <section data-testid="question" className={quiz.question}>
+            <LiveQuestionOptions
+              question={question}
+              chosen={screen.chosen}
+              locked={!screen.canAnswer}
+              onChoose={(position) => void onChoose(question.questionId, position)}
+              footer={
+                answerStatus && (
+                  <p
+                    data-testid={answerStatus.locked ? "answer-locked" : "answer-status"}
+                    className={answerStatus.locked ? styles.locked : undefined}
+                  >
+                    {answerStatus.text}
+                  </p>
+                )
+              }
+            />
+          </section>
+        ),
+      };
     }
     case "revealed":
-      return (
-        <>
-          <RevealedQuestion revealed={screen.revealed} chips={false}>
-            <p data-testid="my-result" className={`${quiz.result} ${RESULT_TONES[screen.result.tone]}`}>
-              {screen.result.text}
-            </p>
-          </RevealedQuestion>
-          {screen.score && <MyScore score={screen.score} />}
-        </>
-      );
+      return {
+        pinned: <QuestionMeta question={screen.revealed} countdown={{ phase: "timeUp", seconds: 0 }} />,
+        body: (
+          <>
+            <section data-testid="revealed" className={quiz.question}>
+              <p data-testid="my-result" className={`${quiz.result} ${RESULT_TONES[screen.result.tone]}`}>
+                {screen.result.text}
+              </p>
+              <RevealedQuestionOptions revealed={screen.revealed} />
+            </section>
+            {screen.score && <MyScore score={screen.score} />}
+          </>
+        ),
+      };
   }
+}
+
+// A component of its own so useCountdown, a hook, runs inside a component and not in viewOf().
+function RunningQuestionMeta({ question, serverNow }: { question: QuestionStarted; serverNow: () => number }) {
+  return <QuestionMeta question={question} countdown={useCountdown(question, serverNow)} />;
 }
 
 /** The Participant's score: after a reveal, the Question's points and the Session total; once final, the total and rank. */

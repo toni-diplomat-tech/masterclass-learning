@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { OptionTile, OptionTiles } from "@/components/option-tile";
 import { Hint } from "@/components/text";
 import type { QuestionRevealed } from "@/lib/live-masterclass";
@@ -6,23 +5,25 @@ import { QuestionChips } from "./question-chips";
 import styles from "./quiz.module.scss";
 
 /**
- * A revealed Question on the projector or a phone (the surface its Page declares): the correct option marked, how many chose
- * each option, and how many answered or were Timed out. `children` go on top (the phone's own result).
- * `chips={false}` leaves out the meta chips: the phone pins its own meta row above the Question.
+ * A revealed Question on the projector: its chips on top, then its text, options and counts
+ * (`RevealedQuestionOptions`). The phone pins its own meta row instead.
  */
-export function RevealedQuestion({
-  revealed,
-  chips = true,
-  children,
-}: {
-  revealed: QuestionRevealed;
-  chips?: boolean;
-  children?: ReactNode;
-}) {
+export function RevealedQuestion({ revealed }: { revealed: QuestionRevealed }) {
   return (
     <section data-testid="revealed" className={styles.question}>
-      {chips && <QuestionChips question={revealed} />}
-      {children}
+      <QuestionChips question={revealed} />
+      <RevealedQuestionOptions revealed={revealed} />
+    </section>
+  );
+}
+
+/**
+ * A revealed Question's text and options, on the projector or a phone (the surface its Page declares): the
+ * correct option marked, how many chose each option, and how many answered or were Timed out.
+ */
+export function RevealedQuestionOptions({ revealed }: { revealed: QuestionRevealed }) {
+  return (
+    <>
       <h2 className={styles.questionText}>{revealed.text}</h2>
       <OptionTiles>
         {revealed.options.map((option) => {
@@ -45,6 +46,6 @@ export function RevealedQuestion({
         {revealed.answered} answered · {revealed.timedOut} timed out
       </Hint>
       <Hint>{revealed.lastQuestion ? "That was the last Question." : "The next Question starts in a moment…"}</Hint>
-    </section>
+    </>
   );
 }
