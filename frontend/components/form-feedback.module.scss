@@ -1,4 +1,25 @@
+@use "design" as *;
+
 .problems {
   list-style: none;
   padding: 0;
+}
+
+.lead {
+  font-weight: $font-weight-semibold;
+}
+
+// Many problems, in file order: numbered, the numbers lined up and tabular so a long list reads down.
+.numbered {
+  margin-top: $space-2;
+  padding-left: 2.5em;
+  font-variant-numeric: tabular-nums;
+
+  li + li {
+    margin-top: $space-1;
+  }
+
+  li::marker {
+    color: var(--color-text-muted);
+  }
 }
