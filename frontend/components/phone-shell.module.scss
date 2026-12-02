@@ -29,12 +29,11 @@
 // The Nickname: bold and small, cut off with "…" when too long.
 .nickname {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   text-align: right;
   font-size: $font-size-sm;
   font-weight: $font-weight-bold;
+
+  @include truncate;
 }
 
 .main {

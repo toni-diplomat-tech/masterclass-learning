@@ -71,6 +71,10 @@ $width-leaderboard: 56rem; // the projector's Session and Masterclass leaderboar
 $countdown-size: 4.5rem;
 $countdown-ring: 3px;
 
+// The phone's segmented progress bar (a segment per Question in the Session).
+$progress-height: $space-1;
+$progress-gap: 0.1875rem; // 3px: a hairline between segments, so 20 of them still read as a bar
+
 // The smallest comfortable thumb target.
 $tap-target: 3rem;
 

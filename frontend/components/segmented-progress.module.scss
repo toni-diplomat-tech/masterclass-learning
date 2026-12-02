@@ -1,0 +1,18 @@
+// A thin bar of one segment per step: done segments red, the rest a raised surface.
+@use "design" as *;
+
+.progress {
+  display: flex;
+  gap: $progress-gap;
+}
+
+.segment {
+  flex: 1;
+  height: $progress-height;
+  border-radius: $radius-pill;
+  background: var(--color-surface-3);
+
+  &[data-done="true"] {
+    background: var(--color-primary);
+  }
+}
