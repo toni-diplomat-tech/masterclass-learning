@@ -7,7 +7,7 @@ const unitTests: WorkshopOverview = { id: 11, slug: "unit-tests", title: "Unit t
 const testDoubles: WorkshopOverview = { id: 12, slug: "test-doubles", title: "Test doubles", number: 2, questions };
 const integration: WorkshopOverview = { id: 13, slug: "integration-tests", title: "Integration tests", number: 3, questions };
 
-const steps = (progress: ReturnType<typeof workshopProgress>) => progress.map((p) => [p.workshop.title, p.step]);
+const steps = (progress: ReturnType<typeof workshopProgress<WorkshopOverview>>) => progress.map((p) => [p.workshop.title, p.step]);
 
 describe("where a Masterclass has got to in its Course", () => {
   it("shows Workshops that had their Session as done, the Next Workshop as next and the rest as locked", () => {

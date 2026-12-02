@@ -79,7 +79,9 @@ public sealed partial class QuizEngine
             var rows = (await results.ReadAsync<MasterclassRow>()).ToList();
             var workshopIdsWithSession = (await results.ReadAsync<MasterclassWorkshopRow>())
                 .ToLookup(row => row.MasterclassId, row => row.WorkshopId);
-            return rows.Select(row => row.ToOverview(workshopIdsWithSession[row.Id].ToList())).ToList();
+            var workshops = (await results.ReadAsync<WorkshopRow>())
+                .ToLookup(row => row.MasterclassId, row => row.ToWorkshop());
+            return rows.Select(row => row.ToOverview(workshopIdsWithSession[row.Id].ToList(), workshops[row.Id].ToList())).ToList();
         }, cancellationToken);
     }
 
@@ -97,17 +99,33 @@ public sealed partial class QuizEngine
         public DateTime? ClosedAt { get; init; }
         public int? NextWorkshopId { get; init; }
         public int? RunningWorkshopId { get; init; }
-        public int Workshops { get; init; }
         public int? AccuracyCorrect { get; init; }
         public int? AccuracyTotal { get; init; }
         public int? AccuracyPercent { get; init; }
 
-        public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession) => new(
+        public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession, IReadOnlyList<MasterclassWorkshop> workshops) => new(
             Id, Name, CourseId, CourseTitle, (MasterclassStatus)Status, JoinCode, Participants,
             Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null,
-            NextWorkshopId, workshopIdsWithSession, RunningWorkshopId, Workshops,
-            AccuracyTotal is > 0 ? new Accuracy(AccuracyCorrect ?? 0, AccuracyTotal.Value, AccuracyPercent ?? 0) : null);
+            NextWorkshopId, workshopIdsWithSession, RunningWorkshopId, workshops,
+            AccuracyOf(AccuracyCorrect, AccuracyTotal, AccuracyPercent));
     }
+
+    private sealed class WorkshopRow
+    {
+        public int MasterclassId { get; init; }
+        public int Id { get; init; }
+        public int Number { get; init; }
+        public string Title { get; init; } = "";
+        public int? AccuracyCorrect { get; init; }
+        public int? AccuracyTotal { get; init; }
+        public int? AccuracyPercent { get; init; }
+
+        public MasterclassWorkshop ToWorkshop() => new(Id, Number, Title, AccuracyOf(AccuracyCorrect, AccuracyTotal, AccuracyPercent));
+    }
+
+    // Accuracy from summed counts; null, never 0 of 0, with nothing to count.
+    private static Accuracy? AccuracyOf(int? correct, int? total, int? percent) =>
+        total is > 0 ? new Accuracy(correct ?? 0, total.Value, percent ?? 0) : null;
 
     private sealed record MasterclassWorkshopRow(int MasterclassId, int WorkshopId);
 }

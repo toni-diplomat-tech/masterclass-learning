@@ -2,21 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import styles from "@/app/host/host.module.scss";
-import { DataTable, type Column } from "@/components/data-table";
+import { buttonClass } from "@/components/button";
+import { Icon } from "@/components/icon";
+import { OutcomeBar } from "@/components/outcome-bar";
 import { Stack } from "@/components/page";
+import { StatTile, StatTiles } from "@/components/stat-tiles";
 import { EmptyState } from "@/components/text";
 import { formatPercent, workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
-import { getMasterclass } from "@/lib/masterclasses";
-import { getMasterclassResults, type ParticipantResult, type QuestionResult, type SessionResults } from "@/lib/results";
+import { getMasterclass, type MasterclassOverview } from "@/lib/masterclasses";
+import { getMasterclassResults } from "@/lib/results";
+import { endedWorkshops, hardestWorkshop, resultsPage, type MasterclassResults } from "@/lib/results-view";
 import { MasterclassHeader } from "../masterclass-header";
 import { MasterclassPageSkeleton } from "../masterclass-page-skeleton";
+import { AsOf } from "./as-of";
+import { ResultsHeatmap } from "./results-heatmap";
+import styles from "./results.module.scss";
 
 export const metadata: Metadata = { title: "Results · Masterclass Quiz", robots: { index: false, follow: false } };
 
-// Host-only, the Masterclass page's Results tab: per-Session and per-Question results, and every
-// Participant's Recap by Nickname. A Draft has none yet (the tab is disabled), so it says so.
+// Host-only, the Masterclass page's Results tab: a snapshot of the ended Sessions taken as the page loads. Four
+// tiles, then "Accuracy by Workshop" (the Participant × Workshop heatmap), then one row per ended Session.
 export default function ResultsPage({ params }: PageProps<"/host/masterclass/[id]/results">) {
   return (
     <Suspense fallback={<MasterclassPageSkeleton />}>
@@ -35,70 +41,108 @@ async function Results({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Stack gap="lg">
       <MasterclassHeader masterclass={masterclass} current="results" />
-      <section className={styles.section}>
-        <h2>Sessions</h2>
-        {results.sessions.length === 0 ? (
-          <EmptyState testId="no-sessions">No Session has run yet.</EmptyState>
-        ) : (
-          results.sessions.map((session) => <Session key={session.sessionId} session={session} />)
-        )}
-      </section>
-      <Participants participants={results.participants} />
+      <ResultsBody masterclass={masterclass} results={results} />
     </Stack>
   );
 }
 
-const QUESTION_COLUMNS: Column<QuestionResult>[] = [
-  { header: "Question", rowHeader: true, cell: (question) => `Q${question.number} · ${question.difficulty} · ${question.text}` },
-  { header: "Correct", kind: "number", cell: (question) => question.correct },
-  { header: "Incorrect", kind: "number", cell: (question) => question.incorrect },
-  { header: "Timed out", kind: "number", cell: (question) => question.timedOut },
-  { header: "% correct", kind: "number", cell: (question) => formatPercent(question.percentCorrect) },
-];
+function ResultsBody({ masterclass, results }: { masterclass: MasterclassOverview; results: MasterclassResults }) {
+  switch (resultsPage(results)) {
+    case "none":
+      return (
+        <EmptyState testId="no-sessions" title="No Session ran in this Masterclass" icon="book">
+          It was closed before its first Session.
+        </EmptyState>
+      );
+    case "waiting":
+      return (
+        <EmptyState
+          testId="no-sessions"
+          title="Results appear after the first Session ends"
+          icon="book"
+          action={
+            masterclass.status === "Open" ? (
+              <Link href={`/host/masterclass/${masterclass.id}/live`} className={buttonClass({ variant: "secondary" })}>
+                <Icon name="arrow-right" />
+                Go to Live
+              </Link>
+            ) : undefined
+          }
+        />
+      );
+    case "results":
+      return (
+        <>
+          <Tiles results={results} />
+          <ResultsHeatmap
+            masterclassId={masterclass.id}
+            status={results.masterclassStatus}
+            accuracy={results.accuracy}
+            workshops={results.workshops}
+            participants={results.participants}
+            asOf={results.masterclassStatus === "Open" ? <AsOf iso={results.asOf} /> : undefined}
+          />
+          <Sessions results={results} />
+        </>
+      );
+  }
+}
 
-function Session({ session }: { session: SessionResults }) {
+// Participants; Sessions run of the Workshops; the group's Accuracy; the Hardest Workshop once there are two
+// Sessions to compare.
+function Tiles({ results }: { results: MasterclassResults }) {
+  const ended = endedWorkshops(results.workshops).length;
+  const hardest = hardestWorkshop(results.workshops);
   return (
-    <article data-testid="session-results" className={styles.section}>
-      <h3>
-        {workshopLabel(session.workshopNumber, session.workshopTitle)}
-        {!session.ended && " (running)"}
-      </h3>
-      <DataTable
-        rows={session.questions}
-        rowKey={(question) => question.number}
-        rowTestId="question-result"
-        empty="No Question revealed yet."
-        columns={QUESTION_COLUMNS}
+    <StatTiles columns={4} label="Figures">
+      <StatTile label="Participants" value={results.participants.length} />
+      <StatTile label="Sessions run" value={`${ended} / ${results.workshops.length}`} meter={{ value: ended, max: results.workshops.length }} />
+      <StatTile
+        label="Accuracy"
+        value={formatPercent(results.accuracy?.percent ?? null)}
+        hint={results.accuracy ? `${results.accuracy.correct} of ${results.accuracy.total} Answers Correct` : undefined}
       />
-    </article>
+      <StatTile
+        label="Hardest Workshop"
+        value={formatPercent(hardest?.accuracy.percent ?? null)}
+        hint={hardest ? workshopLabel(hardest.workshop.number, hardest.workshop.title) : "Needs two Sessions to compare"}
+      />
+    </StatTiles>
   );
 }
 
-const PARTICIPANT_COLUMNS: Column<ParticipantResult>[] = [
-  { header: "Nickname", rowHeader: true, cell: (participant) => <RecapLink participant={participant} /> },
-  { header: "Points", kind: "number", cell: (participant) => participant.points },
-];
-
-function RecapLink({ participant }: { participant: ParticipantResult }) {
+// One row per ended Session in Course order: its Workshop, group Accuracy, the outcome bar with its counts, how many
+// attended of the Participants and how many had a Perfect score. One line from `lg`.
+function Sessions({ results }: { results: MasterclassResults }) {
+  const participants = results.participants.length;
   return (
-    <Link href={`/recap/${participant.recapToken}`} target="_blank">
-      {participant.nickname}
-    </Link>
-  );
-}
-
-function Participants({ participants }: { participants: ParticipantResult[] }) {
-  return (
-    <section className={styles.section}>
-      <h2>Participants</h2>
-      <DataTable
-        rows={participants}
-        rowKey={(participant) => participant.participantId}
-        rowTestId="participant-result"
-        empty="Nobody has joined."
-        emptyTestId="no-participants"
-        columns={PARTICIPANT_COLUMNS}
-      />
+    <section aria-labelledby="sessions" className={styles.section}>
+      <h2 id="sessions">Sessions</h2>
+      <ul className={styles.sessions}>
+        {endedWorkshops(results.workshops).map(({ workshopId, number, title, session }) => (
+          <li key={workshopId} className={styles.sessionRow}>
+            <span className={styles.sessionTitle}>{workshopLabel(number, title)}</span>
+            <span className={styles.sessionAccuracy}>
+              {formatPercent(session.accuracy?.percent ?? null)}
+              <span className={styles.hidden}> Accuracy</span>
+            </span>
+            {session.attended === 0 ? (
+              <span className={styles.nobody}>Nobody took part</span>
+            ) : (
+              <OutcomeBar correct={session.correct} incorrect={session.incorrect} timedOut={session.timedOut} className={styles.sessionBar} />
+            )}
+            <span className={`${styles.sessionFact} ${styles.attended}`}>
+              <b>
+                {session.attended} of {participants}
+              </b>{" "}
+              attended
+            </span>
+            <span className={`${styles.sessionFact} ${styles.perfect}`}>
+              <b>{session.perfectScores}</b> Perfect {session.perfectScores === 1 ? "score" : "scores"}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

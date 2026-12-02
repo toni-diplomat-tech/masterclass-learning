@@ -27,3 +27,11 @@ export function formatFileSize(bytes: number): string {
 export function formatDate(iso: string, { locale, timeZone }: { locale?: string; timeZone?: string } = {}): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(iso));
 }
+
+/**
+ * A time of day as the Host's browser says it ("14:32"), in the browser's own time zone unless `timeZone` is given;
+ * `locale` likewise defaults to the browser's. Only call it in the browser: the server's zone is not the Host's.
+ */
+export function formatTime(iso: string, { locale, timeZone }: { locale?: string; timeZone?: string } = {}): string {
+  return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone }).format(new Date(iso));
+}
