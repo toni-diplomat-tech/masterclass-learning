@@ -1,6 +1,6 @@
 "use client";
-// PROTOTYPE, throwaway. A, B and C disagree about where navigation, Workshops and the main action live.
-import { useState } from "react";
+// PROTOTYPE, throwaway. A, B and C disagree about where navigation, Workshops and the main action live. Its shell (VariantA) also hosts ../host-control.
+import { useState, type ReactNode } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { averageAccuracy, STEP_LABEL, steps, WORKSHOPS, type Masterclass, type P, type Step } from "./model";
 import { Actions, Btn, Icon, LiveSketch, NewForm, ResultsSketch, Ring, Segments, StatusPill, Tabs, Tile } from "./parts";
@@ -23,7 +23,7 @@ const Courses = () => (
   </div>
 );
 
-function StepMark({ step, number }: { step: Step; number: number }) {
+export function StepMark({ step, number }: { step: Step; number: number }) {
   return (
     <span className={s.mark} data-step={step}>
       {step === "done" && <Icon name="check" size={14} />}
@@ -81,7 +81,10 @@ function NextBar({ p, m }: { p: P; m: Masterclass }) {
 // ---- A: Console ------------------------------------------------------------------------------------
 // Global sidebar (a rail when collapsed, a sheet on phones), breadcrumbs, underline tabs, dense table, drawer.
 
-export function VariantA({ p, runSheet = false }: { p: P; runSheet?: boolean }) {
+// Filled by ../host-control: what the Live tab shows, and its page actions.
+type LiveSlots = { live?: ReactNode; actions?: ReactNode };
+
+export function VariantA({ p, runSheet = false, live, actions }: { p: P; runSheet?: boolean } & LiveSlots) {
   const [rail, setRail] = useState(false);
   const [sheet, setSheet] = useState(false);
   const { open } = p;
@@ -127,7 +130,7 @@ export function VariantA({ p, runSheet = false }: { p: P; runSheet?: boolean }) 
         </footer>
       </aside>
       <main className={s.main}>
-        {p.current && <MasterclassA p={p} m={p.current} runSheet={runSheet} />}
+        {p.current && <MasterclassA p={p} m={p.current} runSheet={runSheet} live={live} actions={actions} />}
         {!p.current && p.page === "courses" && <Courses />}
         {!p.current && p.page !== "courses" && <ListA p={p} />}
       </main>
@@ -195,7 +198,7 @@ function ListA({ p }: { p: P }) {
   );
 }
 
-function MasterclassA({ p, m, runSheet }: { p: P; m: Masterclass; runSheet: boolean }) {
+function MasterclassA({ p, m, runSheet, live, actions }: { p: P; m: Masterclass; runSheet: boolean } & LiveSlots) {
   return (
     <>
       <div className={s.crumbs}>
@@ -214,7 +217,7 @@ function MasterclassA({ p, m, runSheet }: { p: P; m: Masterclass; runSheet: bool
       <div className={s.tabBand}>
         <Tabs p={p} m={m} look="underline" />
         <div className={s.row}>
-          <Actions p={p} m={m} />
+          {p.tab === "live" && live ? actions : <Actions p={p} m={m} />}
         </div>
       </div>
       {p.tab === "overview" && (
@@ -239,13 +242,14 @@ function MasterclassA({ p, m, runSheet }: { p: P; m: Masterclass; runSheet: bool
           </div>
         </>
       )}
-      {p.tab === "live" && !runSheet && (
+      {p.tab === "live" && live}
+      {p.tab === "live" && !live && !runSheet && (
         <>
           <NextBar p={p} m={m} />
           <LiveSketch m={m} />
         </>
       )}
-      {p.tab === "live" && runSheet && (
+      {p.tab === "live" && !live && runSheet && (
         <div className={s.liveSplit}>
           <div className={s.belowLg}>
             <NextBar p={p} m={m} />

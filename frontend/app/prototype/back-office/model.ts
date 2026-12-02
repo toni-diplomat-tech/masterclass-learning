@@ -1,5 +1,5 @@
 "use client";
-// PROTOTYPE, throwaway. In-memory stand-in for the backend, plus URL state (variant, accent, page, m, tab, new).
+// PROTOTYPE, throwaway. In-memory stand-in for the backend, plus URL state (variant, accent, page, m, tab, new). Extended for ../host-control.
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -72,6 +72,8 @@ export function tabAvailable(m: Masterclass, tab: Tab): boolean {
 export function usePrototype() {
   const params = useSearchParams();
   const [masterclasses, setMasterclasses] = useState(SEED);
+  // Closed while its Live tab was up: the final snapshot stays on screen until the Host leaves it.
+  const [justClosed, setJustClosed] = useState<number | null>(null);
 
   function go(changes: Record<string, string | null>) {
     const next = new URLSearchParams(window.location.search);
@@ -88,7 +90,7 @@ export function usePrototype() {
   const current = masterclasses.find((m) => String(m.id) === params.get("m")) ?? null;
   const wanted = params.get("tab");
   const requested: Tab = wanted === "live" || wanted === "results" ? wanted : "overview";
-  const tab: Tab = current && tabAvailable(current, requested) ? requested : "overview";
+  const tab: Tab = current && (tabAvailable(current, requested) || (requested === "live" && justClosed === current.id)) ? requested : "overview";
 
   return {
     masterclasses,
@@ -100,12 +102,18 @@ export function usePrototype() {
     variant: params.get("variant") ?? "D",
     accent: params.get("accent") ?? "red",
     go,
+    patch,
+    justClosed,
+    closeNow(id: number) {
+      setJustClosed(id);
+      patch(id, { status: "Closed" });
+    },
     toList: () => go({ m: null, tab: null, page: null, new: null }),
     toCourses: () => go({ m: null, tab: null, page: "courses", new: null }),
     show(id: number, to?: Tab) {
       // D: from the list, an Open Masterclass lands on Live.
       const isOpen = masterclasses.some((m) => m.id === id && m.status === "Open");
-      const landing: Tab = isOpen && (params.get("variant") ?? "D") === "D" ? "live" : "overview";
+      const landing: Tab = isOpen ? "live" : "overview";
       go({ m: String(id), tab: to ?? landing, page: null, new: null });
     },
     startNew: () => go({ new: "1", m: null, page: null }),
@@ -130,6 +138,7 @@ export function usePrototype() {
     },
     endSession(m: Masterclass) {
       const done = m.done + 1;
+      if (done === WORKSHOPS.length) setJustClosed(m.id);
       patch(m.id, { running: false, done, status: done === WORKSHOPS.length ? "Closed" : m.status });
     },
   };
