@@ -1,0 +1,93 @@
+// Underline tabs. Only the current tab has a border (its underline): an idle tab reserves the same room with
+// padding, not a transparent border, because forced colours paint every border and would underline them all.
+@use "design" as *;
+
+.tabs {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.list {
+  display: flex;
+  gap: $space-1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  flex: none;
+  display: flex;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  min-height: $control-height;
+  padding: 0 $space-3 2px;
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  // The focus ring sits inside, since the nav clips what overflows it.
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+    border-radius: $radius-sm;
+  }
+
+  @include compact {
+    min-height: $console-control-height;
+  }
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &[aria-current="page"] {
+    padding-bottom: 0;
+    border-bottom: 2px solid var(--color-primary);
+    color: var(--color-text);
+  }
+
+  &[aria-disabled="true"] {
+    color: var(--color-text-muted);
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  // Forced colours: the underline stays (a border), a disabled tab is greyed.
+  @media (forced-colors: active) {
+    &[aria-current="page"] {
+      border-bottom-color: CanvasText;
+    }
+
+    &[aria-disabled="true"] {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: $radius-pill;
+  background: var(--color-correct);
+
+  // A dot is a fill, which forced colours drop: draw it as text.
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+.srOnly {
+  @include visually-hidden;
+}

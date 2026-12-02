@@ -1,0 +1,144 @@
+// A Masterclass's page: its header actions, the Overview's Next Workshop and Workshop list.
+@use "design" as *;
+
+// Delete Masterclass: last, and set apart from the other actions (on phones, where the actions wrap, the
+// gap alone).
+.apart:not(:first-child) {
+  @include up(md) {
+    margin-inline-start: $space-4;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.joinCode {
+  @include mono;
+
+  letter-spacing: 0.06em;
+}
+
+// ---- The Next Workshop ----
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3 $space-4;
+}
+
+.nextText {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.nextLabel {
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-medium;
+}
+
+.nextTitle {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+}
+
+.nextAction {
+  display: flex;
+  flex: none;
+}
+
+// ---- The Workshop list ----
+
+.workshops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workshop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "mark title"
+    "mark state";
+  align-items: center;
+  column-gap: $space-3;
+  padding: $space-2 $space-4;
+
+  & + & {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  @include up(md) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "mark title state";
+  }
+}
+
+.workshopTitle {
+  grid-area: title;
+  overflow-wrap: anywhere;
+}
+
+.workshopState {
+  grid-area: state;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+// Step marks: ended ✓ on the green tint; next its number on red; running the pulse on red; locked a lock and
+// missed a dash on `surface-2`. Each row also says its state in words, so the mark is only for the eye.
+.mark {
+  grid-area: mark;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: $radius-pill;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+
+  &[data-step="done"] {
+    background: var(--color-correct-tint);
+    color: var(--color-correct-text);
+  }
+
+  &[data-step="next"],
+  &[data-step="running"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+.skeletonHeader {
+  max-width: 24rem;
+}
+
+// A header action only from `lg` (the Live tab's Projector screen, which the phone's bottom bar holds below).
+.wideOnly {
+  display: none;
+
+  @include up(lg) {
+    display: contents;
+  }
+}
+
+// The group's Accuracy in an ended Session, beside its state.
+.workshopAccuracy {
+  color: var(--color-text);
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+}

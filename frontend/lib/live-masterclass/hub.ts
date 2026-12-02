@@ -4,6 +4,7 @@ import type {
   AnswerOutcome,
   AnswerResult,
   LeaderboardEntry,
+  NextWorkshop,
   QuestionRevealed,
   QuestionStarted,
   SessionEnded,
@@ -58,12 +59,17 @@ export type CurrentState = {
   ended: SessionEnded | null;
   participant: { participantId: number; nickname: string; answer: OwnAnswer | null; standing: LeaderboardEntry | null } | null;
   leaderboard: SessionLeaderboard | null;
+  /** The Next Workshop now (null once every Workshop has had its Session): the Projector screen's "First up". */
+  nextWorkshop: NextWorkshop | null;
   serverNow: string;
 };
 
 /** Client → server calls, by name: their arguments and reply. */
 export type HubMethods = {
-  /** Host only: follow the Masterclass's broadcasts; the Masterclass now (null: none). */
+  /**
+   * Host only: follow the Masterclass's broadcasts; the Masterclass now (null: none). Call it before
+   * GetCurrentState: it marks the connection as a Host screen, which never makes the browser's Participant Connected.
+   */
   WatchMasterclass: { args: [masterclassId: number]; reply: { participants: number } | null };
   /** Everyone, on each connect and reconnect (SignalR doesn't replay missed messages): follow and say what to show now. */
   GetCurrentState: { args: [masterclassId: number]; reply: CurrentState | null };

@@ -5,7 +5,8 @@ import { PARTICIPANT_COOKIE } from "./participant";
 
 // Server-side only: Recaps, readable by anyone with the link (no login, no expiry).
 
-export type RecapOutcome = "PerfectScore" | "MissedQuestions" | "NotAttended";
+/** JoinedLate: joined during the Session and every Answer given was Correct, so no Perfect score and nothing missed. */
+export type RecapOutcome = "PerfectScore" | "MissedQuestions" | "NotAttended" | "JoinedLate";
 
 /** A Question answered Incorrect (answer = the chosen option's text) or Timed out (answer null). */
 export type MissedQuestion = { text: string; answer: string | null; timedOut: boolean; correctOption: string };
@@ -13,7 +14,7 @@ export type MissedQuestion = { text: string; answer: string | null; timedOut: bo
 export type RecapLesson = { number: number; title: string; url: string; questions: MissedQuestion[] };
 
 /**
- * Lessons: [] for a Perfect score, the missed Questions' Lessons, or every current Lesson when Not attended.
+ * Lessons: [] for a Perfect score or JoinedLate, the missed Questions' Lessons, or every current Lesson when Not attended.
  * The slug is unique in a Recap; the number need not be (a retired Workshop can share it with a current one).
  */
 export type RecapWorkshop = {

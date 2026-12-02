@@ -12,13 +12,9 @@
 
   @include mono;
   @include focus-ring;
-}
 
-.large {
-  font-size: $font-size-xl;
-
-  @include up(lg) {
-    font-size: $font-size-2xl;
+  @include on-projector {
+    font-size: u(2, $text: true);
   }
 }
 

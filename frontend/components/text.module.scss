@@ -6,12 +6,51 @@
   color: var(--color-text-muted);
 }
 
+// With a title: a dashed box, centred, for an empty page or section, or (error) a page that failed to load.
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-7 $space-4;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: $radius-sm;
+  text-align: center;
+}
+
+.boxIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+}
+
+.error .boxIcon {
+  color: var(--color-danger-text);
+}
+
+.boxTitle {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+}
+
+.boxText {
+  max-width: $width-text;
+  color: var(--color-text-muted);
+}
+
+.boxAction {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $space-2;
+  margin-top: $space-2;
+}
+
 .hint {
   color: var(--color-text-muted);
   font-size: $font-size-sm;
 
-  // Small next to the projector's text, not 14px across the room.
+  // Small next to the projector's text, not 14px across the room, and never under 12px.
   @include on-projector {
-    font-size: math.div($font-size-sm, $font-size-base) * 1em;
+    font-size: max(#{$font-size-2xs}, #{math.div($font-size-sm, $font-size-base) * 1em});
   }
 }

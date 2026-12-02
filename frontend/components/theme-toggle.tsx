@@ -1,15 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import { parseThemeCookie, themeCookie, THEMES, type Theme } from "@/lib/theme";
+import { announceTheme, applyTheme, parseThemeCookie, themeCookie, THEMES, type Theme } from "@/lib/theme";
+import { Icon, type IconName } from "./icon";
 import styles from "./theme-toggle.module.scss";
 
 const CHANGED = "mq-theme-change";
-
-function applyTheme(theme: Theme) {
-  if (theme === "system") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", theme);
-}
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGED, onChange);
@@ -20,16 +16,19 @@ const readTheme = () => parseThemeCookie(document.cookie);
 // The server never knows the theme: it renders System, then the client corrects the toggle.
 const serverTheme = (): Theme => "system";
 
-// The cookie must be readable by the <head> script, so the browser sets it, not the server.
+// The cookie must be readable by the <head> script, so the browser sets it, not the server. Other windows of
+// this browser (an open Projector screen) hear of it on the theme channel.
 function chooseTheme(theme: Theme) {
   document.cookie = themeCookie(theme, location.protocol === "https:");
   applyTheme(theme);
   window.dispatchEvent(new Event(CHANGED));
+  announceTheme(theme);
 }
 
 const LABELS: Record<Theme, string> = { system: "System", dark: "Dark", light: "Light" };
+const ICONS: Record<Theme, IconName> = { system: "monitor", dark: "moon", light: "sun" };
 
-/** System / Dark / Light, stored in the theme cookie and applied to <html> at once. */
+/** System / Dark / Light, stored in the theme cookie and applied to <html> at once, here and in other windows that follow it. */
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribe, readTheme, serverTheme);
 
@@ -48,45 +47,10 @@ export function ThemeToggle() {
           className={styles.option}
           onClick={() => chooseTheme(option)}
         >
-          <Icon theme={option} />
+          <Icon name={ICONS[option]} />
           <span className={styles.label}>{LABELS[option]}</span>
         </button>
       ))}
     </div>
-  );
-}
-
-function Icon({ theme }: { theme: Theme }) {
-  const common = {
-    width: 16,
-    height: 16,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    "aria-hidden": true,
-  } as const;
-  if (theme === "dark") {
-    return (
-      <svg {...common}>
-        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-      </svg>
-    );
-  }
-  if (theme === "light") {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <rect x="3" y="4" width="18" height="12" rx="2" />
-      <path d="M8 20h8M12 16v4" />
-    </svg>
   );
 }

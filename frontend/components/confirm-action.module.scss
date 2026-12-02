@@ -1,6 +1,6 @@
 @use "design" as *;
 
-// The confirm sheet: a frosted card in the top layer, over the scrim.
+// The confirm sheet: a frosted card in the top layer, over the scrim (plain on the console).
 .sheet {
   @include frosted;
 
@@ -18,6 +18,17 @@
     padding: $space-6;
   }
 
+  // The console: a plain card with a border, no shadow, over the scrim.
+  @include on-console {
+    background: var(--color-surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: $space-5;
+    border-radius: $radius-sm;
+    box-shadow: none;
+    font-size: $font-size-sm;
+  }
+
   // Older browsers don't let ::backdrop inherit custom properties, so it falls back to a plain dim.
   &::backdrop {
     background: rgb(0 0 0 / 50%);
@@ -33,6 +44,10 @@
 
 .question {
   font-size: $font-size-xl;
+
+  @include on-console {
+    font-size: $font-size-base;
+  }
 }
 
 .consequence {

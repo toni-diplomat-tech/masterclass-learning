@@ -27,6 +27,7 @@ public sealed class LiveMasterclassLastSessionTests(SqlServerFixture sqlServer) 
 
         var ended = await _live.Broadcasts.NextAsync<SessionEnded>(QuizHub.SessionEnded);
         Assert.Equal(lastSessionId, ended.SessionId);
+        Assert.Null(ended.NextWorkshop);
         await _live.Broadcasts.NextAsync<SessionLeaderboard>(QuizHub.LeaderboardUpdated);
         var closed = await _live.Broadcasts.NextAsync<MasterclassClosedMessage>(QuizHub.MasterclassClosed);
         Assert.Equal(ready.MasterclassId, closed.MasterclassId);
@@ -36,15 +37,18 @@ public sealed class LiveMasterclassLastSessionTests(SqlServerFixture sqlServer) 
     }
 
     [Fact]
-    public async Task Ending_an_earlier_workshops_session_leaves_the_masterclass_open()
+    public async Task Ending_an_earlier_workshops_session_leaves_the_masterclass_open_and_names_the_next_workshop()
     {
         var ready = await ReadySessionFixture.PrepareAsync(_live.Engine, _live.Database, _live.Time, participants: 1, easy: 1);
 
         await RunSessionAsync(ready.MasterclassId, ready.WorkshopId);
 
-        await _live.Broadcasts.NextAsync<SessionEnded>(QuizHub.SessionEnded);
-        await _live.Broadcasts.NextAsync<SessionLeaderboard>(QuizHub.LeaderboardUpdated);
+        var ended = await _live.Broadcasts.NextAsync<SessionEnded>(QuizHub.SessionEnded);
+        var leaderboard = await _live.Broadcasts.NextAsync<SessionLeaderboard>(QuizHub.LeaderboardUpdated);
         await _live.Broadcasts.AssertQuietAsync();
+        var lastWorkshopId = await _live.Engine.WorkshopIdAsync(ready.MasterclassId, LastWorkshopSlug);
+        Assert.Equal(new NextWorkshop(lastWorkshopId, 2, "Test doubles"), ended.NextWorkshop);
+        Assert.Equal((1, "Unit tests", true), (leaderboard.WorkshopNumber, leaderboard.WorkshopTitle, leaderboard.Ended));
         Assert.Equal(MasterclassStatus.Open, (await _live.Engine.GetMasterclassAsync(ready.MasterclassId))!.Status);
     }
 

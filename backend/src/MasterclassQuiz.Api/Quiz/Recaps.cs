@@ -17,19 +17,26 @@ public sealed record Recap(
     IReadOnlyList<RecapWorkshop> Workshops);
 
 /// <summary>
-/// How a Workshop's Session went for the Participant. <see cref="Lessons"/> is empty for a Perfect score,
+/// How a Workshop's Session went for the Participant. <see cref="Lessons"/> is empty for a Perfect score
+/// and for <see cref="RecapOutcome.JoinedLate"/>,
 /// holds the Lessons of the missed Questions for <see cref="RecapOutcome.MissedQuestions"/>, and every
 /// Lesson of the Workshop (without Questions) when Not attended. Lessons are in Course order.
 /// </summary>
 public sealed record RecapWorkshop(int Number, string Slug, string Title,RecapOutcome Outcome, IReadOnlyList<RecapLesson> Lessons);
 
-/// <summary>Perfect score: every Answer Correct. Not attended: no Answer at all in the Session (joined after it), or the Masterclass closed before it ran.</summary>
+/// <summary>
+/// Perfect score: a Correct Answer to every Question of the Session. Missed questions: at least one Incorrect
+/// or Timed out Answer. Not attended: no Answer at all in the Session (joined after it), or the Masterclass
+/// closed before it ran. Joined late: joined during the Session and every Answer given was Correct, but the
+/// Questions that started before they joined have none, so it is not a Perfect score.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RecapOutcome>))]
 public enum RecapOutcome
 {
     PerfectScore,
     MissedQuestions,
     NotAttended,
+    JoinedLate,
 }
 
 /// <summary>A Lesson to revisit, at its stored <see cref="Url"/>, with the Questions on it the Participant missed (in Session order).</summary>

@@ -1,0 +1,75 @@
+// A segmented choice: radios on a track, the chosen one raised.
+@use "design" as *;
+
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: $radius-sm;
+  background: var(--color-surface-2);
+}
+
+.legend {
+  @include visually-hidden;
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(#{$control-height} - 6px);
+  padding: 0 $space-2;
+  border: 1px solid transparent;
+  border-radius: $radius-xs;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+  cursor: pointer;
+
+  @include up(md) {
+    padding: 0 $space-3;
+  }
+
+  @include compact {
+    min-height: calc(#{$console-control-height} - 6px);
+  }
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  // The chosen one, with an edge. In forced colours, where fills vanish and every border shows, the others' edge
+  // takes the page colour and the chosen one a double edge in the highlight colour.
+  &:has(:checked) {
+    border-color: var(--color-border);
+    background: var(--color-surface-1);
+    color: var(--color-text);
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  @media (forced-colors: active) {
+    border-color: Canvas;
+
+    &:has(:checked) {
+      border-color: Highlight;
+      outline: 1px solid Highlight;
+      outline-offset: -2px;
+      color: CanvasText;
+    }
+  }
+}
+
+.input {
+  @include visually-hidden;
+
+  min-height: 0;
+  margin: 0;
+  border: 0;
+}

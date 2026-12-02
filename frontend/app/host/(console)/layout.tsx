@@ -1,32 +1,21 @@
-import { Button } from "@/components/button";
-import { Pill } from "@/components/pill";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { Wordmark } from "@/components/wordmark";
-import { logout } from "../actions";
-import { ConsoleNav } from "./console-nav";
-import styles from "./console.module.scss";
+import { Suspense } from "react";
+import { ConsoleShell } from "./console-shell";
+import { OpenNow } from "./open-now";
 
-// The Host console (back office and Results): a sidebar of its own, unlike the Participant screens.
-// On a phone the sidebar folds into a top bar.
+// The Host console (back office and Results): a sidebar of its own, unlike the Participant screens, and the
+// page's one `<main>`. Its root declares the console surface, so the sidebar, the pages and their dialogs get
+// the console's sizes, type and shapes. Only "Open now" reads the backend, behind Suspense, so the rest of the
+// shell stays static.
 export default function HostConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brand}>
-          <Wordmark href="/host" label="Masterclass Quiz, back office" />
-          <Pill tone="primary">Host</Pill>
-        </div>
-        <ConsoleNav />
-        <div className={styles.footer}>
-          <ThemeToggle />
-          <form action={logout}>
-            <Button type="submit" variant="ghost">
-              Log out
-            </Button>
-          </form>
-        </div>
-      </aside>
-      <div className={styles.content}>{children}</div>
-    </div>
+    <ConsoleShell
+      openNow={
+        <Suspense fallback={null}>
+          <OpenNow />
+        </Suspense>
+      }
+    >
+      {children}
+    </ConsoleShell>
   );
 }

@@ -11,6 +11,10 @@
   color: var(--color-text-muted);
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
+
+  @include on-console {
+    color: var(--color-text);
+  }
 }
 
 .control {
@@ -20,19 +24,36 @@
   font-weight: $font-weight-regular;
 
   &[aria-invalid="true"] {
-    border-color: var(--color-primary);
+    border-color: var(--color-danger);
+  }
+
+  // 16px and 44px for touch (iOS zooms the page on a smaller focused input); 14px and 36px for a mouse.
+  @include on-console {
+    @include compact {
+      min-height: $console-control-height;
+      padding: $space-1 $space-3;
+      font-size: $font-size-sm;
+    }
   }
 }
 
 .hint {
   color: var(--color-text-muted);
   font-size: $font-size-sm;
+
+  @include on-console {
+    font-size: $font-size-xs;
+  }
 }
 
 .error {
-  color: var(--color-primary-text);
+  color: var(--color-danger-text);
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
+
+  @include on-console {
+    font-size: $font-size-xs;
+  }
 }
 
 // The six-digit Join code: a centred label over big mono digits, spaced out.

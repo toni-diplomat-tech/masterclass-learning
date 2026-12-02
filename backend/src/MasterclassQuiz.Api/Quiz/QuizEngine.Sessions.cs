@@ -72,13 +72,14 @@ public sealed partial class QuizEngine
     }
 
     /// <summary>
-    /// The Session's most recently revealed Question with its correct option and counts, with the server's
-    /// time now; null if none.
+    /// The Session's most recently revealed Question with its correct option and counts, when its reveal
+    /// pause (configuration) ends, and the server's time now; null if none.
     /// </summary>
     public async Task<QuestionRevealed?> GetRevealedQuestionAsync(int sessionId, CancellationToken cancellationToken = default)
     {
         var parameters = new DynamicParameters();
         parameters.Add("SessionId", sessionId);
+        parameters.Add("RevealPauseMs", Settings.RevealPauseMilliseconds);
         return ProcedureJson.Read<QuestionRevealed>(await QueryJsonAsync("dbo.GetRevealedQuestion", parameters, cancellationToken)) is { } revealed
             ? revealed with { ServerNow = UtcNow }
             : null;
@@ -99,7 +100,10 @@ public sealed partial class QuizEngine
         return row.Advanced switch
         {
             Advanced.Started => new SessionAdvance(await GetStartedQuestionAsync(sessionId, cancellationToken), null, MasterclassClosed: false),
-            Advanced.Ended => new SessionAdvance(null, new SessionEnded(row.MasterclassId!.Value, sessionId, Utc(row.EndedAt!.Value)), row.MasterclassClosed),
+            Advanced.Ended => new SessionAdvance(
+                null,
+                new SessionEnded(row.MasterclassId!.Value, sessionId, Utc(row.EndedAt!.Value), NextWorkshopOf(row.NextWorkshopId, row.NextWorkshopNumber, row.NextWorkshopTitle)),
+                row.MasterclassClosed),
             _ => new SessionAdvance(null, null, MasterclassClosed: false),
         };
     }
@@ -132,7 +136,14 @@ public sealed partial class QuizEngine
         public int? MasterclassId { get; init; }
         public DateTime? EndedAt { get; init; }
         public bool MasterclassClosed { get; init; }
+        public int? NextWorkshopId { get; init; }
+        public int? NextWorkshopNumber { get; init; }
+        public string? NextWorkshopTitle { get; init; }
     }
+
+    // The Next Workshop from a row's three columns of dbo.NextWorkshop; null when there is none.
+    private static NextWorkshop? NextWorkshopOf(int? id, int? number, string? title) =>
+        id is { } workshopId ? new NextWorkshop(workshopId, number!.Value, title!) : null;
 
     // dbo.AdvanceSession's Advanced: what it did (NULL: nothing).
     private enum Advanced

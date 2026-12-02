@@ -2,11 +2,13 @@ namespace MasterclassQuiz.Api.Quiz;
 
 /// <summary>
 /// A Session's leaderboard (the <c>LeaderboardUpdated</c> message): every Participant with an Answer to one
-/// of its revealed Questions, highest points first. <see cref="Ended"/>: the Session is over, so this is final.
+/// of its revealed Questions, highest points first, with the Session's Workshop. <see cref="Ended"/>: the
+/// Session is over, so this is final.
 /// </summary>
 public sealed record SessionLeaderboard(
     int MasterclassId,
     int SessionId,
+    int WorkshopNumber,
     string WorkshopTitle,
     bool Ended,
     IReadOnlyList<LeaderboardEntry> Entries);

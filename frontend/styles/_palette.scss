@@ -4,6 +4,11 @@
 //
 // Mr. Robot: near-black / off-white base, harsh red accent, terminal green for Correct. Incorrect and
 // Timed out use a muted grey so they never clash with the red.
+//
+// The back office adds (both themes, never overridden by a surface): `hairline` dividers inside a card;
+// `danger` (the same red as `primary` on purpose, a separate name so it can move) with its text and tint;
+// `warning` with its text and tint; `correct-tint`; and `heat-1`…`heat-5` with `on-heat-*`, five steps of
+// blue for the Accuracy heatmap only (more Accuracy is further from the page). Info is neutral: no blue.
 
 $themes: (
   dark: (
@@ -28,6 +33,25 @@ $themes: (
     glass: rgb(21 21 24 / 72%),
     scrim: rgb(0 0 0 / 60%),
     qr-bg: #ffffff,
+    hairline: #26262b,
+    danger: #e0161e,
+    on-danger: #ffffff,
+    danger-text: #ff5c61,
+    danger-tint: #2c1416,
+    warning: #f2b441,
+    warning-text: #f5c25c,
+    warning-tint: #2a2111,
+    correct-tint: #11281a,
+    heat-1: #14233a,
+    on-heat-1: #f2f1ec,
+    heat-2: #1d3d68,
+    on-heat-2: #f2f1ec,
+    heat-3: #2b5f9e,
+    on-heat-3: #f2f1ec,
+    heat-4: #6aa2e3,
+    on-heat-4: #0b1220,
+    heat-5: #b5d5fa,
+    on-heat-5: #0b1220,
   ),
   light: (
     bg: #f3f2ee,
@@ -51,5 +75,24 @@ $themes: (
     glass: rgb(255 255 255 / 72%),
     scrim: rgb(18 18 20 / 40%),
     qr-bg: #ffffff,
+    hairline: #e4e3de,
+    danger: #c8101a,
+    on-danger: #ffffff,
+    danger-text: #b00e17,
+    danger-tint: #fbe6e6,
+    warning: #a86200,
+    warning-text: #7d4b00,
+    warning-tint: #fbf0da,
+    correct-tint: #e1f3e7,
+    heat-1: #e3eefb,
+    on-heat-1: #0b1220,
+    heat-2: #b9d4f5,
+    on-heat-2: #0b1220,
+    heat-3: #83b1ea,
+    on-heat-3: #0b1220,
+    heat-4: #2f6fc4,
+    on-heat-4: #ffffff,
+    heat-5: #123f80,
+    on-heat-5: #ffffff,
   ),
 );

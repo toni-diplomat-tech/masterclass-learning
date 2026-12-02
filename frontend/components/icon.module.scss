@@ -1,0 +1,8 @@
+// An icon never shrinks in a flex row, and keeps its line in forced colours.
+.icon {
+  flex: none;
+
+  @media (forced-colors: active) {
+    stroke: CanvasText;
+  }
+}

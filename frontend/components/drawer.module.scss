@@ -1,0 +1,93 @@
+// A drawer: a full-height panel over the scrim, at one side of the screen. It exists only for the back
+// office, so its base rules are the console look: plain `surface-1`, a border on its inner edge, no shadow.
+@use "design" as *;
+
+.drawer {
+  // Undo the UA's centred modal box: the dialog is the full-height panel at one side.
+  inset-block: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  // Rendered in place, it would inherit the alignment around it (an EmptyState centres its action).
+  text-align: start;
+
+  // Older browsers don't let ::backdrop inherit custom properties, so it falls back to a plain dim.
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+    background: var(--color-scrim, rgb(0 0 0 / 50%));
+  }
+
+  @include motion {
+    &[open] {
+      animation: slide-in $duration-base $easing;
+    }
+  }
+}
+
+// The phone menu: as wide as the sidebar, leaving a strip of backdrop to tap.
+.start {
+  inset-inline: 0 auto;
+  width: min(#{$console-sidebar}, 100% - #{$space-7});
+  border-inline-end: 1px solid var(--color-border);
+  --slide-from: -100%;
+}
+
+// A form: up to `$console-drawer`, the whole width on a phone.
+.end {
+  inset-inline: auto 0;
+  width: min(#{$console-drawer}, 100%);
+  border-inline-start: 1px solid var(--color-border);
+  --slide-from: 100%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2;
+  padding: $space-2 $space-2 $space-2 $space-4;
+  padding-top: max(#{$space-2}, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  font-size: $font-size-base;
+  font-weight: $font-weight-semibold;
+  letter-spacing: 0;
+}
+
+// Only the content scrolls; the header and footer stay put.
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-2;
+  padding: $space-3 $space-4;
+  padding-bottom: max(#{$space-3}, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(var(--slide-from));
+  }
+}

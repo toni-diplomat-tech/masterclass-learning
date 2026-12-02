@@ -10,8 +10,49 @@ $rising-rows: 20;
   text-align: left;
 
   @include on-projector {
-    font-size: $projector-size-body;
-    gap: $space-3;
+    align-content: start;
+    gap: u(0.8);
+    font-size: u(2.2, $text: true);
+  }
+}
+
+// Sizes on the projector (the phone has one size: these only emit rules there).
+.sm {
+  @include on-projector {
+    gap: u(0.6);
+    font-size: u(1.85, $text: true);
+  }
+}
+
+.md {
+  @include on-projector {
+    font-size: u(2.2, $text: true);
+  }
+}
+
+.lg {
+  @include on-projector {
+    align-content: stretch;
+    font-size: u(3, $text: true);
+
+    // A portrait window is narrow: big rows a little smaller, so a Nickname still fits beside its points.
+    @include portrait {
+      font-size: u(2.5, $text: true);
+    }
+  }
+}
+
+// Two columns of five, read down then across.
+.twoColumns {
+  @include on-projector {
+    grid: repeat(5, auto) / auto-flow minmax(0, 1fr);
+    column-gap: u(2);
+    font-size: u(2.5, $text: true);
+
+    // A portrait window is too narrow for two columns of Nicknames: one column of ten.
+    @include portrait {
+      grid: auto-flow / minmax(0, 1fr);
+    }
   }
 }
 
@@ -23,6 +64,14 @@ $rising-rows: 20;
   border-radius: $radius-md;
   background: var(--color-surface-1);
   border: 1px solid var(--color-border);
+
+  @include on-projector {
+    min-width: 0;
+    gap: u(1.2);
+    padding: 0.36em 0.64em;
+    border-width: max(1px, #{u(0.08)});
+    border-radius: u(0.9);
+  }
 
   // Rows rise in one after another when the board appears, 40ms apart; rows past the 20th rise with the 20th.
   @include motion {
@@ -43,11 +92,16 @@ $rising-rows: 20;
 .rank {
   flex: none;
   min-width: 3ch;
+
   color: var(--color-text-muted);
   font-weight: $font-weight-bold;
   text-align: right;
 
   @include mono;
+
+  @include on-projector {
+    min-width: 2ch;
+  }
 }
 
 .nickname {

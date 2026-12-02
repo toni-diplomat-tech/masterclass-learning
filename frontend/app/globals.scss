@@ -162,6 +162,87 @@ tbody th {
   font-weight: $font-weight-medium;
 }
 
+// ---- Projector surface ----------------------------------------------------------------------------
+// Its one unit: 1% of the width of the largest 16:9 box that fits the window, with no upper cap, so a small
+// window and a 4K screen show the same picture. Every size on it is a multiple, through `u()` (_mixins.scss).
+
+[data-surface="projector"] {
+  --u: min(1vw, 1.7778vh);
+
+  // A portrait window: the stage over the side column, so the unit takes more of the width and less height.
+  @include portrait {
+    --u: min(2.2vw, 1.1vh);
+  }
+}
+
+// ---- Console surface ------------------------------------------------------------------------------
+// The Host back office (`data-surface="console"` on the console layout's root): 14px content, semibold
+// headings without tight tracking, small table headers. `:where()` keeps the surface out of the specificity,
+// so each rule is as weak as its base rule above (and wins only by coming later): a module still wins. Only size, type and shape change here: never a `--color-*`.
+
+:where([data-surface="console"]) {
+  font-size: $font-size-sm;
+  line-height: $line-height-base;
+}
+
+:where([data-surface="console"]) h1,
+:where([data-surface="console"]) h2,
+:where([data-surface="console"]) h3 {
+  font-weight: $font-weight-semibold;
+  letter-spacing: 0;
+}
+
+:where([data-surface="console"]) h1 {
+  font-size: $font-size-xl;
+}
+
+:where([data-surface="console"]) h2 {
+  font-size: $font-size-base;
+}
+
+:where([data-surface="console"]) h3 {
+  font-size: $font-size-sm;
+}
+
+:where([data-surface="console"]) small {
+  font-size: $font-size-xs;
+}
+
+:where([data-surface="console"]) strong {
+  font-weight: $font-weight-semibold;
+}
+
+// Inputs and selects stay 16px and 44px for touch, and only shrink for a mouse.
+:where([data-surface="console"]) input,
+:where([data-surface="console"]) select {
+  font-size: $font-size-base;
+
+  @include compact {
+    min-height: $console-control-height;
+    padding: $space-1 $space-3;
+    font-size: $font-size-sm;
+  }
+}
+
+:where([data-surface="console"]) thead th {
+  font-size: $font-size-2xs;
+}
+
+:where([data-surface="console"]) th,
+:where([data-surface="console"]) td {
+  border-bottom-color: var(--color-hairline);
+  vertical-align: middle;
+}
+
+:where([data-surface="console"]) tbody tr:last-child th,
+:where([data-surface="console"]) tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+:where([data-surface="console"]) thead th {
+  border-bottom-color: var(--color-border);
+}
+
 ::selection {
   background: var(--color-primary);
   color: var(--color-on-primary);

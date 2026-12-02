@@ -13,17 +13,29 @@ export type ActionState<Outcome = never> =
 export const IDLE = { kind: "idle" } as const satisfies ActionState;
 
 /**
- * One Notice to show: problems as a list (with an optional lead line), an error, or an outcome. Errors are
- * alerts; an outcome is a polite status, since the Host stays on the page.
+ * One Notice to show: problems as a list (with an optional lead line; numbered, and with "Copy all", when the
+ * form asks and there is more than one), an error, or an outcome. Errors are alerts; an outcome is a polite
+ * status, since the Host stays on the page.
  */
 export type FeedbackNotice =
-  | { kind: "refused"; tone: "error"; role: "alert"; lead?: string; problems: string[] }
+  | {
+      kind: "refused";
+      tone: "error";
+      role: "alert";
+      lead?: string;
+      problems: string[];
+      numbered: boolean;
+      /** "Copy all 40" and the text it copies, one problem per line. */
+      copyAll?: { label: string; text: string };
+    }
   | { kind: "failed"; tone: "error"; role: "alert"; text: string }
   | { kind: "done"; tone: "success"; role: "status"; text: string };
 
 export type FeedbackOptions<Outcome> = {
-  /** A line above the problems (e.g. that nothing was changed). */
-  refusedLead?: string;
+  /** A line above the problems (e.g. that nothing was changed); a function of their count to carry it. */
+  refusedLead?: string | ((count: number) => string);
+  /** Number the problems and offer to copy them all, when there is more than one (a long list in file order). */
+  numbered?: boolean;
   /** Words for the outcome; without it, or without an outcome, being done says nothing (the page shows it). */
   describe?: (outcome: Outcome) => string;
 };
@@ -38,10 +50,22 @@ export function feedbackNotices<Outcome>(state: ActionState<Outcome>, options: F
         ? [{ kind: "done", tone: "success", role: "status", text: options.describe(state.outcome) }]
         : [];
     case "refused":
-      return state.problems.length > 0
-        ? [{ kind: "refused", tone: "error", role: "alert", lead: options.refusedLead, problems: state.problems }]
-        : [];
+      return state.problems.length > 0 ? [refusedNotice(state.problems, options)] : [];
     case "failed":
       return [{ kind: "failed", tone: "error", role: "alert", text: state.error }];
   }
+}
+
+function refusedNotice<Outcome>(problems: string[], { refusedLead, numbered = false }: FeedbackOptions<Outcome>): FeedbackNotice {
+  const lead = typeof refusedLead === "function" ? refusedLead(problems.length) : refusedLead;
+  const many = numbered && problems.length > 1;
+  return {
+    kind: "refused",
+    tone: "error",
+    role: "alert",
+    lead,
+    problems,
+    numbered: many,
+    ...(many && { copyAll: { label: `Copy all ${problems.length}`, text: problems.join("\n") } }),
+  };
 }

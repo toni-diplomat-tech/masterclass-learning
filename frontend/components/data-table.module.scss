@@ -1,8 +1,24 @@
 @use "design" as *;
 
-// Tables scroll sideways on a phone instead of squashing.
+// Tables scroll sideways on a phone instead of squashing. `relative` keeps the visually hidden headers inside
+// the scroll box; without it they escape it and widen the page.
 .card {
+  position: relative;
   overflow-x: auto;
+
+  // The console: cells are $space-2 by $space-3 (globals.scss), and the outer ones line up with a card's
+  // $space-4 padding.
+  @include on-console {
+    th:first-child,
+    td:first-child {
+      padding-left: $space-4;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: $space-4;
+    }
+  }
 }
 
 .number {
@@ -19,4 +35,143 @@
 
 .srOnly {
   @include visually-hidden;
+}
+
+// A grid or heatmap cell: centred, tight around it.
+.cell {
+  text-align: center;
+
+  @include on-console {
+    padding: 3px;
+  }
+}
+
+// ---- A sticky table: it scrolls in its own box, its header row, first column and footer row stay put ----
+
+.stickyTable {
+  // The first column's width; the box keeps a focused element clear of it. Long Nicknames wrap on phones.
+  --sticky-start: 9.25rem;
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  @include up(md) {
+    --sticky-start: 12.5rem;
+  }
+}
+
+// Hidden until focused: 60 rows are over 120 Tab stops.
+.skip {
+  @include visually-hidden;
+
+  &:focus {
+    position: static;
+    align-self: start;
+    width: auto;
+    height: auto;
+    margin-bottom: $space-2;
+    clip: auto;
+    white-space: normal;
+  }
+}
+
+.end:focus {
+  outline: none;
+}
+
+.sticky {
+  position: relative; // Holds the visually hidden words inside, which would otherwise stretch the page.
+  max-height: 72dvh;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  background: var(--color-surface-1);
+  // Keeps a focused element clear of the fixed parts; the box corrects what the browser gets wrong.
+  scroll-padding: 4.5rem $space-2 3rem var(--sticky-start);
+
+  @include up(md) {
+    max-height: calc(100dvh - 130px);
+  }
+
+  // Inset, or the box would cut the ring off; the same inside it.
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+
+  :is(a, button):focus-visible {
+    outline-offset: -3px;
+  }
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  th,
+  td {
+    background: var(--color-surface-1);
+  }
+
+  tbody tr > * {
+    height: $control-height;
+
+    @include compact {
+      height: calc(#{$console-cell} + 6px);
+    }
+  }
+
+  tbody tr:hover > * {
+    background: var(--color-surface-2);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-surface-2);
+    vertical-align: bottom;
+  }
+
+  tfoot tr > * {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: $control-height;
+    border-top: 1px solid var(--color-border);
+    border-bottom: 0;
+    background: var(--color-surface-2);
+    font-weight: $font-weight-semibold;
+  }
+
+  tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    width: var(--sticky-start);
+    min-width: var(--sticky-start);
+    max-width: var(--sticky-start);
+    border-right: 1px solid var(--color-border);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  thead tr > :first-child,
+  tfoot tr > :first-child {
+    z-index: 3;
+  }
+
+  @include on-console {
+    th:first-child,
+    td:first-child {
+      padding-inline: $space-2;
+
+      @include up(md) {
+        padding-inline: $space-3;
+      }
+    }
+  }
 }

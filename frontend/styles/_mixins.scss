@@ -8,11 +8,72 @@
   }
 }
 
+// A size on the projector surface, in its one unit `--u` (1% of the width of the largest 16:9 box that fits
+// the window, declared on `[data-surface="projector"]` in globals.scss): `padding: u(1.5)`. Pass
+// `$text: true` for a font size, which never goes under 12px (`$font-size-2xs`), however small the window.
+// Pass `$fit: true` for the Question and its options on the Projector screen: also scaled by their fit step
+// (`--fit`, 1 elsewhere), so they shrink together when a long text does not fit the stage.
+@function u($n, $text: false, $fit: false) {
+  $size: calc(var(--u) * #{$n});
+
+  @if $fit {
+    $size: calc(var(--u) * #{$n} * var(--fit, 1));
+  }
+
+  @if $text {
+    @return max(#{$font-size-2xs}, #{$size});
+  }
+
+  @return $size;
+}
+
+// A rule for a portrait (or square) window on the projector surface, where the side column goes under the
+// stage. The projector follows the window's shape, not its width, so it uses no breakpoint.
+@mixin portrait {
+  @media (max-aspect-ratio: 1 / 1) {
+    @content;
+  }
+}
+
+// Cut with "…" once the Projector screen's fit step has run out of sizes (`data-fit` 5 to 7 on the Question's
+// box, the cut steps of fit.ts): to 3 lines, and to 2 or 1 only in a window too small for 3 lines of 12px text.
+@mixin cut-to-fit {
+  @each $step, $lines in (5: 3, 6: 2, 7: 1) {
+    [data-fit="#{$step}"] & {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: $lines;
+      line-clamp: $lines;
+      overflow: hidden;
+    }
+  }
+}
+
 // A rule for the projector surface, next to its base rule: `.tile { … @include on-projector { … } }`.
 // The projector is the surface its Page declares (`data-surface="projector"`), not a wide screen, so this
 // is not a width query. Use it inside a selector; it adds the surface as an ancestor.
 @mixin on-projector {
   [data-surface="projector"] & {
+    @content;
+  }
+}
+
+// A rule for the console surface (the Host back office), next to its base rule (and next to each variant
+// rule, e.g. `.lg`): `.button { … @include on-console { … } }`. The console is declared once, as
+// `data-surface="console"` on the root of the console layout; like `on-projector`, the rule outranks a plain
+// class passed in through `className`. Primitives that exist only for the back office don't need it: their
+// base rules are the console look.
+@mixin on-console {
+  [data-surface="console"] & {
+    @content;
+  }
+}
+
+// Density for a mouse: a fine pointer from `md` up. Console controls are `$control-height` (44px) and shrink to
+// `$console-control-height` (36px), nav rows to `$console-row-height`, only inside it, so a touch tablet at any
+// width keeps 44px. Inputs and selects stay 16px outside it (iOS zooms the page on a smaller focused input).
+@mixin compact {
+  @media (min-width: map.get($breakpoints, md)) and (pointer: fine) {
     @content;
   }
 }

@@ -1,0 +1,54 @@
+@use "design" as *;
+
+.meter {
+  display: block;
+  width: 100%;
+  height: $space-2;
+  border-radius: $radius-pill;
+  overflow: hidden;
+}
+
+.track {
+  fill: var(--color-surface-3);
+
+  // Fills vanish in forced colours: keep the track's outline.
+  @media (forced-colors: active) {
+    fill: Canvas;
+    stroke: CanvasText;
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.value {
+  vector-effect: non-scaling-stroke;
+
+  @media (forced-colors: active) {
+    fill: CanvasText;
+  }
+}
+
+.neutral .value {
+  fill: var(--color-text-muted);
+}
+
+.correct .value {
+  fill: var(--color-correct);
+}
+
+.wrong .value {
+  fill: var(--color-wrong);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+
+.timeout .value {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+
+  @media (forced-colors: active) {
+    fill: none;
+    stroke: CanvasText;
+  }
+}

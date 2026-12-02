@@ -11,6 +11,7 @@ BEGIN
         SELECT TOP (1)
             s.MasterclassId AS masterclassId,
             s.Id AS sessionId,
+            w.Number AS workshopNumber,
             w.Title AS workshopTitle,
             q.Id AS questionId,
             sq.Position AS number,

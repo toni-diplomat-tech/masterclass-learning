@@ -1,0 +1,94 @@
+// A stacked bar of Answers by outcome, with the counts as text beside or under it.
+@use "design" as *;
+
+.outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+}
+
+// The empty track only shows where there is no Answer at all.
+.track {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 2;
+}
+
+.correct {
+  fill: var(--color-correct);
+}
+
+// Dark `wrong` is too close to a card, so it always has its outline.
+.incorrect {
+  fill: var(--color-wrong);
+  stroke: var(--color-border-strong);
+  stroke-width: 2;
+}
+
+.timedOut {
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+// 2px between segments, in the card's colour.
+.gap {
+  stroke: var(--color-surface-1);
+  stroke-width: 2;
+}
+
+// Fills vanish in forced colours: Correct stays solid, Incorrect outlined, Timed out dashed.
+@media (forced-colors: active) {
+  .track {
+    stroke: GrayText;
+  }
+
+  .correct {
+    fill: CanvasText;
+  }
+
+  .incorrect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .timedOut {
+    stroke: CanvasText;
+  }
+
+  .gap {
+    stroke: Canvas;
+  }
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1 $space-3;
+  color: var(--color-text-muted);
+  font-size: $font-size-2xs;
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.glyph {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.hidden {
+  @include visually-hidden;
+}

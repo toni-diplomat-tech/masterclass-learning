@@ -2,9 +2,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeServer, type FakeServer } from "./fake-hub";
 import type { CurrentState, HubEvents } from "./hub";
 import type { AnswerResult } from "./types";
-import { createLivePhone, createLiveProjector, createLiveRecap, type PhoneStore, type QuestionStarted, type SessionLeaderboard } from "./index";
+import {
+  createLiveHostControl,
+  createLivePhone,
+  createLiveProjectorScreen,
+  createLiveRecap,
+  type HostControlStore,
+  type NextWorkshop,
+  type PhoneStore,
+  type ProjectorScreenStore,
+  type QuestionStarted,
+  type SessionLeaderboard,
+} from "./index";
 
-// Through the module's interface only: a store from createLiveProjector/createLivePhone over the fake hub.
+// Through the module's interface only: a store from createLiveHostControl/createLiveProjectorScreen/createLivePhone/
+// createLiveRecap over the fake hub.
 
 const MASTERCLASS = 7;
 const OTHER_MASTERCLASS = 8;
@@ -16,6 +28,7 @@ function question(sessionId: number, number: number, questionId = sessionId * 10
   return {
     masterclassId: MASTERCLASS,
     sessionId,
+    workshopNumber: 1,
     workshopTitle: "Unit tests",
     questionId,
     number,
@@ -36,6 +49,7 @@ function revealed(started: QuestionStarted, correctOption = 1): HubEvents["Quest
   return {
     masterclassId: MASTERCLASS,
     sessionId: started.sessionId,
+    workshopNumber: started.workshopNumber,
     workshopTitle: started.workshopTitle,
     questionId: started.questionId,
     number: started.number,
@@ -47,6 +61,7 @@ function revealed(started: QuestionStarted, correctOption = 1): HubEvents["Quest
     answered: 2,
     timedOut: 0,
     revealedAt: "2026-01-15T09:00:15Z",
+    pauseEndsAt: "2026-01-15T09:00:20Z",
     lastQuestion: false,
     serverNow: "2026-01-15T09:00:15Z",
   };
@@ -56,6 +71,7 @@ function leaderboard(sessionId: number, ended = false, points = 10): SessionLead
   return {
     masterclassId: MASTERCLASS,
     sessionId,
+    workshopNumber: 1,
     workshopTitle: "Unit tests",
     ended,
     entries: [{ rank: 1, participantId: ME, nickname: "Curious Otter", points, questionPoints: points }],
@@ -73,6 +89,7 @@ function state(change: Partial<CurrentState> = {}): CurrentState {
     ended: null,
     participant: null,
     leaderboard: null,
+    nextWorkshop: null,
     serverNow: "2026-01-15T09:00:00Z",
     ...change,
   };
@@ -100,8 +117,8 @@ function phone(server: FakeServer) {
   return store;
 }
 
-function projector(server: FakeServer, initialParticipants = 0) {
-  const store = createLiveProjector(MASTERCLASS, initialParticipants, server.connect);
+function hostControl(server: FakeServer, initialParticipants = 0): HostControlStore {
+  const store = createLiveHostControl(MASTERCLASS, initialParticipants, server.connect);
   stops.push(store.start());
   return store;
 }
@@ -174,7 +191,7 @@ describe("the connection", () => {
   it("is reconnecting from a drop until the resync has caught up", async () => {
     let resynced!: () => void;
     const server = serverWith();
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
 
     server.drop();
@@ -207,20 +224,24 @@ describe("the connection", () => {
     expect(store.getSnapshot().connection).toBe("live");
   });
 
-  it("recovers a lost projector by starting it again", async () => {
+  it("is never lost on the Host control screen: once closed it reads as reconnecting and starts again every 5 s, however long", async () => {
+    vi.useFakeTimers();
     const server = serverWith();
-    const store = createLiveProjector(MASTERCLASS, 0, server.connect);
-    const stop = store.start();
-    await settle();
+    const store = hostControl(server);
+    await vi.advanceTimersByTimeAsync(0);
+    const seen = new Set<string>();
+    store.subscribe(() => seen.add(store.getSnapshot().connection));
 
     server.close();
-    expect(store.getSnapshot().connection).toBe("lost");
+    server.failStarts(60);
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(store.getSnapshot().connection).toBe("reconnecting");
 
-    stop();
-    stops.push(store.start());
-    expect(store.getSnapshot().connection).toBe("connecting");
-    await settle();
-    expect(store.getSnapshot().connection).toBe("live");
+    server.handle("GetCurrentState", () => state({ step: "Ended", ended: ended(1, TEST_DOUBLES) }));
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "betweenSessions", sessionOver: true }, connection: "live" });
+    expect([...seen].toSorted()).toEqual(["live", "reconnecting"]);
   });
 });
 
@@ -247,15 +268,15 @@ describe("connecting", () => {
     expect(server.calls).toEqual([{ method: "GetCurrentState", args: [MASTERCLASS] }]);
   });
 
-  it("gives the projector the Participant count from WatchMasterclass, before the current state", async () => {
+  it("gives the Host control screen the Participant count from WatchMasterclass, before the current state", async () => {
     const server = serverWith();
     server.handle("WatchMasterclass", () => ({ participants: 12 }));
-    const store = projector(server, 10);
-    expect(store.getSnapshot().screen).toMatchObject({ participants: 10 });
+    const store = hostControl(server, 10);
+    expect(store.getSnapshot()).toMatchObject({ participants: 10, stage: { kind: "loading" } });
 
     await settle();
 
-    expect(store.getSnapshot()).toMatchObject({ screen: { participants: 12 }, connection: "live" });
+    expect(store.getSnapshot()).toMatchObject({ participants: 12, connection: "live" });
     expect(server.calls.map((call) => call.method)).toEqual(["WatchMasterclass", "GetCurrentState"]);
   });
 
@@ -275,22 +296,50 @@ describe("connecting", () => {
   });
 });
 
+describe("stopping while it starts", () => {
+  // React's Strict Mode starts, stops and starts every live screen at once in development. Stopping a
+  // connection in the middle of its start aborts it, and SignalR logs that abort as an error.
+  it("lets the start finish before it stops the connection, so no start is aborted, and the next start goes live", async () => {
+    const server = serverWith();
+    const store = createLiveProjectorScreen(MASTERCLASS, 0, server.connect);
+    const stopFirst = store.start();
+    stopFirst();
+    stops.push(store.start());
+    await settle();
+
+    expect(server.abortedStarts).toBe(0);
+    expect(server.stoppedConnections).toBe(1);
+    expect(store.getSnapshot()).toMatchObject({ connection: "live", stage: { kind: "beforeFirstSession" } });
+  });
+
+  it("makes no call on a connection that finished starting after it was stopped", async () => {
+    const server = serverWith();
+    const store = createLivePhone(MASTERCLASS, server.connect);
+    store.start()();
+    await settle();
+
+    expect(server.calls).toEqual([]);
+    expect(server.stoppedConnections).toBe(1);
+    expect(store.getSnapshot().connection).toBe("connecting");
+  });
+});
+
 describe("broadcasts", () => {
   it("ignore other Masterclasses", async () => {
     const server = serverWith();
-    const store = projector(server, 3);
+    const store = hostControl(server, 3);
     await settle();
 
     server.broadcast("QuestionStarted", { ...question(1, 1), masterclassId: OTHER_MASTERCLASS });
     server.broadcast("ParticipantCountUpdated", { masterclassId: OTHER_MASTERCLASS, participants: 9 });
     server.broadcast("MasterclassClosed", { masterclassId: OTHER_MASTERCLASS });
 
-    expect(store.getSnapshot()).toMatchObject({ screen: { kind: "betweenSessions", participants: 3 }, refresh: null });
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "betweenSessions" }, participants: 3, refresh: null });
   });
 
   it("only ever raise the answer count and the Participant count", async () => {
     const server = serverWith();
-    const store = projector(server, 4);
+    const store = hostControl(server, 4);
     await settle();
     const q = question(1, 1);
     server.broadcast("QuestionStarted", q);
@@ -301,18 +350,18 @@ describe("broadcasts", () => {
     server.broadcast("ParticipantCountUpdated", { masterclassId: MASTERCLASS, participants: 6 });
     server.broadcast("ParticipantCountUpdated", { masterclassId: MASTERCLASS, participants: 5 });
 
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", answered: 3, participants: 6 });
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "question", answered: 3 }, participants: 6 });
   });
 
   it("show a leaderboard only with its own Session", async () => {
     const server = serverWith();
-    const store = projector(server);
+    const store = projectorScreen(server);
     await settle();
 
     server.broadcast("LeaderboardUpdated", leaderboard(1, true));
     server.broadcast("QuestionRevealed", revealed(question(2, 1)));
 
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", leaderboard: null });
+    expect(store.getSnapshot().stage).toMatchObject({ kind: "revealed", leaderboard: null });
   });
 });
 
@@ -333,7 +382,7 @@ describe("a current state that arrives late", () => {
   it("keeps the higher answer count of the same Question", async () => {
     const q = question(1, 1);
     const { server, reply } = lateServer();
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
 
     server.broadcast("QuestionStarted", q);
@@ -341,24 +390,24 @@ describe("a current state that arrives late", () => {
     reply(state({ step: "Question", question: q, count: count(q, 2) }));
     await settle();
 
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", answered: 4 });
+    expect(store.getSnapshot().stage).toMatchObject({ kind: "question", answered: 4 });
   });
 
   it("keeps a final leaderboard over the same Session's earlier one", async () => {
     const q = question(1, 3);
     const { server, reply } = lateServer();
-    const store = projector(server);
+    const store = projectorScreen(server);
     await settle();
 
-    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z" });
+    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z", nextWorkshop: null });
     server.broadcast("LeaderboardUpdated", leaderboard(1, true, 30));
     reply(state({ step: "Revealed", revealed: revealed(q), leaderboard: leaderboard(1, false, 20) }));
     await settle();
 
-    expect(store.getSnapshot().screen).toEqual({
+    expect(store.getSnapshot().stage).toEqual({
       kind: "betweenSessions",
       participants: 0,
-      sessionOver: true,
+      nextWorkshop: null,
       leaderboard: leaderboard(1, true, 30),
     });
   });
@@ -370,7 +419,7 @@ describe("reconnecting", () => {
     let current = state({ step: "Question", question: q, count: count(q, 1) });
     const server = serverWith();
     server.handle("GetCurrentState", () => current);
-    const store = projector(server);
+    const store = projectorScreen(server);
     await settle();
 
     server.drop();
@@ -378,7 +427,7 @@ describe("reconnecting", () => {
     server.reconnect();
     await settle();
 
-    expect(store.getSnapshot()).toMatchObject({ connection: "live", screen: { kind: "revealed", leaderboard: leaderboard(1) } });
+    expect(store.getSnapshot()).toMatchObject({ connection: "live", stage: { kind: "revealed", leaderboard: leaderboard(1) } });
     expect(server.calls.filter((call) => call.method === "GetCurrentState")).toHaveLength(2);
   });
 
@@ -586,7 +635,7 @@ describe("the phone's screen", () => {
     const store = phone(server);
     await settle();
 
-    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z" });
+    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z", nextWorkshop: null });
     server.broadcast("LeaderboardUpdated", { ...leaderboard(1, true), entries: [rival, mine(25, 5)] });
 
     expect(store.getSnapshot().screen).toEqual({
@@ -609,49 +658,160 @@ describe("the phone's screen", () => {
   });
 });
 
-describe("the projector's screen", () => {
-  it("is between Sessions with the Participant count, then follows the Session to its end", async () => {
+describe("the Host control screen", () => {
+  it("is loading until it has caught up, then between Sessions with the Participant count, and follows the Session to its end", async () => {
     const q = question(1, 3);
     const server = serverWith();
-    const store = projector(server, 4);
+    const store = hostControl(server, 4);
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "loading" }, connection: "connecting", late: null });
     await settle();
-    expect(store.getSnapshot().screen).toEqual({ kind: "betweenSessions", participants: 4, sessionOver: false, leaderboard: null });
+    expect(store.getSnapshot()).toEqual({
+      stage: { kind: "betweenSessions", sessionOver: false },
+      participants: 4,
+      connection: "live",
+      late: null,
+      refresh: null,
+      serverNow: expect.any(Function),
+    });
 
     server.broadcast("ParticipantCountUpdated", { masterclassId: MASTERCLASS, participants: 5 });
     server.broadcast("QuestionStarted", q);
-    expect(store.getSnapshot().screen).toEqual({ kind: "question", question: q, answered: 0, of: null, participants: 5 });
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "question", question: q, answered: 0, of: null }, participants: 5 });
 
     server.broadcast("AnswerCountUpdated", count(q, 3));
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "question", answered: 3, of: 5 });
+    expect(store.getSnapshot().stage).toMatchObject({ kind: "question", answered: 3, of: 5 });
 
     server.broadcast("QuestionRevealed", revealed(q));
-    server.broadcast("LeaderboardUpdated", leaderboard(1));
-    expect(store.getSnapshot().screen).toEqual({ kind: "revealed", revealed: revealed(q), leaderboard: leaderboard(1), participants: 5 });
+    expect(store.getSnapshot().stage).toEqual({ kind: "revealed", revealed: revealed(q) });
 
-    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z" });
-    server.broadcast("LeaderboardUpdated", leaderboard(1, true));
-    expect(store.getSnapshot().screen).toEqual({ kind: "betweenSessions", participants: 5, sessionOver: true, leaderboard: leaderboard(1, true) });
+    server.broadcast("SessionEnded", ended(1, null));
+    expect(store.getSnapshot().stage).toEqual({ kind: "betweenSessions", sessionOver: true });
+  });
+
+  it("has only its two commands", () => {
+    const store = createLiveHostControl(MASTERCLASS, 0, serverWith().connect);
+    expect(Object.keys(store).toSorted()).toEqual(["getSnapshot", "resume", "start", "startSession", "subscribe"]);
+  });
+});
+
+/** A Host control screen live on `current`, at `now` on the test day on both clocks, with fake timers. */
+async function liveOn(current: CurrentState, now: string) {
+  vi.useFakeTimers();
+  vi.setSystemTime(at(now));
+  const server = serverWith({ ...current, serverNow: `2026-01-15T${now}Z` });
+  const store = hostControl(server);
+  await vi.advanceTimersByTimeAsync(0);
+  return { server, store };
+}
+
+/** A time on the test day, ms since the epoch. */
+const at = (time: string) => Date.parse(`2026-01-15T${time}Z`);
+
+describe("what is late on the Host control screen", () => {
+  // The Question runs 09:00:00 to its deadline 09:00:20; revealed at 09:00:15, its pause ends 09:00:20.
+
+  it("is the Question Reveal, once it has not arrived 5 s after the deadline on the server's clock", async () => {
+    const q = question(1, 1);
+    // This device's clock is a minute behind the server's.
+    vi.useFakeTimers();
+    vi.setSystemTime(at("08:59:05"));
+    const server = serverWith(state({ step: "Question", question: q, serverNow: "2026-01-15T09:00:05Z" }));
+    const store = hostControl(server);
+    await vi.advanceTimersByTimeAsync(0);
+
+    await vi.advanceTimersByTimeAsync(19_999);
+    expect(store.getSnapshot().late).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.getSnapshot().late).toBe("reveal");
+  });
+
+  it("is the next Question, once it has not arrived 5 s after the reveal pause should have ended", async () => {
+    const q = question(1, 1);
+    const { store } = await liveOn(state({ step: "Revealed", revealed: revealed(q) }), "09:00:15");
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(store.getSnapshot().late).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(store.getSnapshot().late).toBe("next");
+  });
+
+  it("is the Session's end after the last Question, the same way", async () => {
+    const q = question(1, 3);
+    const { store } = await liveOn(state({ step: "Revealed", revealed: { ...revealed(q), lastQuestion: true } }), "09:00:15");
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(store.getSnapshot()).toMatchObject({ late: "next", stage: { kind: "revealed", revealed: { lastQuestion: true } } });
+  });
+
+  it("is late at once when it connects past the late time", async () => {
+    const q = question(1, 1);
+    const { store } = await liveOn(state({ step: "Question", question: q }), "09:01:00");
+
+    expect(store.getSnapshot().late).toBe("reveal");
+  });
+
+  it("is cleared when what it waited for arrives, and the next step is watched afresh", async () => {
+    const q = question(1, 1);
+    const { server, store } = await liveOn(state({ step: "Question", question: q }), "09:00:25");
+    expect(store.getSnapshot().late).toBe("reveal");
+
+    server.broadcast("QuestionRevealed", { ...revealed(q), serverNow: "2026-01-15T09:00:25Z", pauseEndsAt: "2026-01-15T09:00:30Z" });
+    expect(store.getSnapshot().late).toBeNull();
+
+    server.broadcast("QuestionStarted", { ...question(1, 2), startedAt: "2026-01-15T09:00:30Z", deadline: "2026-01-15T09:00:50Z" });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(store.getSnapshot().late).toBeNull();
+
+    server.broadcast("SessionEnded", ended(1, TEST_DOUBLES));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(store.getSnapshot().late).toBeNull();
+  });
+
+  it("is not late while reconnecting, which the connection says instead; once live again it is", async () => {
+    const q = question(1, 1);
+    const { server, store } = await liveOn(state({ step: "Question", question: q }), "09:00:10");
+
+    server.drop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(store.getSnapshot()).toMatchObject({ connection: "reconnecting", late: null });
+
+    server.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot()).toMatchObject({ connection: "live", late: "reveal" });
+  });
+
+  it("is never late between Sessions", async () => {
+    const { store } = await liveOn(state({ step: "Ended", ended: ended(1, TEST_DOUBLES) }), "09:05:00");
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+    expect(store.getSnapshot().late).toBeNull();
   });
 });
 
 describe("rendering the page again", () => {
-  it("the projector asks once per Session started, and once closed", async () => {
+  it("the Host control screen asks once per Session started, once per Session ended, and once closed", async () => {
     const server = serverWith();
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
     const asked = refreshes(store);
 
     server.broadcast("QuestionStarted", question(1, 1));
     server.broadcast("QuestionRevealed", revealed(question(1, 1)));
     server.broadcast("QuestionStarted", question(1, 2));
-    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z" });
     expect(asked).toHaveLength(1);
 
-    server.broadcast("QuestionStarted", question(2, 1));
+    server.broadcast("SessionEnded", ended(1, TEST_DOUBLES));
     expect(asked).toHaveLength(2);
 
-    server.broadcast("MasterclassClosed", { masterclassId: MASTERCLASS });
+    server.broadcast("QuestionStarted", question(2, 1));
     expect(asked).toHaveLength(3);
+
+    server.broadcast("MasterclassClosed", { masterclassId: MASTERCLASS });
+    expect(asked).toEqual(["session 1", "ended 1", "session 2", "closed"]);
   });
 
   it("the phone asks only once the Masterclass is closed, also when it was closed while away", async () => {
@@ -677,7 +837,7 @@ describe("a Participant's own Recap while the Masterclass is Open", () => {
     await settle();
     expect(store.getSnapshot().followUp).toBeNull();
 
-    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z" });
+    server.broadcast("SessionEnded", { masterclassId: MASTERCLASS, sessionId: 1, endedAt: "2026-01-15T09:05:00Z", nextWorkshop: null });
     expect(store.getSnapshot().followUp).toBeNull();
   });
 
@@ -800,11 +960,11 @@ describe("the phone while not live", () => {
   });
 });
 
-describe("the projector's commands", () => {
+describe("the Host control screen's commands", () => {
   it("start a Session through the hub and pass on its problems", async () => {
     const server = serverWith();
     server.handle("StartSession", () => ({ problems: ["A Session is already running."] }));
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
 
     const mix = { easy: 2, medium: 2, hard: 1 };
@@ -814,7 +974,7 @@ describe("the projector's commands", () => {
 
   it("refuse to start a Session while not live, without calling the hub", async () => {
     const server = serverWith();
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
     server.drop();
 
@@ -828,37 +988,225 @@ describe("the projector's commands", () => {
     const q = question(1, 2);
     const server = serverWith();
     server.handle("ResumeSession", () => state({ step: "Revealed", revealed: revealed(q) }));
-    const store = projector(server);
+    const store = hostControl(server);
     await settle();
 
     await store.resume();
 
     expect(server.calls.at(-1)).toEqual({ method: "ResumeSession", args: [MASTERCLASS] });
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", revealed: { questionId: q.questionId } });
+    expect(store.getSnapshot().stage).toMatchObject({ kind: "revealed", revealed: { questionId: q.questionId } });
   });
 
-  it("resume and catch up on the leaderboard and the server's clock the reply carries", async () => {
+  it("resume, catch up on the server's clock the reply carries, and clear the late notice", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(Date.parse("2026-01-15T09:00:10Z"));
+    vi.setSystemTime(Date.parse("2026-01-15T09:00:30Z"));
     const q = question(1, 2);
-    const server = serverWith();
-    server.handle("ResumeSession", () => state({ step: "Revealed", revealed: revealed(q), leaderboard: leaderboard(1), serverNow: "2026-01-15T09:00:15Z" }));
-    const store = projector(server);
+    const server = serverWith(state({ step: "Question", question: q, serverNow: "2026-01-15T09:00:30Z" }));
+    server.handle("ResumeSession", () => state({ step: "Revealed", revealed: { ...revealed(q), pauseEndsAt: "2026-01-15T09:00:36Z" }, serverNow: "2026-01-15T09:00:31Z" }));
+    const store = hostControl(server);
     await vi.advanceTimersByTimeAsync(0);
+    expect(store.getSnapshot().late).toBe("reveal");
 
     await store.resume();
 
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", leaderboard: leaderboard(1) });
-    expect(store.getSnapshot().serverNow()).toBe(Date.parse("2026-01-15T09:00:15Z"));
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "revealed" }, late: null });
+    expect(store.getSnapshot().serverNow()).toBe(Date.parse("2026-01-15T09:00:31Z"));
   });
 
-  it("fail to resume while disconnected", async () => {
+  it("refuse to resume while not live, without calling the hub", async () => {
     const server = serverWith();
     server.handle("ResumeSession", () => state());
-    const store = projector(server);
+    const store = hostControl(server);
+    await expect(store.resume()).rejects.toThrow("Not connected to live updates yet.");
     await settle();
     server.drop();
 
-    await expect(store.resume()).rejects.toThrow();
+    await expect(store.resume()).rejects.toThrow("Not connected to live updates yet.");
+    expect(server.calls.some((call) => call.method === "ResumeSession")).toBe(false);
+  });
+});
+
+const UNIT_TESTS: NextWorkshop = { id: 3, number: 1, title: "Unit tests" };
+const TEST_DOUBLES: NextWorkshop = { id: 4, number: 2, title: "Test doubles" };
+
+const ended = (sessionId: number, nextWorkshop: NextWorkshop | null) => ({
+  masterclassId: MASTERCLASS,
+  sessionId,
+  endedAt: "2026-01-15T09:05:00Z",
+  nextWorkshop,
+});
+
+function projectorScreen(server: FakeServer, initialParticipants = 0): ProjectorScreenStore {
+  const store = createLiveProjectorScreen(MASTERCLASS, initialParticipants, server.connect);
+  stops.push(store.start());
+  return store;
+}
+
+/** Each announcement the store makes, in order, as a screen reader would hear the polite status. */
+function announcements(store: ProjectorScreenStore) {
+  const heard: string[] = [];
+  let last = store.getSnapshot().announcement;
+  store.subscribe(() => {
+    const { announcement } = store.getSnapshot();
+    if (announcement !== last && announcement !== "") heard.push(announcement);
+    last = announcement;
+  });
+  return heard;
+}
+
+describe("the Projector screen", () => {
+  it("is loading until it has caught up, then shows the Join invitation with the first Workshop", async () => {
+    const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
+    server.handle("WatchMasterclass", () => ({ participants: 6 }));
+    const store = projectorScreen(server, 4);
+    expect(store.getSnapshot()).toEqual({
+      stage: { kind: "loading" },
+      connection: "connecting",
+      refresh: null,
+      serverNow: expect.any(Function),
+      announcement: "",
+    });
+
+    await settle();
+
+    expect(store.getSnapshot()).toEqual({
+      stage: { kind: "beforeFirstSession", participants: 6, nextWorkshop: UNIT_TESTS },
+      connection: "live",
+      refresh: null,
+      serverNow: expect.any(Function),
+      announcement: "Join now. First up: 01 Unit tests",
+    });
+    expect(server.calls.map((call) => call.method)).toEqual(["WatchMasterclass", "GetCurrentState"]);
+  });
+
+  it("has no commands", () => {
+    const store = projectorScreen(serverWith());
+    expect(Object.keys(store).toSorted()).toEqual(["getSnapshot", "start", "subscribe"]);
+  });
+
+  it("follows a Question, its Question Reveal and the Session's end, with the Next Workshop from SessionEnded", async () => {
+    const q = question(1, 1);
+    const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
+    const store = projectorScreen(server, 5);
+    await settle();
+
+    server.broadcast("QuestionStarted", q);
+    server.broadcast("AnswerCountUpdated", count(q, 3));
+    expect(store.getSnapshot().stage).toEqual({ kind: "question", question: q, answered: 3, of: 5, participants: 5 });
+
+    server.broadcast("QuestionRevealed", revealed(q));
+    expect(store.getSnapshot().stage).toEqual({ kind: "revealed", revealed: revealed(q), leaderboard: null, participants: 5 });
+    server.broadcast("LeaderboardUpdated", leaderboard(1));
+    expect(store.getSnapshot().stage).toMatchObject({ kind: "revealed", leaderboard: leaderboard(1) });
+
+    server.broadcast("SessionEnded", ended(1, TEST_DOUBLES));
+    server.broadcast("LeaderboardUpdated", leaderboard(1, true));
+    expect(store.getSnapshot().stage).toEqual({
+      kind: "betweenSessions",
+      leaderboard: leaderboard(1, true),
+      nextWorkshop: TEST_DOUBLES,
+      participants: 5,
+    });
+  });
+
+  it("has no Next Workshop after the last Workshop's Session", async () => {
+    const server = serverWith(state({ step: "Ended", ended: ended(2, null), leaderboard: leaderboard(2, true), nextWorkshop: null }));
+    const store = projectorScreen(server);
+    await settle();
+
+    expect(store.getSnapshot().stage).toEqual({ kind: "betweenSessions", leaderboard: leaderboard(2, true), nextWorkshop: null, participants: 0 });
+    expect(store.getSnapshot().announcement).toBe("Session over.");
+  });
+
+  it("renders the page again only once the Masterclass closes, not for each Session", async () => {
+    const server = serverWith();
+    const store = projectorScreen(server);
+    await settle();
+    const asked = refreshes(store);
+
+    server.broadcast("QuestionStarted", question(1, 1));
+    server.broadcast("QuestionRevealed", revealed(question(1, 1)));
+    server.broadcast("SessionEnded", ended(1, TEST_DOUBLES));
+    server.broadcast("QuestionStarted", question(2, 1));
+    expect(asked).toEqual([]);
+
+    server.broadcast("MasterclassClosed", { masterclassId: MASTERCLASS });
+    expect(asked).toEqual(["closed"]);
+  });
+
+  it("renders the page again when it finds the Masterclass closed while it was away", async () => {
+    const server = serverWith();
+    const store = projectorScreen(server);
+    await settle();
+    const asked = refreshes(store);
+
+    server.drop();
+    server.handle("GetCurrentState", () => state({ masterclassStatus: "Closed", step: "Ended", ended: ended(1, null) }));
+    server.reconnect();
+    await settle();
+
+    expect(asked).toEqual(["closed"]);
+  });
+
+  it("catches up on what it missed after a reconnect", async () => {
+    const q = question(1, 2);
+    const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
+    const store = projectorScreen(server);
+    await settle();
+
+    server.drop();
+    expect(store.getSnapshot().connection).toBe("reconnecting");
+    server.handle("GetCurrentState", () => state({ step: "Revealed", revealed: revealed(q), leaderboard: leaderboard(1), nextWorkshop: TEST_DOUBLES }));
+    server.reconnect();
+    await settle();
+
+    expect(store.getSnapshot()).toMatchObject({
+      stage: { kind: "revealed", revealed: revealed(q), leaderboard: leaderboard(1) },
+      connection: "live",
+    });
+  });
+
+  it("is never lost: once closed it reads as reconnecting and starts again every 5 s, however long, until it catches up", async () => {
+    vi.useFakeTimers();
+    const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
+    const store = projectorScreen(server);
+    await vi.advanceTimersByTimeAsync(0);
+    const seen = new Set<string>();
+    store.subscribe(() => seen.add(store.getSnapshot().connection));
+
+    server.close();
+    server.failStarts(60);
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(store.getSnapshot().connection).toBe("reconnecting");
+
+    server.handle("GetCurrentState", () => state({ step: "Ended", ended: ended(1, TEST_DOUBLES), leaderboard: leaderboard(1, true) }));
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(store.getSnapshot()).toMatchObject({ stage: { kind: "betweenSessions", nextWorkshop: TEST_DOUBLES }, connection: "live" });
+    expect([...seen].toSorted()).toEqual(["live", "reconnecting"]);
+  });
+
+  it("announces each change of state once, never a count", async () => {
+    const q = question(1, 3);
+    const server = serverWith(state({ nextWorkshop: UNIT_TESTS }));
+    const store = projectorScreen(server);
+    const heard = announcements(store);
+    await settle();
+
+    server.broadcast("ParticipantCountUpdated", { masterclassId: MASTERCLASS, participants: 3 });
+    server.broadcast("QuestionStarted", q);
+    server.broadcast("AnswerCountUpdated", count(q, 1));
+    server.broadcast("AnswerCountUpdated", count(q, 2));
+    server.broadcast("QuestionRevealed", revealed(q, 2));
+    server.broadcast("LeaderboardUpdated", leaderboard(1));
+    server.broadcast("SessionEnded", ended(1, TEST_DOUBLES));
+    server.broadcast("LeaderboardUpdated", leaderboard(1, true));
+
+    expect(heard).toEqual([
+      "Join now. First up: 01 Unit tests",
+      "Question 3 of 3",
+      "Correct: B, Assert, act, arrange",
+      "Session over. Next Workshop: 02 Test doubles",
+    ]);
   });
 });

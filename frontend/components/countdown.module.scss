@@ -18,7 +18,27 @@
   @include on-projector {
     min-width: 1.6em;
     height: 1.6em;
-    font-size: $projector-size-countdown;
+    font-size: u(6, $text: true);
+  }
+}
+
+// With a time limit, the Ring is the ring: no border of its own, and as big as the Ring.
+.ringed {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  @include on-projector {
+    min-width: 0;
+    height: auto;
+    font-size: u(8, $text: true);
+  }
+
+  // A 2.75rem Ring (2.3em) on the console.
+  @include on-console {
+    font-size: 1.1875rem;
   }
 }
 

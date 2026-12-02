@@ -7,6 +7,8 @@ import type { Difficulty, DifficultyCounts } from "@/lib/domain";
 export type QuestionStarted = {
   masterclassId: number;
   sessionId: number;
+  /** The Session's Workshop, by number and title. */
+  workshopNumber: number;
   workshopTitle: string;
   questionId: number;
   number: number;
@@ -31,6 +33,8 @@ export type AnswerCount = {
 export type QuestionRevealed = {
   masterclassId: number;
   sessionId: number;
+  /** The Session's Workshop, by number and title. */
+  workshopNumber: number;
   workshopTitle: string;
   questionId: number;
   number: number;
@@ -42,6 +46,8 @@ export type QuestionRevealed = {
   answered: number;
   timedOut: number;
   revealedAt: string;
+  /** When the reveal pause ends (the pause is configuration): then the next Question starts, or the Session ends. */
+  pauseEndsAt: string;
   /** No Question follows: the Session ends after the reveal pause. */
   lastQuestion: boolean;
 };
@@ -49,8 +55,14 @@ export type QuestionRevealed = {
 /** Where a running or revealed Question sits, for its meta chips or meta row: Workshop, n of N, Difficulty. */
 export type QuestionPlace = Pick<QuestionStarted, "workshopTitle" | "number" | "questionCount" | "difficulty">;
 
-/** The Session is over (after the pause following its last reveal). */
-export type SessionEnded = { masterclassId: number; sessionId: number; endedAt: string };
+/** The Next Workshop: the only one whose Session can start. */
+export type NextWorkshop = { id: number; number: number; title: string };
+
+/**
+ * The Session is over (after the pause following its last reveal), with the Next Workshop after it (null
+ * once every Workshop has had its Session).
+ */
+export type SessionEnded = { masterclassId: number; sessionId: number; endedAt: string; nextWorkshop: NextWorkshop | null };
 
 /** One Participant on a leaderboard. Equal points share a rank (1, 1, 3). */
 export type LeaderboardEntry = {
@@ -67,6 +79,7 @@ export type LeaderboardEntry = {
 export type SessionLeaderboard = {
   masterclassId: number;
   sessionId: number;
+  workshopNumber: number;
   workshopTitle: string;
   ended: boolean;
   entries: LeaderboardEntry[];
@@ -132,14 +145,68 @@ export type PhoneScreen =
       score: Score | null;
     };
 
-/** What the projector shows, each with the number of Participants who joined. */
-export type ProjectorScreen =
-  /** Between Sessions; after one (`sessionOver`) with its final leaderboard. */
-  | { kind: "betweenSessions"; participants: number; sessionOver: boolean; leaderboard: SessionLeaderboard | null }
+/**
+ * What the Projector screen shows while the Masterclass is Open, each with the number of Participants who
+ * joined (but `loading`, until the first connect has caught up). Draft and Closed are the page's, not the store's.
+ */
+export type ProjectorStage =
+  /** No Session has started: the Join invitation, with the Workshop that comes first. */
+  | { kind: "beforeFirstSession"; participants: number; nextWorkshop: NextWorkshop | null }
   /** A running Question: how many `answered` of the `of` who can (null: not known yet). */
   | { kind: "question"; question: QuestionStarted; answered: number; of: number | null; participants: number }
-  /** A Question Reveal and the Session leaderboard after it. */
-  | { kind: "revealed"; revealed: QuestionRevealed; leaderboard: SessionLeaderboard | null; participants: number };
+  /** A Question Reveal and the Session leaderboard after it (null until it arrives). */
+  | { kind: "revealed"; revealed: QuestionRevealed; leaderboard: SessionLeaderboard | null; participants: number }
+  /** A Session has ended: its final leaderboard and the Next Workshop (null: none left). */
+  | { kind: "betweenSessions"; leaderboard: SessionLeaderboard | null; nextWorkshop: NextWorkshop | null; participants: number }
+  | { kind: "loading" };
+
+/** The link to live updates of a Host screen (the Host control screen, the Projector screen): it retries forever, so it is never `lost`. */
+export type HostScreenConnection = Exclude<Connection, "lost">;
+
+/**
+ * What the Projector screen renders: its stage, its link to live updates, when to render the page again
+ * (only once the Masterclass is closed), the server's clock, and `announcement`, the one line a screen
+ * reader hears, which changes once per change of state (never with a count or the countdown).
+ */
+export type ProjectorScreenView = {
+  stage: ProjectorStage;
+  connection: HostScreenConnection;
+  refresh: "closed" | null;
+  serverNow: () => number;
+  announcement: string;
+};
+
+/**
+ * Where the Session stands on the Host control screen: `loading` until the first connect has caught up; between
+ * Sessions (`sessionOver` once one has ended); a running Question with how many `answered` of the `of` who can
+ * (null: not known yet); or its Question Reveal while the reveal pause runs.
+ */
+export type HostControlStage =
+  | { kind: "loading" }
+  | { kind: "betweenSessions"; sessionOver: boolean }
+  | { kind: "question"; question: QuestionStarted; answered: number; of: number | null }
+  | { kind: "revealed"; revealed: QuestionRevealed };
+
+/**
+ * What is late on the server's clock: the running Question's Question Reveal (`reveal`, 5 s after its
+ * deadline), or the next Question or the Session's end (`next`, 5 s after the reveal pause should have ended).
+ */
+export type Late = "reveal" | "next";
+
+/**
+ * What the Host control screen renders: where the Session stands, the number of Participants who joined, its
+ * link to live updates (never lost: it retries forever), what is `late` (null: nothing; only ever while live),
+ * when to render the page again (each time a Session starts or ends, so the run sheet and the Next Workshop
+ * follow, and once the Masterclass is closed) and the server's clock to count down on.
+ */
+export type HostControlView = {
+  stage: HostControlStage;
+  participants: number;
+  connection: HostScreenConnection;
+  late: Late | null;
+  refresh: string | null;
+  serverNow: () => number;
+};
 
 /**
  * What a live screen shows: the role's screen, its link to live updates, when to render the page again
@@ -150,7 +217,7 @@ export type LiveView<Screen> = {
   connection: Connection;
   /**
    * Render the page again (router.refresh()) each time this turns to a new value other than null: once the
-   * Masterclass is closed, and on the projector also once per Session started (the Next Workshop moves on).
+   * Masterclass is closed.
    */
   refresh: string | null;
   /**
@@ -161,7 +228,6 @@ export type LiveView<Screen> = {
   serverNow: () => number;
 };
 
-export type ProjectorView = LiveView<ProjectorScreen>;
 export type PhoneView = LiveView<PhoneScreen>;
 
 /**
@@ -171,10 +237,16 @@ export type PhoneView = LiveView<PhoneScreen>;
  */
 export type RecapView = { followUp: "play" | "refresh" | null };
 
-export type ProjectorCommands = {
-  /** Starts a Workshop's Session. Resolves to every reason it was refused (empty: it started). */
+export type HostControlCommands = {
+  /**
+   * Starts a Workshop's Session. Resolves to every reason it was refused (empty: it started); refused without
+   * asking the server while not live.
+   */
   startSession: (workshopId: number, mix: DifficultyCounts) => Promise<string[]>;
-  /** The backend timer follows the running Session again (restart recovery). Rejects if it failed. */
+  /**
+   * The backend timer follows the running Session again (restart recovery; safe at any time). Rejects if it
+   * failed, and without asking the server while not live.
+   */
   resume: () => Promise<void>;
 };
 
