@@ -12,7 +12,7 @@ import { previewCourse, previewMasterclass } from "@/lib/import-preview";
 import { requireHost } from "@/lib/host-session";
 import { listMasterclasses } from "@/lib/masterclasses";
 import { CoursesHeader } from "./courses-header";
-import { ImportCourse } from "./import-course";
+import { ImportCourse, ImportCourseButton } from "./import-course";
 import styles from "./courses.module.scss";
 
 export const metadata: Metadata = { title: "Courses · Masterclass Quiz", robots: { index: false, follow: false } };
@@ -38,18 +38,19 @@ async function Courses() {
   await requireHost();
   const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
   const perCourse = masterclassesPerCourse(masterclasses);
-  const importCourse = <ImportCourse courses={courses.map(previewCourse)} masterclasses={masterclasses.map(previewMasterclass)} />;
   return (
-    <Stack gap="lg">
-      <CoursesHeader actions={courses.length > 0 ? importCourse : undefined} />
-      {courses.length === 0 ? (
-        <EmptyState title="No Courses yet" icon="book" action={importCourse}>
-          An Import file holds one Course: its Workshops, Lessons and Questions.
-        </EmptyState>
-      ) : (
-        <CourseTable courses={courses} masterclasses={perCourse} />
-      )}
-    </Stack>
+    <ImportCourse courses={courses.map(previewCourse)} masterclasses={masterclasses.map(previewMasterclass)}>
+      <Stack gap="lg">
+        <CoursesHeader actions={courses.length > 0 ? <ImportCourseButton /> : undefined} />
+        {courses.length === 0 ? (
+          <EmptyState title="No Courses yet" icon="book" action={<ImportCourseButton />}>
+            An Import file holds one Course: its Workshops, Lessons and Questions.
+          </EmptyState>
+        ) : (
+          <CourseTable courses={courses} masterclasses={perCourse} />
+        )}
+      </Stack>
+    </ImportCourse>
   );
 }
 

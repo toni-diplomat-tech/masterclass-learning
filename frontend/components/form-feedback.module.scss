@@ -5,6 +5,19 @@
   padding: 0;
 }
 
+// The lead line with "Copy all" beside it, or under it when there is no room.
+.leadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-2 $space-3;
+
+  .lead {
+    flex: 1 1 12rem;
+  }
+}
+
 .lead {
   font-weight: $font-weight-semibold;
 }

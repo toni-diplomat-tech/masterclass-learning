@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { createContext, use, useState, useTransition, type ReactNode } from "react";
 import { Button, buttonClass } from "@/components/button";
 import { Drawer } from "@/components/drawer";
 import { FileField } from "@/components/file-field";
@@ -25,8 +25,23 @@ import styles from "./import-course.module.scss";
 /** The chosen file and its text: undefined while the browser reads it, null when it could not. */
 type Chosen = { file: File; text: string | null | undefined };
 
+// Opens the drawer (`setOpen`); the page's Import Course buttons reach it through context.
+const OpenImport = createContext<((open: true) => void) | null>(null);
+
+/** Import Course: the filled button that opens the drawer of the `ImportCourse` around it. */
+export function ImportCourseButton() {
+  const open = use(OpenImport);
+  return (
+    <Button icon="upload" onClick={() => open?.(true)}>
+      Import Course
+    </Button>
+  );
+}
+
 /**
- * Import Course: the button and its drawer. Choose a file (refused in the browser when it is not .json or over
+ * Import Course: the drawer, opened by any `ImportCourseButton` in `children`. It stays put while the page
+ * renders again, so the result stays on screen when the button moves (the empty state's goes to the header
+ * once the first Course is in). Choose a file (refused in the browser when it is not .json or over
  * 5 MB), see what it will do, send it, and see what it did. The file lives here, in state: a refusal lets it go
  * (it has to be fixed on disk), a failure keeps it for another try. `openedFrom` is the Course whose page holds
  * the button.
@@ -35,10 +50,12 @@ export function ImportCourse({
   courses,
   masterclasses,
   openedFrom,
+  children,
 }: {
   courses: PreviewCourse[];
   masterclasses: PreviewMasterclass[];
   openedFrom?: { id: number; title: string };
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
@@ -113,10 +130,8 @@ export function ImportCourse({
   );
 
   return (
-    <>
-      <Button icon="upload" onClick={() => setOpen(true)}>
-        Import Course
-      </Button>
+    <OpenImport value={setOpen}>
+      {children}
       <Drawer open={open} onClose={close} title="Import Course" busy={pending} footer={footer}>
         <div className={styles.flow}>
           {done ? (
@@ -144,7 +159,7 @@ export function ImportCourse({
           )}
         </div>
       </Drawer>
-    </>
+    </OpenImport>
   );
 }
 

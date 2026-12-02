@@ -19,14 +19,15 @@ export function FormFeedback<Outcome>({
 }: FeedbackOptions<Outcome> & { state: ActionState<Outcome>; testIds?: Partial<Record<FeedbackNotice["kind"], string>> }) {
   return feedbackNotices(state, options).map((notice) =>
     notice.kind === "refused" ? (
-      <Notice
-        key={notice.kind}
-        tone={notice.tone}
-        role={notice.role}
-        data-testid={testIds?.[notice.kind]}
-        action={notice.copyAll && <CopyAll {...notice.copyAll} />}
-      >
-        {notice.lead && <p className={styles.lead}>{notice.lead}</p>}
+      <Notice key={notice.kind} tone={notice.tone} role={notice.role} data-testid={testIds?.[notice.kind]}>
+        {notice.copyAll ? (
+          <div className={styles.leadRow}>
+            {notice.lead && <p className={styles.lead}>{notice.lead}</p>}
+            <CopyAll {...notice.copyAll} />
+          </div>
+        ) : (
+          notice.lead && <p className={styles.lead}>{notice.lead}</p>
+        )}
         {notice.numbered ? (
           <ol className={styles.numbered}>
             {notice.problems.map((problem, index) => (

@@ -15,7 +15,7 @@ import { workshopLabel } from "@/lib/format";
 import { requireHost } from "@/lib/host-session";
 import { previewCourse, previewMasterclass } from "@/lib/import-preview";
 import { listMasterclasses } from "@/lib/masterclasses";
-import { ImportCourse } from "../import-course";
+import { ImportCourse, ImportCourseButton } from "../import-course";
 import { WorkshopList } from "./workshop-list";
 import styles from "./course-page.module.scss";
 
@@ -43,36 +43,32 @@ async function CourseContent({ params }: { params: Promise<{ id: string }> }) {
   const max = sharedMeterMax(course);
 
   return (
-    <Stack gap="lg">
-      <PageHeader
-        breadcrumbs={[{ href: "/host/courses", label: "Courses" }]}
-        title={course.title}
-        actions={
-          <ImportCourse
-            courses={courses.map(previewCourse)}
-            masterclasses={masterclasses.map(previewMasterclass)}
-            openedFrom={{ id: course.id, title: course.title }}
-          />
-        }
-      />
-      <StatTiles columns={3} label="Figures">
-        <StatTile label="Workshops" value={totals.workshops} />
-        <StatTile label="Lessons" value={totals.lessons} />
-        <StatTile label="Questions" value={totals.questions} />
-      </StatTiles>
-      {warning && <Notice tone="warning">{warning}</Notice>}
-      {course.workshops.length === 0 ? (
-        <EmptyState title="This Course has no Workshops" icon="book">
-          Import the Course again with its Workshops.
-        </EmptyState>
-      ) : (
-        <WorkshopList>
-          {course.workshops.map((workshop) => (
-            <Workshop key={workshop.id} workshop={workshop} max={max} />
-          ))}
-        </WorkshopList>
-      )}
-    </Stack>
+    <ImportCourse
+      courses={courses.map(previewCourse)}
+      masterclasses={masterclasses.map(previewMasterclass)}
+      openedFrom={{ id: course.id, title: course.title }}
+    >
+      <Stack gap="lg">
+        <PageHeader breadcrumbs={[{ href: "/host/courses", label: "Courses" }]} title={course.title} actions={<ImportCourseButton />} />
+        <StatTiles columns={3} label="Figures">
+          <StatTile label="Workshops" value={totals.workshops} />
+          <StatTile label="Lessons" value={totals.lessons} />
+          <StatTile label="Questions" value={totals.questions} />
+        </StatTiles>
+        {warning && <Notice tone="warning">{warning}</Notice>}
+        {course.workshops.length === 0 ? (
+          <EmptyState title="This Course has no Workshops" icon="book">
+            Import the Course again with its Workshops.
+          </EmptyState>
+        ) : (
+          <WorkshopList>
+            {course.workshops.map((workshop) => (
+              <Workshop key={workshop.id} workshop={workshop} max={max} />
+            ))}
+          </WorkshopList>
+        )}
+      </Stack>
+    </ImportCourse>
   );
 }
 
