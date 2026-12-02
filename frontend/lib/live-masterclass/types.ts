@@ -120,8 +120,17 @@ export type PhoneScreen =
    * Answer stands (`locked` once the server has one that counts).
    */
   | { kind: "question"; question: QuestionStarted; chosen: number | null; canAnswer: boolean; answerStatus: { text: string; locked: boolean } | null }
-  /** A Question Reveal with this phone's result (`note`: no outcome of its own) and score. */
-  | { kind: "revealed"; revealed: QuestionRevealed; result: { text: string; tone: "correct" | "wrong" | "note" }; score: Score | null };
+  /**
+   * A Question Reveal with the option this phone `chosen` (null: no Answer with an outcome), its result
+   * (`note`: no outcome of its own) and score.
+   */
+  | {
+      kind: "revealed";
+      revealed: QuestionRevealed;
+      chosen: number | null;
+      result: { text: string; tone: "correct" | "wrong" | "note" };
+      score: Score | null;
+    };
 
 /** What the projector shows, each with the number of Participants who joined. */
 export type ProjectorScreen =

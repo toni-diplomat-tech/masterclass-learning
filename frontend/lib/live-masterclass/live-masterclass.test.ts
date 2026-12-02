@@ -448,7 +448,7 @@ describe("reconnecting", () => {
     await settle();
 
     // The server's outcome counts, even where the reveal alone would say otherwise.
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", result: { text: "Incorrect", tone: "wrong" } });
+    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", chosen: 2, result: { text: "Incorrect", tone: "wrong" } });
   });
 
   it("restores a Question the Participant joined too late to answer", async () => {
@@ -507,6 +507,7 @@ describe("the phone's screen", () => {
     expect(store.getSnapshot().screen).toEqual({
       kind: "revealed",
       revealed: revealed(q, 1),
+      chosen: 1,
       result: { text: "Correct", tone: "correct" },
       score: { points: 30, questionPoints: 10, rank: 2, of: 2, final: false },
     });
@@ -529,16 +530,17 @@ describe("the phone's screen", () => {
   });
 
   it.each([
-    ["Accepted", 1, { text: "Correct", tone: "correct" }],
-    ["Accepted", 2, { text: "Incorrect", tone: "wrong" }],
-    ["TooLate", 1, { text: "Timed out", tone: "wrong" }],
-    ["AlreadyAnswered", 1, { text: "Your earlier Answer counts.", tone: "note" }],
-  ] as const)("reveals the outcome of an Answer that was %s (option %i)", async (result, option, shown) => {
+    ["Accepted", 1, { text: "Correct", tone: "correct" }, 1],
+    ["Accepted", 2, { text: "Incorrect", tone: "wrong" }, 2],
+    ["TooLate", 1, { text: "Timed out", tone: "wrong" }, null],
+    // The tap isn't necessarily the earlier Answer that counts, so no option is marked as chosen.
+    ["AlreadyAnswered", 1, { text: "Your earlier Answer counts.", tone: "note" }, null],
+  ] as const)("reveals the outcome of an Answer that was %s (option %i)", async (result, option, shown, chosen) => {
     const { q, server, store } = await phoneThatAnswered(result, option);
 
     server.broadcast("QuestionRevealed", revealed(q, 1));
 
-    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", result: shown });
+    expect(store.getSnapshot().screen).toMatchObject({ kind: "revealed", chosen, result: shown });
   });
 
   it("reveals Timed out without an Answer, and a note for joining during the Question", async () => {
