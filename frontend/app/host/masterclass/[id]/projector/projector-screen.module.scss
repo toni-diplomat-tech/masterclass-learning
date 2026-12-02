@@ -1,6 +1,7 @@
 // The Projector screen: one stage that never moves and a side column that changes with the moment. Every
-// size is a multiple of the projector surface's unit (`u()`), so any landscape window shows the same picture,
-// scaled, from a small window to 4K, and nothing scrolls.
+// size is a multiple of the projector surface's unit (`u()`), so any window of the same shape shows the same
+// picture, scaled, from a small window to 4K, and nothing scrolls. A portrait window puts the side column
+// under the stage.
 @use "design" as *;
 
 // Exactly one viewport, like PhoneShell; the bottom padding is the connection pill's own strip.
@@ -30,20 +31,37 @@
   gap: u(2);
 }
 
+// One line in a landscape window, so the header keeps its height whatever the names: the Masterclass name
+// (or the Workshop) and the Course give way with "…"; "Question 3 of 8" and the Difficulty do not.
 .place {
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 u(1.6);
   color: var(--color-text-muted);
   font-size: u(1.7, $text: true);
 
-  b {
+  b,
+  span {
+    flex: none;
     max-width: 100%;
-    color: var(--color-text);
 
     @include truncate;
+  }
+
+  b,
+  .course {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  b {
+    color: var(--color-text);
+  }
+
+  // Narrow: the Course (or the Question's place) on a line of its own.
+  @include portrait {
+    flex-wrap: wrap;
   }
 }
 
@@ -72,6 +90,13 @@
 
     @include mono;
   }
+
+  // Narrow: the address over the code.
+  @include portrait {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
 }
 
 // ---- The stage and the side column ----
@@ -82,6 +107,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) u(29);
   gap: u(3);
+
+  // The side column goes under the stage at a fixed height, so the stage does not move there either.
+  @include portrait {
+    grid-template: minmax(0, 1fr) u(23.5) / minmax(0, 1fr);
+    gap: u(2);
+  }
 }
 
 .full {
@@ -102,16 +133,41 @@
   h2 {
     font-size: u(1.9, $text: true);
   }
+
+  // Under the stage only the top 3 fit.
+  @include portrait {
+    ol > li:nth-child(n + 4) {
+      display: none;
+    }
+  }
 }
 
 .clock {
   align-items: center;
   gap: u(3);
+
+  @include portrait {
+    flex-direction: row;
+    justify-content: center;
+    gap: u(5);
+
+    // The countdown keeps its size; the answered count takes the rest.
+    > :first-child {
+      flex: none;
+    }
+
+    > :last-child {
+      flex: 1;
+      min-width: 0;
+    }
+  }
 }
 
 .sideSub {
   margin-top: u(-1);
   color: var(--color-text-muted);
+
+  @include truncate;
 }
 
 .outcome {
@@ -121,7 +177,11 @@
 
 // ---- The Question: the same box running and revealed, so nothing moves at its Question Reveal ----
 
+// `data-fit` is its fit step (fit.ts, measured by useFitStep): the scale `--fit` of the Question and its
+// options; from step 4 the gap tightens too, and steps 5 to 7 also cut each text to 3, 2 or 1 lines (`cut-to-fit`).
 .question {
+  --fit: 1;
+
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -129,12 +189,35 @@
   flex-direction: column;
   justify-content: safe center;
   gap: u(2.4);
+
+  &[data-fit="1"] {
+    --fit: 0.88;
+  }
+
+  &[data-fit="2"] {
+    --fit: 0.77;
+  }
+
+  &[data-fit="3"] {
+    --fit: 0.67;
+  }
+
+  &[data-fit="4"],
+  &[data-fit="5"],
+  &[data-fit="6"],
+  &[data-fit="7"] {
+    --fit: 0.58;
+
+    gap: u(1.4);
+  }
 }
 
 .questionText {
   flex: none;
-  font-size: u(3.8, $text: true);
+  font-size: u(3.8, $text: true, $fit: true);
   overflow-wrap: anywhere;
+
+  @include cut-to-fit;
 }
 
 .answered {
@@ -170,6 +253,22 @@
   align-items: center;
   justify-content: center;
   gap: u(5);
+
+  // Narrow: the words over the QR code, which takes the height left over.
+  @include portrait {
+    flex-direction: column;
+    justify-content: safe center;
+    gap: u(3);
+    text-align: center;
+
+    .inviteText {
+      align-self: stretch;
+    }
+
+    .joinCode {
+      font-size: u(9, $text: true);
+    }
+  }
 }
 
 .inviteText {
@@ -190,9 +289,13 @@
   }
 }
 
-// A Workshop label ("02 Test doubles") wraps as a whole, never after its number.
+// A Workshop label ("02 Test doubles") wraps as a whole, never after its number; a long one is cut with "…".
 .next b {
-  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+
+  @include truncate;
 }
 
 .joined b {
@@ -246,6 +349,26 @@
   }
 }
 
+// The QR code's place: nothing of its own in a landscape window (the QR code sizes against the invitation).
+// Under the words in a portrait window, the room they leave, in which the QR code is the largest square that
+// fits, at most its landscape size.
+.qrPlace {
+  display: contents;
+
+  @include portrait {
+    flex: 1 1 0;
+    min-height: 0;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    container-type: size;
+
+    .qr {
+      width: min(#{u(36)}, 100cqw, 100cqh);
+    }
+  }
+}
+
 // ---- Leaderboards ----
 
 .board {
@@ -266,6 +389,12 @@
   grid-template-columns: 1.15fr 1fr;
   align-items: start;
   gap: u(3);
+
+  // Narrow: the big rows over the rest.
+  @include portrait {
+    grid-template-columns: minmax(0, 1fr);
+    gap: u(0.8);
+  }
 }
 
 .more {
