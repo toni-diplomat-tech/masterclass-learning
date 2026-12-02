@@ -68,6 +68,126 @@
   gap: $space-2;
 }
 
+// With tabs: the actions under the title, then the tabs on a hairline; from `lg` the actions at the right
+// end of the tabs' row.
+.withTabs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "crumbs"
+    "heading"
+    "actions"
+    "tabs";
+  gap: $space-3;
+  border-bottom: 1px solid var(--color-border);
+
+  @include up(lg) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "crumbs crumbs"
+      "heading heading"
+      "tabs actions";
+    align-items: center;
+    column-gap: $space-4;
+  }
+
+  .breadcrumbs {
+    grid-area: crumbs;
+  }
+
+  .heading {
+    grid-area: heading;
+  }
+
+  .actions {
+    grid-area: actions;
+
+    @include up(lg) {
+      justify-content: flex-end;
+      padding-bottom: $space-2;
+    }
+  }
+
+  .tabs {
+    grid-area: tabs;
+    align-self: end;
+    // The current tab's underline sits on the header's bottom edge.
+    margin-bottom: -1px;
+  }
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    min-width: 0;
+  }
+
+  a {
+    color: var(--color-text-muted);
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  [aria-current="page"] {
+    color: var(--color-text);
+
+    @include truncate;
+  }
+}
+
+.crumbSeparator {
+  flex: none;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-3;
+
+  h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.description {
+  color: var(--color-text-muted);
+}
+
+// The page's buttons; a form inside (Open Masterclass) lays out its feedback under them.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.tabs {
+  min-width: 0;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

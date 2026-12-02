@@ -96,11 +96,12 @@ public sealed partial class QuizEngine
         public DateTime? OpenedAt { get; init; }
         public DateTime? ClosedAt { get; init; }
         public int? NextWorkshopId { get; init; }
+        public int? RunningWorkshopId { get; init; }
 
         public MasterclassOverview ToOverview(IReadOnlyList<int> workshopIdsWithSession) => new(
             Id, Name, CourseId, CourseTitle, (MasterclassStatus)Status, JoinCode, Participants,
             Utc(CreatedAt), OpenedAt is { } opened ? Utc(opened) : null, ClosedAt is { } closed ? Utc(closed) : null,
-            NextWorkshopId, workshopIdsWithSession);
+            NextWorkshopId, workshopIdsWithSession, RunningWorkshopId);
     }
 
     private sealed record MasterclassWorkshopRow(int MasterclassId, int WorkshopId);
