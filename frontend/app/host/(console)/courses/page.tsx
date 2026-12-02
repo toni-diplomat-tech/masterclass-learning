@@ -1,19 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
-import { DataTable, type Column } from "@/components/data-table";
-import { PageHeader, Stack } from "@/components/page";
+import { Icon } from "@/components/icon";
+import { Stack } from "@/components/page";
+import { Skeleton } from "@/components/skeleton";
 import { EmptyState } from "@/components/text";
-import { listCourses, type CourseOverview, type WorkshopOverview } from "@/lib/courses";
-import { workshopLabel } from "@/lib/format";
+import { courseTotals, masterclassesPerCourse, noQuestionsSummary, workshopsWithoutQuestions } from "@/lib/course-figures";
+import { listCourses, type CourseOverview } from "@/lib/courses";
 import { requireHost } from "@/lib/host-session";
-import styles from "@/app/host/host.module.scss";
+import { listMasterclasses } from "@/lib/masterclasses";
 import { ImportForm } from "@/app/host/import-form";
+import { CoursesHeader } from "./courses-header";
+import styles from "./courses.module.scss";
 
+export const metadata: Metadata = { title: "Courses · Masterclass Quiz", robots: { index: false, follow: false } };
+
+// The Courses list: a dense table from `lg`, a strip per Course below it. Today's import form stays under the
+// list until the import drawer replaces it.
 export default function CoursesPage() {
   return (
     <Stack gap="lg">
-      <PageHeader title="Courses" />
-      <Suspense fallback={<EmptyState>Checking your session…</EmptyState>}>
+      <CoursesHeader />
+      <Suspense fallback={<Skeleton kind="table" count={4} />}>
         <Courses />
       </Suspense>
     </Stack>
@@ -22,38 +31,85 @@ export default function CoursesPage() {
 
 async function Courses() {
   await requireHost();
-  const courses = await listCourses();
+  const [courses, masterclasses] = await Promise.all([listCourses(), listMasterclasses()]);
+  const perCourse = masterclassesPerCourse(masterclasses);
   return (
-    <section className={styles.section}>
-      <Card>
-        <ImportForm />
-      </Card>
+    <>
       {courses.length === 0 ? (
-        <EmptyState>No Courses yet. Import one above.</EmptyState>
+        <EmptyState title="No Courses yet" icon="book">
+          An Import file holds one Course: its Workshops, Lessons and Questions. Import one below.
+        </EmptyState>
       ) : (
-        courses.map((course) => <Course key={course.id} course={course} />)
+        <CourseTable courses={courses} masterclasses={perCourse} />
       )}
-    </section>
+      <section aria-labelledby="import-course" className={styles.section}>
+        <h2 id="import-course">Import Course</h2>
+        <Card>
+          <ImportForm />
+        </Card>
+      </section>
+    </>
   );
 }
 
-const WORKSHOP_COLUMNS: Column<WorkshopOverview>[] = [
-  { header: "Workshop", rowHeader: true, cell: (workshop) => workshopLabel(workshop.number, workshop.title) },
-  { header: "Easy", kind: "number", cell: (workshop) => workshop.questions.easy },
-  { header: "Medium", kind: "number", cell: (workshop) => workshop.questions.medium },
-  { header: "Hard", kind: "number", cell: (workshop) => workshop.questions.hard },
-];
-
-function Course({ course }: { course: CourseOverview }) {
+function CourseTable({ courses, masterclasses }: { courses: CourseOverview[]; masterclasses: Map<number, number> }) {
   return (
-    <article data-testid="course" className={styles.section}>
-      <h2>{course.title}</h2>
-      <DataTable
-        rows={course.workshops}
-        rowKey={(workshop) => workshop.id}
-        empty="This Course has no Workshops."
-        columns={WORKSHOP_COLUMNS}
-      />
-    </article>
+    <Card padded={false} as="div" className={styles.card}>
+      <table className={styles.table}>
+        <caption className={styles.srOnly}>Courses</caption>
+        <thead>
+          <tr>
+            <th scope="col">Course</th>
+            <th scope="col">Workshops</th>
+            <th scope="col">Lessons</th>
+            <th scope="col">Questions</th>
+            <th scope="col">Easy</th>
+            <th scope="col">Medium</th>
+            <th scope="col">Hard</th>
+            <th scope="col">Masterclasses</th>
+          </tr>
+        </thead>
+        <tbody>
+          {courses.map((course) => (
+            <CourseRow key={course.id} course={course} masterclasses={masterclasses.get(course.id) ?? 0} />
+          ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+// The whole row opens the Course, through the one link in its row header (stretched over the row).
+function CourseRow({ course, masterclasses }: { course: CourseOverview; masterclasses: number }) {
+  const totals = courseTotals(course);
+  const empty = workshopsWithoutQuestions(course).length;
+  const figures: [string, number][] = [
+    ["Workshops", totals.workshops],
+    ["Lessons", totals.lessons],
+    ["Questions", totals.questions],
+    ["Easy", totals.difficulty.easy],
+    ["Medium", totals.difficulty.medium],
+    ["Hard", totals.difficulty.hard],
+    ["Masterclasses", masterclasses],
+  ];
+  return (
+    <tr data-testid="course" className={styles.row}>
+      <th scope="row" className={styles.course}>
+        <Link href={`/host/courses/${course.id}`} className={styles.rowLink}>
+          {course.title}
+        </Link>
+        {empty > 0 && (
+          <span className={styles.warning}>
+            <Icon name="alert" />
+            {noQuestionsSummary(empty)}
+          </span>
+        )}
+      </th>
+      {figures.map(([label, value]) => (
+        <td key={label} data-label={label} className={styles.figure}>
+          {value}
+        </td>
+      ))}
+    </tr>
   );
 }
