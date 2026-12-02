@@ -615,3 +615,13 @@
 .liveGrid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .belowLg { @include up(lg) { display: none; } }
 .fromLg { display: none; @include up(lg) { display: block; flex: 0 0 270px; } }
+
+// ---- For ../results: a rail from md to lg, as #85 decided ----
+
+.aShell[data-auto-rail="true"][data-sheet="false"] .aSide {
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    width: 57px;
+    padding-inline: 8px;
+    em, h4, .hideRail, .liveDot { display: none; }
+  }
+}

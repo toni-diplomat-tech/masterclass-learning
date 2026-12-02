@@ -83,13 +83,15 @@ function NextBar({ p, m }: { p: P; m: Masterclass }) {
 
 // Filled by ../host-control: what the Live tab shows, and its page actions.
 type LiveSlots = { live?: ReactNode; actions?: ReactNode };
+// Filled by ../results: the whole page inside the shell, with the sidebar as a rail from md to lg (#85).
+type PageSlot = { content?: ReactNode };
 
-export function VariantA({ p, runSheet = false, live, actions }: { p: P; runSheet?: boolean } & LiveSlots) {
+export function VariantA({ p, runSheet = false, live, actions, content }: { p: P; runSheet?: boolean } & LiveSlots & PageSlot) {
   const [rail, setRail] = useState(false);
   const [sheet, setSheet] = useState(false);
   const { open } = p;
   return (
-    <div className={s.aShell} data-rail={rail} data-sheet={sheet}>
+    <div className={s.aShell} data-rail={rail} data-sheet={sheet} data-auto-rail={Boolean(content)}>
       <header className={s.aPhoneBar}>
         <Btn kind="ghost" icon="menu" title="Menu" onClick={() => setSheet(true)} />
         <Brand p={p} />
@@ -130,9 +132,10 @@ export function VariantA({ p, runSheet = false, live, actions }: { p: P; runShee
         </footer>
       </aside>
       <main className={s.main}>
-        {p.current && <MasterclassA p={p} m={p.current} runSheet={runSheet} live={live} actions={actions} />}
-        {!p.current && p.page === "courses" && <Courses />}
-        {!p.current && p.page !== "courses" && <ListA p={p} />}
+        {content}
+        {!content && p.current && <MasterclassA p={p} m={p.current} runSheet={runSheet} live={live} actions={actions} />}
+        {!content && !p.current && p.page === "courses" && <Courses />}
+        {!content && !p.current && p.page !== "courses" && <ListA p={p} />}
       </main>
       {p.creating && (
         <>
