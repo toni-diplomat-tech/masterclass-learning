@@ -63,7 +63,10 @@ export type CurrentState = {
 
 /** Client → server calls, by name: their arguments and reply. */
 export type HubMethods = {
-  /** Host only: follow the Masterclass's broadcasts; the Masterclass now (null: none). */
+  /**
+   * Host only: follow the Masterclass's broadcasts; the Masterclass now (null: none). Call it before
+   * GetCurrentState: it marks the connection as a Host screen, which never makes the browser's Participant Connected.
+   */
   WatchMasterclass: { args: [masterclassId: number]; reply: { participants: number } | null };
   /** Everyone, on each connect and reconnect (SignalR doesn't replay missed messages): follow and say what to show now. */
   GetCurrentState: { args: [masterclassId: number]; reply: CurrentState | null };
