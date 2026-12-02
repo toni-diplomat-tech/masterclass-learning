@@ -34,6 +34,11 @@ $rising-rows: 20;
   @include on-projector {
     align-content: stretch;
     font-size: u(3, $text: true);
+
+    // A portrait window is narrow: big rows a little smaller, so a Nickname still fits beside its points.
+    @include portrait {
+      font-size: u(2.5, $text: true);
+    }
   }
 }
 
@@ -43,6 +48,11 @@ $rising-rows: 20;
     grid: repeat(5, auto) / auto-flow minmax(0, 1fr);
     column-gap: u(2);
     font-size: u(2.5, $text: true);
+
+    // A portrait window is too narrow for two columns of Nicknames: one column of ten.
+    @include portrait {
+      grid: auto-flow / minmax(0, 1fr);
+    }
   }
 }
 
