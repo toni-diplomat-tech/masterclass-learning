@@ -1,0 +1,311 @@
+// PROTOTYPE, throwaway (branch prototype/phone-question). Never merge to main.
+@use "design" as *;
+
+// The app-like shell: exactly one viewport tall, the page never scrolls; only .scroll does.
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  width: 100%;
+  max-width: $width-phone;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-2 $space-4;
+  padding-top: max(#{$space-2}, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--color-border);
+
+  @include frosted;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  font-weight: $font-weight-bold;
+
+  @include mono;
+}
+
+.prompt {
+  color: var(--color-primary-text);
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  background: var(--color-primary);
+
+  @include motion {
+    animation: blink 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.nickname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.pinned {
+  padding: $space-3 $space-4 $space-2;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-2 $space-4 max(#{$space-5}, env(safe-area-inset-bottom));
+}
+
+.questionText {
+  font-size: clamp(#{$font-size-lg}, 5.5vw, #{$font-size-xl});
+  font-weight: $font-weight-black;
+  text-align: center;
+}
+
+.footer {
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+// ---- Shared meta pieces
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.metaText,
+.metaTextRight {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.metaTextRight {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.workshop,
+.eyebrow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.workshop {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.eyebrow {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.subline {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.mono {
+  @include mono;
+}
+
+// ---- A: progress bar
+
+.metaA {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+}
+
+.segment,
+.segmentDone {
+  flex: 1;
+  height: 4px;
+  border-radius: $radius-pill;
+  background: var(--color-surface-3);
+}
+
+.segmentDone {
+  background: var(--color-primary);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.9em;
+}
+
+.bar,
+.barOn {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--color-border-strong);
+  opacity: 0.4;
+
+  &:nth-child(1) {
+    height: 40%;
+  }
+
+  &:nth-child(2) {
+    height: 70%;
+  }
+
+  &:nth-child(3) {
+    height: 100%;
+  }
+}
+
+.barOn {
+  background: var(--color-text);
+  opacity: 1;
+}
+
+// ---- B: big step counter
+
+.step {
+  display: flex;
+  align-items: baseline;
+  line-height: 1;
+  font-weight: $font-weight-black;
+
+  @include mono;
+}
+
+.stepNumber {
+  font-size: $font-size-3xl;
+}
+
+.stepOf {
+  color: var(--color-text-muted);
+  font-size: $font-size-lg;
+}
+
+.difficultyTag {
+  align-self: flex-start;
+  padding: 1px $space-2;
+  border-radius: $radius-pill;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+}
+
+.level1 {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+}
+
+.level2 {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+
+.level3 {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+// ---- C: tag row
+
+.tags {
+  display: inline-flex;
+  gap: $space-2;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  padding: 2px $space-2;
+  border: 1px solid var(--color-border-strong);
+  border-radius: $radius-pill;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.dot,
+.dotOn {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-strong);
+}
+
+.dotOn {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+// ---- The prototype switcher (not part of the design)
+
+.switcher {
+  position: fixed;
+  bottom: $space-3;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-1 $space-3;
+  border-radius: $radius-pill;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: $font-size-xs;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+
+  button {
+    padding: $space-1 $space-2;
+    border: 0;
+    border-radius: $radius-pill;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
