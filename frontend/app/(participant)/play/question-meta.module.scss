@@ -1,4 +1,5 @@
-// The phone's meta row above a Question: layout only (the progress bar and Difficulty tag are primitives).
+// The phone's meta row above a Question: layout, and the Session's Points sized like the countdown they replace
+// on reveal (the progress bar, Difficulty tag and countdown are primitives).
 @use "design" as *;
 
 .meta {
@@ -37,5 +38,21 @@
 }
 
 .step {
+  @include mono;
+}
+
+.points {
+  display: grid;
+  place-items: center;
+  min-width: $countdown-size;
+  height: $countdown-size;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  border: $countdown-ring solid var(--color-border-strong);
+  font-size: $font-size-lg;
+  font-weight: $font-weight-black;
+  line-height: 1;
+  white-space: nowrap;
+
   @include mono;
 }

@@ -1,6 +1,8 @@
 // A Question's countdown, in whole seconds on the server's clock. For display only (the live Masterclass
 // module locks the tiles); the server decides whether an Answer was in time.
 
+import { useEffect, useState } from "react";
+
 /** Counting down, in the last seconds (`hurry`), or at the deadline (`timeUp`, `seconds` 0). */
 export type CountdownPhase = "running" | "hurry" | "timeUp";
 
@@ -23,4 +25,20 @@ export function countdownState(deadlineMs: number, nowMs: number, hurrySeconds: 
 /** How long a Question's countdown hurries for: a third of its time limit, at most 5 seconds. */
 export function hurrySecondsFor(startedAtMs: number, deadlineMs: number): number {
   return Math.min(MAX_HURRY_SECONDS, (deadlineMs - startedAtMs) / 1000 / 3);
+}
+
+/**
+ * A Question's countdown on the server's clock (`serverNow`), ticking. For display only: the server decides.
+ * Call it inside a client component.
+ */
+export function useCountdown(question: { startedAt: string; deadline: string }, serverNow: () => number): CountdownState {
+  const [now, setNow] = useState(serverNow);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(serverNow()), 200);
+    return () => clearInterval(timer);
+  }, [serverNow]);
+
+  const deadline = Date.parse(question.deadline);
+  return countdownState(deadline, now, hurrySecondsFor(Date.parse(question.startedAt), deadline));
 }

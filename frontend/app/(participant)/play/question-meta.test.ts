@@ -9,6 +9,8 @@ const QUESTION = { workshopTitle: "Unit tests", number: 2, questionCount: 5, dif
 const render = (question = QUESTION) =>
   renderToStaticMarkup(createElement(QuestionMeta, { question, countdown: { phase: "running", seconds: 12 } }));
 
+const renderRevealed = (points: number | null) => renderToStaticMarkup(createElement(QuestionMeta, { question: QUESTION, points }));
+
 const progressOf = (html: string) => /<div [^>]*role="progressbar"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
 
 describe("QuestionMeta", () => {
@@ -35,5 +37,16 @@ describe("QuestionMeta", () => {
 
   it("shows the countdown", () => {
     expect(render()).toMatch(/data-testid="countdown"[^>]*>[\s\S]*12/);
+  });
+
+  it("shows the Participant's Points in the Session in the countdown's place once revealed", () => {
+    const html = renderRevealed(120);
+
+    expect(html).toMatch(/data-testid="session-points"[^>]*>120 pts</);
+    expect(html).not.toContain('data-testid="countdown"');
+  });
+
+  it("leaves the Points' place empty until the Participant's score is known", () => {
+    expect(renderRevealed(null)).not.toContain('data-testid="session-points"');
   });
 });
