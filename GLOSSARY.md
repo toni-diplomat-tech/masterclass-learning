@@ -91,7 +91,7 @@ A Participant missing a Workshop's whole Session, either by joining the Mastercl
 _Avoid_: Absent, Skipped
 
 **Perfect score**:
-A Participant answering every Question in a Session Correct; shown as a badge in their Recap.
+A Participant answering every Question in a Session Correct, so not one who joined during it; shown as a badge in their Recap.
 _Avoid_: Flawless, Clean sheet
 
 **Projector screen**:

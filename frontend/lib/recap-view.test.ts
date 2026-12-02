@@ -35,6 +35,12 @@ describe("what a Recap says", () => {
     expect(lessonsIntro({ ...testDoubles, outcome: "PerfectScore", lessons: [] })).toBeNull();
   });
 
+  it("says a Participant who joined during the Session got every Question they answered Correct", () => {
+    expect(lessonsIntro({ ...testDoubles, outcome: "JoinedLate", lessons: [] })).toBe(
+      "You joined during this Session, and every Question you answered was Correct.",
+    );
+  });
+
   it("promises Workshops to come only while the Masterclass is Open", () => {
     expect(emptyRecapNotice("Open")).toBe("Nothing here yet. Each Workshop appears once its Session has ended.");
     expect(emptyRecapNotice("Closed")).toBe("This Masterclass is closed and has no Workshops to recap.");
