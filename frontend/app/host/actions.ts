@@ -101,18 +101,23 @@ export async function createMasterclassAction(
 /** What a Masterclass change tells its form; done says nothing, since the page shows the change. */
 export type MasterclassActionState = ActionState;
 
-/** Closes the Masterclass from its projector view, which then shows the Masterclass leaderboard. */
+/** Closes the Masterclass from its page or its live screen, which then show it Closed. */
 export async function closeMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
   return act(() => closeMasterclass(masterclassId), "Closing the Masterclass failed. Try again.");
 }
 
-/** Deletes a Draft or Closed Masterclass from the back office, which then lists the rest. */
+/**
+ * Deletes a Draft or Closed Masterclass from its page (or, until #100, the list), then goes to the
+ * Masterclasses page: its own page would be "not found". A refusal or failure stays in the dialog.
+ */
 export async function deleteMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {
-  return act(() => deleteMasterclass(masterclassId), "Deleting the Masterclass failed. Try again.");
+  const state = await act(() => deleteMasterclass(masterclassId), "Deleting the Masterclass failed. Try again.");
+  if (state.kind === "done") redirect("/host");
+  return state;
 }
 
 /**
- * Opens a Draft Masterclass from its projector view, which then shows the Join code. Refused (with
+ * Opens a Draft Masterclass from its page or its live screen, which then show the Join code. Refused (with
  * problems) while another Masterclass is Open, naming the one to close first.
  */
 export async function openMasterclassAction(masterclassId: number): Promise<MasterclassActionState> {

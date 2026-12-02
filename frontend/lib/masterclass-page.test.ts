@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import type { WorkshopOverview } from "./courses";
+import type { MasterclassStatus } from "./domain";
+import { masterclassActions, masterclassTabs, overviewSteps, sessionCount, type MasterclassProgress } from "./masterclass-page";
+
+const tabsOf = (status: MasterclassStatus) =>
+  masterclassTabs({ id: 7, status }, "overview").map(({ label, disabled, live }) => ({ label, disabled: disabled !== undefined, live: live ?? false }));
+
+describe("which tabs a Masterclass page has", () => {
+  it("lets an Open Masterclass use every tab, with Live marked live", () => {
+    expect(tabsOf("Open")).toEqual([
+      { label: "Overview", disabled: false, live: false },
+      { label: "Live", disabled: false, live: true },
+      { label: "Results", disabled: false, live: false },
+    ]);
+  });
+
+  it("keeps Live and Results on a Draft, disabled", () => {
+    expect(tabsOf("Draft")).toEqual([
+      { label: "Overview", disabled: false, live: false },
+      { label: "Live", disabled: true, live: false },
+      { label: "Results", disabled: true, live: false },
+    ]);
+  });
+
+  it("keeps Live on a Closed Masterclass, disabled, and its Results", () => {
+    expect(tabsOf("Closed")).toEqual([
+      { label: "Overview", disabled: false, live: false },
+      { label: "Live", disabled: true, live: false },
+      { label: "Results", disabled: false, live: false },
+    ]);
+  });
+
+  it("says why a tab is disabled", () => {
+    const [, live, results] = masterclassTabs({ id: 7, status: "Draft" }, "overview");
+
+    expect(live?.disabled).toMatch(/Open/);
+    expect(results?.disabled).toMatch(/Open/);
+  });
+
+  it("links each tab to its address and marks only the one shown as current", () => {
+    expect(masterclassTabs({ id: 7, status: "Open" }, "results").map(({ href, current }) => [href, current ?? false])).toEqual([
+      ["/host/masterclass/7", false],
+      ["/host/masterclass/7/live", false],
+      ["/host/masterclass/7/results", true],
+    ]);
+  });
+});
+
+describe("which page actions a Masterclass offers", () => {
+  it("opens or deletes a Draft", () => {
+    expect(masterclassActions("Draft")).toEqual(["open", "delete"]);
+  });
+
+  it("only closes an Open Masterclass", () => {
+    expect(masterclassActions("Open")).toEqual(["close"]);
+  });
+
+  it("only deletes a Closed Masterclass", () => {
+    expect(masterclassActions("Closed")).toEqual(["delete"]);
+  });
+});
+
+const questions = { easy: 2, medium: 1, hard: 1 };
+const unitTests: WorkshopOverview = { id: 11, slug: "unit-tests", title: "Unit tests", number: 1, questions };
+const testDoubles: WorkshopOverview = { id: 12, slug: "test-doubles", title: "Test doubles", number: 2, questions };
+const integration: WorkshopOverview = { id: 13, slug: "integration-tests", title: "Integration tests", number: 3, questions };
+const course = [unitTests, testDoubles, integration];
+
+const stepsOf = (masterclass: MasterclassProgress) => overviewSteps(course, masterclass).map(({ workshop, step }) => [workshop.title, step]);
+
+describe("where each Workshop stands on the Overview", () => {
+  it("shows ended, next and locked Workshops between Sessions", () => {
+    expect(stepsOf({ status: "Open", nextWorkshopId: testDoubles.id, workshopIdsWithSession: [unitTests.id], runningWorkshopId: null })).toEqual([
+      ["Unit tests", "done"],
+      ["Test doubles", "next"],
+      ["Integration tests", "locked"],
+    ]);
+  });
+
+  it("shows the Workshop whose Session runs as running, and the one after it as next", () => {
+    expect(
+      stepsOf({ status: "Open", nextWorkshopId: testDoubles.id, workshopIdsWithSession: [unitTests.id], runningWorkshopId: unitTests.id }),
+    ).toEqual([
+      ["Unit tests", "running"],
+      ["Test doubles", "next"],
+      ["Integration tests", "locked"],
+    ]);
+  });
+
+  it("shows the Workshops without a Session as missed once the Masterclass is Closed", () => {
+    expect(stepsOf({ status: "Closed", nextWorkshopId: testDoubles.id, workshopIdsWithSession: [unitTests.id], runningWorkshopId: null })).toEqual([
+      ["Unit tests", "done"],
+      ["Test doubles", "missed"],
+      ["Integration tests", "missed"],
+    ]);
+  });
+});
+
+describe("the Sessions tile", () => {
+  it("counts the Sessions held of the Course's Workshops", () => {
+    expect(sessionCount(course, [unitTests.id])).toEqual({ held: 1, of: 3 });
+  });
+
+  it("still counts a Workshop that had its Session and was retired since", () => {
+    expect(sessionCount([testDoubles, integration], [unitTests.id])).toEqual({ held: 1, of: 3 });
+  });
+});

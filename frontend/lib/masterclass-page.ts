@@ -1,0 +1,107 @@
+import type { TabItem } from "@/components/tabs";
+import type { WorkshopOverview } from "./courses";
+import type { MasterclassStatus } from "./domain";
+import { workshopProgress } from "./workshop-progress";
+
+// Runtime-neutral, so the browser and server share it: what a Masterclass page shows for its status.
+
+/** The tabs of a Masterclass page. */
+export type MasterclassTab = "overview" | "live" | "results";
+
+/** Why a tab does not apply to a Masterclass with this status; nothing when it does. */
+const DISABLED: Record<MasterclassStatus, Partial<Record<MasterclassTab, string>>> = {
+  Draft: {
+    live: "Live opens once the Masterclass is Open.",
+    results: "Results come once the Masterclass is Open.",
+  },
+  Open: {},
+  Closed: { live: "The Masterclass is Closed; its Results stay." },
+};
+
+/**
+ * The tabs of a Masterclass's page, with `current` the one shown: Overview, Live (today's live screen) and
+ * Results. Tabs that do not apply stay, disabled with their reason: Live on a Draft or Closed Masterclass,
+ * Results on a Draft. Live has the live dot while the Masterclass is Open.
+ */
+export function masterclassTabs(masterclass: { id: number; status: MasterclassStatus }, current: MasterclassTab): TabItem[] {
+  const base = `/host/masterclass/${masterclass.id}`;
+  const tab = (key: MasterclassTab, label: string, href: string): TabItem => {
+    const disabled = DISABLED[masterclass.status][key];
+    return {
+      href,
+      label,
+      ...(key === current && { current: true }),
+      ...(disabled !== undefined && { disabled }),
+      ...(key === "live" && masterclass.status === "Open" && { live: true }),
+    };
+  };
+  return [tab("overview", "Overview", base), tab("live", "Live", `${base}/live`), tab("results", "Results", `${base}/results`)];
+}
+
+/** A page action on a Masterclass. */
+export type MasterclassAction = "open" | "close" | "delete";
+
+/**
+ * The page actions a Masterclass with this status offers, in order: Open Masterclass on a Draft, Close
+ * Masterclass on an Open one, and Delete Masterclass (last) on a Draft or Closed one.
+ */
+export function masterclassActions(status: MasterclassStatus): MasterclassAction[] {
+  switch (status) {
+    case "Draft":
+      return ["open", "delete"];
+    case "Open":
+      return ["close"];
+    case "Closed":
+      return ["delete"];
+  }
+}
+
+/**
+ * A Workshop's step on a Masterclass's Overview: `done` (its Session ended), `running` (its Session runs now),
+ * `next` (the Next Workshop), `locked` (its turn comes later) or `missed` (the Masterclass Closed before its
+ * Session ran).
+ */
+export type OverviewStep = "done" | "running" | "next" | "locked" | "missed";
+
+/** The step in words, beside its mark. */
+export const OVERVIEW_STEP_LABELS: Record<OverviewStep, string> = {
+  done: "Session ended",
+  running: "Session running",
+  next: "Next Workshop",
+  locked: "Locked",
+  missed: "No Session",
+};
+
+/** What the Overview reads of a Masterclass to place its Workshops. */
+export type MasterclassProgress = {
+  status: MasterclassStatus;
+  nextWorkshopId: number | null;
+  workshopIdsWithSession: number[];
+  runningWorkshopId: number | null;
+};
+
+/**
+ * The Course's Workshops in Course order, each with its step on the Overview: as `workshopProgress()`, but the
+ * Workshop whose Session runs is `running`, and once the Masterclass is Closed the Workshops without a Session
+ * are `missed` (no Next Workshop any more).
+ */
+export function overviewSteps(
+  workshops: WorkshopOverview[],
+  masterclass: MasterclassProgress,
+): { workshop: WorkshopOverview; step: OverviewStep }[] {
+  return workshopProgress(workshops, masterclass.nextWorkshopId, masterclass.workshopIdsWithSession).map(({ workshop, step }) => {
+    if (workshop.id === masterclass.runningWorkshopId) return { workshop, step: "running" };
+    if (masterclass.status === "Closed" && step !== "done") return { workshop, step: "missed" };
+    return { workshop, step };
+  });
+}
+
+/**
+ * The Sessions tile ("5 / 7"): Sessions held (a running one counts) of the Workshops of the Masterclass, here
+ * the Course's current Workshops plus any that had a Session and have since been retired.
+ */
+export function sessionCount(workshops: WorkshopOverview[], workshopIdsWithSession: number[]): { held: number; of: number } {
+  const current = new Set(workshops.map((workshop) => workshop.id));
+  const retired = workshopIdsWithSession.filter((id) => !current.has(id)).length;
+  return { held: workshopIdsWithSession.length, of: current.size + retired };
+}

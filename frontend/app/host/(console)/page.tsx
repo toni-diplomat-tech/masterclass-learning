@@ -45,7 +45,11 @@ async function MasterclassesSection() {
 }
 
 const MASTERCLASS_COLUMNS: Column<MasterclassOverview>[] = [
-  { header: "Masterclass", rowHeader: true, cell: (masterclass) => masterclass.name },
+  {
+    header: "Masterclass",
+    rowHeader: true,
+    cell: (masterclass) => <Link href={`/host/masterclass/${masterclass.id}`}>{masterclass.name}</Link>,
+  },
   { header: "Course", cell: (masterclass) => masterclass.courseTitle },
   { header: "Status", cell: (masterclass) => <MasterclassStatus status={masterclass.status} /> },
   { header: "Join code", kind: "code", cell: (masterclass) => masterclass.joinCode },

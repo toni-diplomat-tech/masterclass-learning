@@ -91,19 +91,19 @@ describe("the Host closing a Masterclass", () => {
 describe("the Host deleting a Masterclass", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("deletes a Draft or Closed Masterclass", async () => {
+  it("deletes a Draft or Closed Masterclass, then shows the Masterclasses page", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));
 
-    expect(await deleteMasterclassAction(DRAFT)).toEqual({ kind: "done" });
+    await expect(deleteMasterclassAction(DRAFT)).rejects.toThrow("redirect to /host");
   });
 
   it("treats a Masterclass that is already gone as deleted", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
 
-    expect(await deleteMasterclassAction(DRAFT)).toEqual({ kind: "done" });
+    await expect(deleteMasterclassAction(DRAFT)).rejects.toThrow("redirect to /host");
   });
 
-  it("tells the Host to close an Open Masterclass first", async () => {
+  it("stays with the problems when the backend refuses, without leaving the page", async () => {
     answer(409, {
       title: "The Masterclass was not deleted.",
       status: 409,
