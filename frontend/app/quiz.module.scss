@@ -22,7 +22,8 @@
 }
 
 .questionText {
-  font-size: $font-size-xl;
+  // Scales with the phone's width, so a typical Question and its options fit without scrolling.
+  font-size: $phone-size-question;
   font-weight: $font-weight-black;
 
   @include on-projector {

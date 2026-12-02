@@ -32,7 +32,7 @@ export function Chips({ items, testId }: { items: ReactNode[]; testId?: string }
   );
 }
 
-/** A small muted label above a heading ("You are", the Course title). */
+/** A small muted label above a heading (the Masterclass name, the Course title). */
 export function Eyebrow({ children }: { children: ReactNode }) {
   return <p className={styles.eyebrow}>{children}</p>;
 }

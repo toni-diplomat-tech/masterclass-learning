@@ -1,0 +1,80 @@
+// The phone's meta row above a Question: progress bar, Workshop · n/N · Difficulty, countdown.
+@use "design" as *;
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.progress {
+  display: flex;
+  gap: 3px;
+}
+
+.segment {
+  flex: 1;
+  height: 4px;
+  border-radius: $radius-pill;
+  background: var(--color-surface-3);
+
+  &[data-done="true"] {
+    background: var(--color-primary);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.workshop {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.subline {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.step {
+  @include mono;
+}
+
+// The Difficulty tag: Easy quiet, Medium a step up, Hard red.
+.difficulty {
+  padding: 1px $space-2;
+  border-radius: $radius-pill;
+  font-weight: $font-weight-bold;
+
+  &[data-difficulty="Easy"] {
+    background: var(--color-surface-2);
+    color: var(--color-text-muted);
+  }
+
+  &[data-difficulty="Medium"] {
+    background: var(--color-surface-3);
+    color: var(--color-text);
+  }
+
+  &[data-difficulty="Hard"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}

@@ -8,11 +8,20 @@ import styles from "./quiz.module.scss";
 /**
  * A revealed Question on the projector or a phone (the surface its Page declares): the correct option marked, how many chose
  * each option, and how many answered or were Timed out. `children` go on top (the phone's own result).
+ * `chips={false}` leaves out the meta chips: the phone pins its own meta row above the Question.
  */
-export function RevealedQuestion({ revealed, children }: { revealed: QuestionRevealed; children?: ReactNode }) {
+export function RevealedQuestion({
+  revealed,
+  chips = true,
+  children,
+}: {
+  revealed: QuestionRevealed;
+  chips?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <section data-testid="revealed" className={styles.question}>
-      <QuestionChips question={revealed} />
+      {chips && <QuestionChips question={revealed} />}
       {children}
       <h2 className={styles.questionText}>{revealed.text}</h2>
       <OptionTiles>

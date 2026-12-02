@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Card } from "@/components/card";
 import { Notice } from "@/components/notice";
-import { Page, PageHeader, Stack } from "@/components/page";
+import { PageHeader, Stack } from "@/components/page";
+import { PhoneShell } from "@/components/phone-shell";
 import { Pill } from "@/components/pill";
 import { EmptyState, Hint } from "@/components/text";
 import { workshopLabel } from "@/lib/format";
@@ -17,11 +18,15 @@ export const metadata: Metadata = { title: "Recap · Masterclass Quiz", robots: 
 // Anyone with the link can read it: no login, no expiry, still there after the Masterclass is closed.
 export default function RecapPage({ params }: PageProps<"/recap/[token]">) {
   return (
-    <Page width="text">
-      <Suspense fallback={<EmptyState>Loading…</EmptyState>}>
-        <RecapView params={params} />
-      </Suspense>
-    </Page>
+    <Suspense
+      fallback={
+        <PhoneShell width="text">
+          <EmptyState>Loading…</EmptyState>
+        </PhoneShell>
+      }
+    >
+      <RecapView params={params} />
+    </Suspense>
   );
 }
 
@@ -29,19 +34,23 @@ async function RecapView({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const recap = await getRecap(token);
   if (!recap) notFound();
-  // Only the Participant's own phone follows the live Masterclass; anyone else with the link just reads.
-  const ownLiveRecap = recap.masterclassStatus === "Open" && (await currentRecapToken()) === token;
+  // The Participant's own phone shows their Nickname in the header and, while the Masterclass is Open,
+  // follows it live; anyone else with the link just reads.
+  const own = (await currentRecapToken()) === token;
+  const ownLiveRecap = own && recap.masterclassStatus === "Open";
 
   return (
-    <Stack gap="lg">
-      {ownLiveRecap && <BackToPlay masterclassId={recap.masterclassId} />}
-      <PageHeader eyebrow={`${recap.masterclassName} · ${recap.courseTitle}`} title={`Recap for ${recap.nickname}`} />
-      {recap.workshops.length === 0 ? (
-        <Notice data-testid="recap-empty">{emptyRecapNotice(recap.masterclassStatus)}</Notice>
-      ) : (
-        recap.workshops.map((workshop) => <Workshop key={workshop.slug} workshop={workshop} />)
-      )}
-    </Stack>
+    <PhoneShell width="text" nickname={own ? recap.nickname : undefined}>
+      <Stack gap="lg">
+        {ownLiveRecap && <BackToPlay masterclassId={recap.masterclassId} />}
+        <PageHeader eyebrow={`${recap.masterclassName} · ${recap.courseTitle}`} title={`Recap for ${recap.nickname}`} />
+        {recap.workshops.length === 0 ? (
+          <Notice data-testid="recap-empty">{emptyRecapNotice(recap.masterclassStatus)}</Notice>
+        ) : (
+          recap.workshops.map((workshop) => <Workshop key={workshop.slug} workshop={workshop} />)
+        )}
+      </Stack>
+    </PhoneShell>
   );
 }
 

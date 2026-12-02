@@ -9,7 +9,7 @@ import { QuestionChips } from "./question-chips";
 import styles from "./quiz.module.scss";
 
 /** The Question's countdown on the server's clock (`serverNow`), ticking. For display only: the server decides. */
-function useCountdown(question: QuestionStarted, serverNow: () => number): CountdownState {
+export function useCountdown(question: QuestionStarted, serverNow: () => number): CountdownState {
   const [now, setNow] = useState(serverNow);
 
   useEffect(() => {
@@ -21,36 +21,41 @@ function useCountdown(question: QuestionStarted, serverNow: () => number): Count
   return countdownState(deadline, now, hurrySecondsFor(Date.parse(question.startedAt), deadline));
 }
 
-/**
- * A running Question with its options and a countdown on the server's clock (`serverNow`), on the
- * projector or a phone (the surface its Page declares). With `onChoose` (the phone), the options are
- * buttons until `locked`: the live Masterclass module alone decides that (an Answer given, joined too late,
- * or time up on the server's clock); the countdown only shows the time. `chosen` marks the option picked.
- * `footer` goes under the options (the projector's answer count, the phone's "Answer locked").
- */
-export function LiveQuestion({
-  question,
-  serverNow,
-  chosen = null,
-  locked = false,
-  onChoose,
-  footer,
-}: {
+type OptionsProps = {
   question: QuestionStarted;
-  serverNow: () => number;
   chosen?: number | null;
   locked?: boolean;
   onChoose?: (position: number) => void;
   footer?: ReactNode;
-}) {
-  const countdown = useCountdown(question, serverNow);
+};
+
+/**
+ * A running Question on the projector: its chips and a countdown on the server's clock (`serverNow`) on
+ * top, then its text and options (`LiveQuestionOptions`). The phone pins its own meta row instead.
+ */
+export function LiveQuestion({ serverNow, ...props }: OptionsProps & { serverNow: () => number }) {
+  const countdown = useCountdown(props.question, serverNow);
 
   return (
     <section data-testid="question" className={styles.question}>
       <div className={styles.top}>
-        <QuestionChips question={question} />
+        <QuestionChips question={props.question} />
         <Countdown testId="countdown" state={countdown} />
       </div>
+      <LiveQuestionOptions {...props} />
+    </section>
+  );
+}
+
+/**
+ * A running Question's text and options. With `onChoose` (the phone), the options are buttons until
+ * `locked`: the live Masterclass module alone decides that (an Answer given, joined too late, or time up
+ * on the server's clock); the countdown only shows the time. `chosen` marks the option picked. `footer`
+ * goes under the options (the projector's answer count, the phone's "Answer locked").
+ */
+export function LiveQuestionOptions({ question, chosen = null, locked = false, onChoose, footer }: OptionsProps) {
+  return (
+    <>
       <h2 data-testid="question-text" className={styles.questionText}>
         {question.text}
       </h2>
@@ -69,6 +74,6 @@ export function LiveQuestion({
         ))}
       </OptionTiles>
       {footer && <div className={styles.footer}>{footer}</div>}
-    </section>
+    </>
   );
 }

@@ -1,12 +1,14 @@
 import { Suspense } from "react";
-import { Page } from "@/components/page";
+import { PhoneShell } from "@/components/phone-shell";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { JoinForm } from "@/app/join-form";
 import styles from "@/app/participant.module.scss";
 
-// A phone already in a Masterclass Open never sees this: proxy.ts redirects it to /play first.
+// A phone already in a Masterclass Open never sees this: proxy.ts redirects it to /play first. The theme
+// toggle lives here only: a theme chosen before joining keeps applying on /play and the Recap.
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <Page width="phone">
+    <PhoneShell>
       <div className={styles.hero}>
         <h1 className={styles.title}>
           Masterclass Quiz<span className={styles.accent}>.</span>
@@ -16,7 +18,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Suspense fallback={<JoinForm />}>
         <JoinFromLink searchParams={searchParams} />
       </Suspense>
-    </Page>
+      <div className={styles.theme}>
+        <ThemeToggle />
+      </div>
+    </PhoneShell>
   );
 }
 
