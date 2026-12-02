@@ -23,10 +23,12 @@ public sealed record SessionQuestion(int Number, int QuestionId, string StableId
 /// A running Question as Participants and the projector see it (the <c>QuestionStarted</c> message):
 /// never which option is correct. <see cref="StartedAt"/> and <see cref="Deadline"/> are the server's UTC
 /// times; clients count down to the deadline for display only, correcting their clock by <see cref="ServerNow"/>.
+/// <see cref="WorkshopNumber"/> and <see cref="WorkshopTitle"/> name the Session's Workshop.
 /// </summary>
 public sealed record QuestionStarted(
     int MasterclassId,
     int SessionId,
+    int WorkshopNumber,
     string WorkshopTitle,
     int QuestionId,
     int Number,
@@ -53,6 +55,7 @@ public sealed record QuestionOption(int Position, string Text);
 public sealed record QuestionRevealed(
     int MasterclassId,
     int SessionId,
+    int WorkshopNumber,
     string WorkshopTitle,
     int QuestionId,
     int Number,
@@ -73,8 +76,15 @@ public sealed record QuestionRevealed(
 /// <summary>An option of a revealed Question and how many Participants chose it.</summary>
 public sealed record RevealedOption(int Position, string Text, int Answers);
 
-/// <summary>A Session that has ended (the <c>SessionEnded</c> message), at the server's UTC time.</summary>
-public sealed record SessionEnded(int MasterclassId, int SessionId, DateTime EndedAt);
+/// <summary>
+/// A Session that has ended (the <c>SessionEnded</c> message), at the server's UTC time, with the
+/// <see cref="NextWorkshop"/> after it (null once every Workshop has had its Session), so the Projector
+/// screen can show what comes next without reading the Masterclass again.
+/// </summary>
+public sealed record SessionEnded(int MasterclassId, int SessionId, DateTime EndedAt, NextWorkshop? NextWorkshop);
+
+/// <summary>The Next Workshop of a Masterclass (<c>dbo.NextWorkshop</c>): the only one whose Session can start.</summary>
+public sealed record NextWorkshop(int Id, int Number, string Title);
 
 /// <summary>
 /// What <see cref="QuizEngine.AdvanceSessionAsync"/> did: started the next Question, ended the Session,

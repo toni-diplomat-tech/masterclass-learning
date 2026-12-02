@@ -1,0 +1,53 @@
+@use "design" as *;
+
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track,
+.value {
+  fill: none;
+  stroke-width: 6;
+}
+
+.track {
+  stroke: var(--color-surface-3);
+
+  // Strokes in theme colours vanish in forced colours: keep the track as an outline.
+  @media (forced-colors: active) {
+    stroke: GrayText;
+  }
+}
+
+.value {
+  @media (forced-colors: active) {
+    stroke: CanvasText;
+  }
+}
+
+.neutral .value {
+  stroke: var(--color-text-muted);
+}
+
+.primary {
+  color: var(--color-primary-text);
+
+  .value {
+    stroke: var(--color-primary);
+  }
+}
+
+.content {
+  position: relative;
+}

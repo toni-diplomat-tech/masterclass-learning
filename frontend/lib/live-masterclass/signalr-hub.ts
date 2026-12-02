@@ -9,13 +9,21 @@ const QUIZ_HUB_PATH = "/hubs/quiz";
 /** After this long reconnecting, it gives up and the connection closes (the screen shows it as lost). */
 const GIVE_UP_AFTER_MS = 2 * 60 * 1000;
 
-/** A new, not yet started connection that reconnects by itself. */
-export function connectToQuizHub(): Hub {
+/** The longest wait between two reconnect attempts. */
+const MAX_RETRY_DELAY_MS = 10000;
+
+/**
+ * A new, not yet started connection that reconnects by itself: for about 2 minutes, or, with
+ * `retryForever` (the Projector screen), for as long as it is open.
+ */
+export function connectToQuizHub({ retryForever = false }: { retryForever?: boolean } = {}): Hub {
   const connection = new HubConnectionBuilder()
     .withUrl(QUIZ_HUB_PATH, { withCredentials: true })
     .withAutomaticReconnect({
       nextRetryDelayInMilliseconds: (retry) =>
-        retry.elapsedMilliseconds >= GIVE_UP_AFTER_MS ? null : Math.min(1000 * 2 ** retry.previousRetryCount, 10000),
+        !retryForever && retry.elapsedMilliseconds >= GIVE_UP_AFTER_MS
+          ? null
+          : Math.min(1000 * 2 ** retry.previousRetryCount, MAX_RETRY_DELAY_MS),
     })
     .configureLogging(LogLevel.Warning)
     .build();

@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { connectToQuizHub } from "./signalr-hub";
-import { createLivePhone, createLiveProjector, createLiveRecap, type LiveStore } from "./store";
-import type { PhoneCommands, PhoneView, ProjectorCommands, ProjectorView, RecapView } from "./types";
+import { createLivePhone, createLiveProjector, createLiveProjectorScreen, createLiveRecap, type LiveStore } from "./store";
+import type { PhoneCommands, PhoneView, ProjectorCommands, ProjectorScreenView, ProjectorView, RecapView } from "./types";
 
 // The React side: a store per mounted screen and Masterclass, connected while the screen is mounted.
 
@@ -11,6 +11,16 @@ export function useLiveProjector(masterclassId: number, initialParticipants: num
   const view = useView(store);
   return { ...view, startSession: store.startSession, resume: store.resume };
 }
+
+/**
+ * The Projector screen of an Open Masterclass: its stage, connection (never lost), when to render the page
+ * again (once closed), the server's clock and the line to announce. No commands.
+ */
+export function useLiveProjectorScreen(masterclassId: number, initialParticipants: number): ProjectorScreenView {
+  return useView(useStore(masterclassId, () => createLiveProjectorScreen(masterclassId, initialParticipants, connectToProjectorScreen)));
+}
+
+const connectToProjectorScreen = () => connectToQuizHub({ retryForever: true });
 
 /** A Participant's phone: its screen, connection, refresh and the server's clock, plus answer. */
 export function useLivePhone(masterclassId: number): PhoneView & PhoneCommands {

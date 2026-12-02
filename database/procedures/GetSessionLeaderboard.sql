@@ -18,6 +18,7 @@ BEGIN
         SELECT
             s.MasterclassId AS masterclassId,
             s.Id AS sessionId,
+            w.Number AS workshopNumber,
             w.Title AS workshopTitle,
             CAST(CASE WHEN s.EndedAt IS NULL THEN 0 ELSE 1 END AS bit) AS ended,
             JSON_QUERY(ISNULL((

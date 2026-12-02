@@ -12,6 +12,10 @@
 
   @include mono;
   @include focus-ring;
+
+  @include on-projector {
+    font-size: u(2, $text: true);
+  }
 }
 
 .prompt,
