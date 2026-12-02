@@ -4,12 +4,15 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { IDLE, type ActionState, type FeedbackNotice } from "@/lib/form-feedback";
 import type { Confirmation } from "@/lib/host-confirmations";
 import { Button } from "./button";
+import type { IconName } from "./icon";
 import { FormFeedback } from "./form-feedback";
 import styles from "./confirm-action.module.scss";
 
 /**
- * A destructive Host action behind a danger button that asks first, in a frosted sheet (a native modal
- * `<dialog>`, so it sits in the top layer above scrolling tables). Cancel has focus and Esc cancels; a
+ * A destructive Host action behind a danger button (with an optional `icon`: `power` to close, `trash` to
+ * delete) that asks first, in a sheet: frosted on the projector, a plain card on the console. The sheet is a
+ * native modal `<dialog>` rendered in place, never a portal, so it sits in the top layer above scrolling
+ * tables and still inherits its surface and theme. Its confirm button is the only filled danger button. Cancel has focus and Esc cancels; a
  * click on the backdrop doesn't (a clicker misfire on a projector mustn't confirm or dismiss). The sheet
  * runs `action` (a bound server action) and stays open on a refusal or failure to show it; once done it
  * closes and the page shows the change. Focus goes back to the trigger.
@@ -20,6 +23,7 @@ export function ConfirmAction({
   label,
   confirmLabel = label,
   pendingLabel,
+  icon,
   triggerAriaLabel,
   triggerTestId,
   feedbackTestIds,
@@ -30,6 +34,8 @@ export function ConfirmAction({
   confirmLabel?: string;
   /** The confirm button's label while the action runs ("Closing…"). */
   pendingLabel: string;
+  /** An Icon before the trigger's label. */
+  icon?: IconName;
   triggerAriaLabel?: string;
   triggerTestId?: string;
   feedbackTestIds?: Partial<Record<FeedbackNotice["kind"], string>>;
@@ -49,6 +55,7 @@ export function ConfirmAction({
     <>
       <Button
         variant="danger"
+        icon={icon}
         aria-label={triggerAriaLabel}
         aria-haspopup="dialog"
         data-testid={triggerTestId}
@@ -84,7 +91,7 @@ export function ConfirmAction({
             <Button variant="secondary" autoFocus disabled={pending} onClick={() => dialog.current?.close()}>
               Cancel
             </Button>
-            <Button type="submit" variant="danger" loading={pending}>
+            <Button type="submit" variant="danger-confirm" loading={pending}>
               {pending ? pendingLabel : confirmLabel}
             </Button>
           </div>

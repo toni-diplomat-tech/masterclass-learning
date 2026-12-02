@@ -85,6 +85,7 @@ function DeleteMasterclass({ masterclass }: { masterclass: MasterclassOverview }
       action={deleteMasterclassAction.bind(null, masterclass.id)}
       confirmation={deleteMasterclassConfirmation(masterclass.name, masterclass.status === "Closed")}
       label="Delete"
+      icon="trash"
       pendingLabel="Deleting…"
       triggerAriaLabel={`Delete ${masterclass.name}`}
       triggerTestId="delete-masterclass"

@@ -5,6 +5,12 @@
 
   box-shadow: $shadow-raised;
   min-width: 0;
+
+  // The console: a border and no shadow, 8px corners.
+  @include on-console {
+    border-radius: $radius-sm;
+    box-shadow: none;
+  }
 }
 
 .padded {
@@ -13,8 +19,19 @@
   @include up(md) {
     padding: $space-6;
   }
+
+  @include on-console {
+    padding: $space-4;
+  }
 }
 
 .glass {
   @include frosted;
+
+  // Plain, not frosted, on the console.
+  @include on-console {
+    background: var(--color-surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

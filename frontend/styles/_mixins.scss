@@ -17,6 +17,26 @@
   }
 }
 
+// A rule for the console surface (the Host back office), next to its base rule (and next to each variant
+// rule, e.g. `.lg`): `.button { … @include on-console { … } }`. The console is declared once, as
+// `data-surface="console"` on the root of the console layout; like `on-projector`, the rule outranks a plain
+// class passed in through `className`. Primitives that exist only for the back office don't need it: their
+// base rules are the console look.
+@mixin on-console {
+  [data-surface="console"] & {
+    @content;
+  }
+}
+
+// Density for a mouse: a fine pointer from `md` up. Console controls are `$control-height` (44px) and shrink to
+// `$console-control-height` (36px), nav rows to `$console-row-height`, only inside it, so a touch tablet at any
+// width keeps 44px. Inputs and selects stay 16px outside it (iOS zooms the page on a smaller focused input).
+@mixin compact {
+  @media (min-width: map.get($breakpoints, md)) and (pointer: fine) {
+    @content;
+  }
+}
+
 // The keyboard focus ring, shown for keyboard focus only.
 @mixin focus-ring {
   &:focus-visible {

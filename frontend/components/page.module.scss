@@ -58,6 +58,12 @@
   font-weight: $font-weight-medium;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+
+  // Sentence case on the console.
+  @include on-console {
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 .header {

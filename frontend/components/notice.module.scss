@@ -10,13 +10,94 @@
   ul {
     margin-top: $space-1;
   }
+
+  // The console banner: icon, text, then the action, on a tint with a 3px edge.
+  @include on-console {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: $space-2 $space-3;
+    padding: $space-3;
+    border-radius: $radius-sm;
+    border-left-width: 3px;
+  }
+}
+
+// The icon is the console's; elsewhere the Notice keeps its plain look.
+.icon {
+  display: none;
+  color: var(--color-text);
+
+  @include on-console {
+    display: block;
+    // Centre the 16px icon on the first 14px line (line height 1.5: 21px).
+    margin-top: 0.15625rem;
+  }
+}
+
+// Off the console the body takes no box, so a `className` layout (a flex row) still reaches the children.
+.body {
+  display: contents;
+
+  @include on-console {
+    display: block;
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+}
+
+.action {
+  margin-top: $space-2;
+
+  @include on-console {
+    margin-top: 0;
+    margin-left: auto;
+    align-self: center;
+  }
 }
 
 .success {
   border-left-color: var(--color-correct);
+
+  @include on-console {
+    background: var(--color-correct-tint);
+
+    .icon {
+      color: var(--color-correct-text);
+    }
+  }
 }
 
-.error,
+.warning {
+  border-left-color: var(--color-warning);
+
+  @include on-console {
+    background: var(--color-warning-tint);
+
+    .icon {
+      color: var(--color-warning-text);
+    }
+  }
+}
+
+.error {
+  border-left-color: var(--color-danger);
+
+  @include on-console {
+    background: var(--color-danger-tint);
+
+    .icon {
+      color: var(--color-danger-text);
+    }
+  }
+}
+
 .primary {
   border-left-color: var(--color-primary);
+
+  @include on-console {
+    .icon {
+      color: var(--color-primary-text);
+    }
+  }
 }

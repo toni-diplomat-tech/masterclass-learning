@@ -1,8 +1,24 @@
 @use "design" as *;
 
-// Tables scroll sideways on a phone instead of squashing.
+// Tables scroll sideways on a phone instead of squashing. `relative` keeps the visually hidden headers inside
+// the scroll box; without it they escape it and widen the page.
 .card {
+  position: relative;
   overflow-x: auto;
+
+  // The console: cells are $space-2 by $space-3 (globals.scss), and the outer ones line up with a card's
+  // $space-4 padding.
+  @include on-console {
+    th:first-child,
+    td:first-child {
+      padding-left: $space-4;
+    }
+
+    th:last-child,
+    td:last-child {
+      padding-right: $space-4;
+    }
+  }
 }
 
 .number {

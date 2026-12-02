@@ -31,18 +31,75 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+
+  // The console: 8px corners, medium weight, and an instant hover with no press scale.
+  @include on-console {
+    border-radius: $radius-sm;
+    font-weight: $font-weight-medium;
+    transition: none;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
 }
 
 .md {
   min-height: $control-height;
   padding: $space-2 $space-5;
   font-size: $font-size-base;
+
+  // 44px for touch, 36px for a mouse from `md` up.
+  @include on-console {
+    padding: $space-2 $space-4;
+    font-size: $font-size-sm;
+
+    @include compact {
+      min-height: $console-control-height;
+      padding: $space-1 $space-3;
+    }
+  }
 }
 
 .lg {
   min-height: $tap-target + 0.5rem;
   padding: $space-3 $space-6;
   font-size: $font-size-lg;
+
+  // The phone bottom bar's Start Session: a thumb target at any width.
+  @include on-console {
+    min-height: $tap-target;
+    padding: $space-2 $space-5;
+    font-size: $font-size-base;
+  }
+}
+
+// Just an Icon (it carries an aria-label): square.
+.iconOnly {
+  padding: 0;
+  aspect-ratio: 1;
+
+  &.md {
+    min-width: $control-height;
+
+    @include on-console {
+      padding: 0;
+
+      @include compact {
+        min-width: $console-control-height;
+        padding: 0;
+      }
+    }
+  }
+
+  &.lg {
+    min-width: $tap-target + 0.5rem;
+
+    @include on-console {
+      min-width: $tap-target;
+      padding: 0;
+    }
+  }
 }
 
 .block {
@@ -57,6 +114,13 @@
   &:hover:not(:disabled) {
     filter: brightness(1.1);
   }
+
+  // Darker, not lighter: white on Dark `primary` drops below AA when lightened.
+  @include on-console {
+    &:hover:not(:disabled) {
+      filter: brightness(0.9);
+    }
+  }
 }
 
 .secondary {
@@ -69,15 +133,26 @@
   }
 }
 
-// Destructive but not the main action: red outline, filled on hover.
+// Destructive on a page (Close, Delete Masterclass): never filled, so it never competes with the red primary.
+// A neutral outline and red text; a red tint on hover.
 .danger {
   background: transparent;
-  color: var(--color-primary-text);
-  border-color: var(--color-primary);
+  color: var(--color-danger-text);
+  border-color: var(--color-border-strong);
 
   &:hover:not(:disabled) {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    background: var(--color-danger-tint);
+  }
+}
+
+// The confirm button inside a ConfirmAction dialog, the only place danger is filled. It darkens on hover on
+// every surface (white on a lighter Dark `danger` would drop below AA).
+.danger-confirm {
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.9);
   }
 }
 
@@ -92,6 +167,7 @@
 }
 
 .spinner {
+  flex: none;
   width: 1em;
   height: 1em;
   border: 2px solid currentColor;
