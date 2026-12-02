@@ -1,0 +1,97 @@
+// The Import Course drawer: the file, then what it will do or what it did, one block under another.
+@use "design" as *;
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-4;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+}
+
+.what {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+}
+
+.title {
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+}
+
+.slug {
+  color: var(--color-text-muted);
+  font-size: $font-size-xs;
+  overflow-wrap: anywhere;
+
+  @include mono;
+}
+
+// Now against In the file: the figures right-aligned and tabular, a changed one bold.
+.figures {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: $font-size-sm;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: $space-2 0;
+    border-bottom: 1px solid var(--color-hairline);
+    text-align: right;
+  }
+
+  thead th {
+    color: var(--color-text-muted);
+    font-size: $font-size-2xs;
+    font-weight: $font-weight-medium;
+  }
+
+  tbody th {
+    font-weight: $font-weight-regular;
+    text-align: left;
+  }
+
+  td,
+  thead th:not(:first-child) {
+    width: 6rem;
+  }
+
+  [data-changed] {
+    font-weight: $font-weight-bold;
+  }
+}
+
+.note,
+.unchanged {
+  color: var(--color-text-muted);
+  font-size: $font-size-sm;
+}
+
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.heading {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  letter-spacing: 0;
+}
+
+.srOnly {
+  @include visually-hidden;
+}

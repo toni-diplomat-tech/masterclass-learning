@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatPercent, MISSING, workshopLabel } from "./format";
+import { formatDate, formatFileSize, formatPercent, MISSING, workshopLabel } from "./format";
 
 describe("a percentage", () => {
   it("reads as a whole number with a percent sign", () => {
@@ -20,6 +20,20 @@ describe("a Workshop's label", () => {
 
   it("keeps a number past 9 as it is", () => {
     expect(workshopLabel(12, "Test doubles")).toBe("12 Test doubles");
+  });
+});
+
+describe("a file's size", () => {
+  it("is in whole KB below a megabyte, never 0", () => {
+    expect(formatFileSize(184_000)).toBe("184 KB");
+    expect(formatFileSize(12)).toBe("1 KB");
+    expect(formatFileSize(999_499)).toBe("999 KB");
+  });
+
+  it("is in MB with one decimal from a megabyte, counted in decimal units", () => {
+    expect(formatFileSize(999_500)).toBe("1.0 MB");
+    expect(formatFileSize(4_950_000)).toBe("5.0 MB");
+    expect(formatFileSize(5_000_000)).toBe("5.0 MB");
   });
 });
 

@@ -5,6 +5,8 @@ type Imported = { courseTitle: string };
 
 const describeImport = (outcome: Imported) => `Imported ${outcome.courseTitle}.`;
 
+const lead = (count: number) => (count === 1 ? "1 problem in the file." : `${count} problems in the file.`);
+
 describe("form feedback", () => {
   it("says nothing before the action has run", () => {
     expect(feedbackNotices(IDLE)).toEqual([]);
@@ -12,7 +14,7 @@ describe("form feedback", () => {
 
   it("lists why the action was refused as an alert", () => {
     expect(feedbackNotices({ kind: "refused", problems: ["Name is required.", "Pick a Course."] })).toEqual([
-      { kind: "refused", tone: "error", role: "alert", lead: undefined, problems: ["Name is required.", "Pick a Course."] },
+      { kind: "refused", tone: "error", role: "alert", lead: undefined, problems: ["Name is required.", "Pick a Course."], numbered: false },
     ]);
   });
 
@@ -20,6 +22,31 @@ describe("form feedback", () => {
     const [notice] = feedbackNotices({ kind: "refused", problems: ["Workshop 02 has no Lessons."] }, { refusedLead: "Nothing was changed:" });
 
     expect(notice).toMatchObject({ kind: "refused", lead: "Nothing was changed:", problems: ["Workshop 02 has no Lessons."] });
+  });
+
+  it("carries the count in a lead line that is worked out from it", () => {
+    expect(feedbackNotices({ kind: "refused", problems: ["Workshop 02 has no Lessons."] }, { refusedLead: lead })[0]).toMatchObject({
+      lead: "1 problem in the file.",
+    });
+    expect(feedbackNotices({ kind: "refused", problems: ["One.", "Two.", "Three."] }, { refusedLead: lead })[0]).toMatchObject({
+      lead: "3 problems in the file.",
+    });
+  });
+
+  it("numbers many problems and offers to copy them all, one per line", () => {
+    const [notice] = feedbackNotices({ kind: "refused", problems: ["Workshop 02 has no Lessons.", "Lesson 'fakes' has no URL."] }, { numbered: true });
+
+    expect(notice).toMatchObject({
+      numbered: true,
+      copyAll: { label: "Copy all 2", text: "Workshop 02 has no Lessons.\nLesson 'fakes' has no URL." },
+    });
+  });
+
+  it("neither numbers nor offers to copy a single problem", () => {
+    const [notice] = feedbackNotices({ kind: "refused", problems: ["Workshop 02 has no Lessons."] }, { numbered: true });
+
+    expect(notice).toMatchObject({ numbered: false });
+    expect(notice).not.toHaveProperty("copyAll");
   });
 
   it("says nothing for a refusal without problems", () => {

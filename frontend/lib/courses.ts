@@ -13,7 +13,9 @@ export type WorkshopWithLessons = WorkshopOverview & { lessons: LessonOverview[]
 
 export type CourseOverview = { id: number; slug: string; title: string; workshops: WorkshopWithLessons[] };
 
+/** What an import did: the Course it made or updated (`courseId`, for See Course), its size and its changes. */
 export type ImportOutcome = {
+  courseId: number;
   courseSlug: string;
   courseTitle: string;
   workshops: number;
