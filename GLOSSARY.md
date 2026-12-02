@@ -66,6 +66,10 @@ _Avoid_: Reveal (alone), Result, Show answer
 What a Correct Answer earns: more for a harder Difficulty and for answering faster; Incorrect and Timed out earn none.
 _Avoid_: Score, XP
 
+**Accuracy**:
+The share of Correct Answers among the Questions a Participant could answer, in one Session or over a whole Masterclass; a group's Accuracy is the same share over all its Participants' Answers. A Workshop nobody attended, or that the Participant did not attend, has none.
+_Avoid_: Score, Success rate, % correct (for a Participant or group; % correct is per Question or Lesson)
+
 **Session leaderboard**:
 The Participants of one Session ranked by the Points they earned in that Session, highest first; equal Points share a rank.
 _Avoid_: Round leaderboard, Scoreboard
@@ -75,7 +79,7 @@ The Participants of a Masterclass ranked by their Points summed over all its Ses
 _Avoid_: Overall leaderboard, Ranking, Scoreboard, Standings
 
 **Results**:
-The Host's view of a Masterclass: how each Session's Questions went and every Participant's Points, with a way into each Recap.
+The Host's view of a Masterclass's ended Sessions: each Participant's Accuracy per Workshop and their Points, and how each Session's Questions went, with a way into each Recap.
 _Avoid_: Report, Statistics, Dashboard
 
 **Recap**:
@@ -89,6 +93,26 @@ _Avoid_: Absent, Skipped
 **Perfect score**:
 A Participant answering every Question in a Session Correct; shown as a badge in their Recap.
 _Avoid_: Flawless, Clean sheet
+
+**Projector screen**:
+What the room sees during a Masterclass: the Join invitation, the running Question, its Question Reveal and the leaderboards; it holds no controls.
+_Avoid_: Projector view, Display, Big screen
+
+**Host control screen**:
+The Host's own screen for running an Open Masterclass: starting Sessions, showing the Join invitation, closing the Masterclass and following each Participant live.
+_Avoid_: Projector view, Admin panel, Dashboard
+
+**Join invitation**:
+The Join code shown to the room with a QR code and the address to join.
+_Avoid_: QR screen, Lobby
+
+**Live tracking**:
+The Host's live view of each Participant during an Open Masterclass: whether they are Connected, and how they are doing on each Question of the latest Session.
+_Avoid_: Monitoring, Presence board
+
+**Connected**:
+A Participant who has the app open on at least one device right now; otherwise they are **Offline**. It never affects their Answers.
+_Avoid_: Online, Active, Present, Dropped
 
 ## People
 
